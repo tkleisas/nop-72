@@ -194,7 +194,7 @@ JNIEXPORT void JNICALL
 Java_com_tkleisas_nop72_Native_nativeSetMode(JNIEnv*, jobject, jlong handle,
                                              jint mode) {
     if (auto* s = state(handle)) {
-        s->screen.setMode(nop::ui::Mode(std::clamp(mode, 0, 3)));
+        s->screen.setMode(nop::ui::Mode(std::clamp(mode, 0, 4)));
     }
 }
 
@@ -241,6 +241,148 @@ Java_com_tkleisas_nop72_Native_nativeDrumSampleName(JNIEnv* env, jobject,
     auto* s = state(handle);
     const std::string name = s ? s->engine.drumSampleName(pad) : std::string();
     return env->NewStringUTF(name.c_str());
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSeqSetEnabled(JNIEnv*, jobject,
+                                                   jlong handle,
+                                                   jboolean enabled) {
+    if (auto* s = state(handle)) {
+        s->engine.sequencer().setEnabled(enabled == JNI_TRUE);
+    }
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_tkleisas_nop72_Native_nativeSeqEnabled(JNIEnv*, jobject,
+                                                jlong handle) {
+    auto* s = state(handle);
+    return (s && s->engine.sequencer().enabled()) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSeqSetType(JNIEnv*, jobject, jlong handle,
+                                                jint type) {
+    if (auto* s = state(handle)) {
+        s->engine.sequencer().setType(
+            nop::SeqType(std::clamp(type, 0, 3)));
+    }
+}
+
+JNIEXPORT jint JNICALL
+Java_com_tkleisas_nop72_Native_nativeSeqType(JNIEnv*, jobject, jlong handle) {
+    auto* s = state(handle);
+    return s ? int(s->engine.sequencer().type()) : 0;
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSeqSetParam(JNIEnv*, jobject,
+                                                 jlong handle, jint index,
+                                                 jfloat value) {
+    if (auto* s = state(handle)) {
+        s->engine.sequencer().setParam(index, value);
+    }
+}
+
+JNIEXPORT jfloat JNICALL
+Java_com_tkleisas_nop72_Native_nativeSeqParam(JNIEnv*, jobject, jlong handle,
+                                              jint index) {
+    auto* s = state(handle);
+    return s ? s->engine.sequencer().param(index) : 0.0f;
+}
+
+JNIEXPORT jfloat JNICALL
+Java_com_tkleisas_nop72_Native_nativeSeqBpm(JNIEnv*, jobject, jlong handle) {
+    auto* s = state(handle);
+    return s ? s->engine.sequencer().bpm() : 120.0f;
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSeqSetBpm(JNIEnv*, jobject, jlong handle,
+                                               jfloat bpm) {
+    if (auto* s = state(handle)) s->engine.sequencer().setBpm(bpm);
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSeqSetStep(JNIEnv*, jobject, jlong handle,
+                                                jint track, jint step,
+                                                jint note) {
+    if (auto* s = state(handle)) {
+        s->engine.sequencer().setStepNote(track, step, note);
+    }
+}
+
+JNIEXPORT jint JNICALL
+Java_com_tkleisas_nop72_Native_nativeSeqStep(JNIEnv*, jobject, jlong handle,
+                                             jint track, jint step) {
+    auto* s = state(handle);
+    return s ? s->engine.sequencer().stepNote(track, step) : -1;
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSeqSelectStep(JNIEnv*, jobject,
+                                                   jlong handle, jint step) {
+    if (auto* s = state(handle)) s->engine.sequencer().selectStep(step);
+}
+
+JNIEXPORT jint JNICALL
+Java_com_tkleisas_nop72_Native_nativeSeqSelectedStep(JNIEnv*, jobject,
+                                                     jlong handle) {
+    auto* s = state(handle);
+    return s ? s->engine.sequencer().selectedStep() : 0;
+}
+
+JNIEXPORT jint JNICALL
+Java_com_tkleisas_nop72_Native_nativeSeqCurrentStep(JNIEnv*, jobject,
+                                                    jlong handle) {
+    auto* s = state(handle);
+    return s ? s->engine.sequencer().currentStep() : 0;
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSeqClearPattern(JNIEnv*, jobject,
+                                                     jlong handle,
+                                                     jint track) {
+    if (auto* s = state(handle)) {
+        s->engine.sequencer().clearPattern(track);
+    }
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSeqSetRecording(JNIEnv*, jobject,
+                                                     jlong handle,
+                                                     jboolean recording) {
+    if (auto* s = state(handle)) {
+        s->engine.sequencer().setRecording(recording == JNI_TRUE);
+    }
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_tkleisas_nop72_Native_nativeSeqRecording(JNIEnv*, jobject,
+                                                  jlong handle) {
+    auto* s = state(handle);
+    return (s && s->engine.sequencer().recording()) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSeqClearEndless(JNIEnv*, jobject,
+                                                     jlong handle) {
+    if (auto* s = state(handle)) {
+        s->engine.sequencer().clearEndless();
+    }
+}
+
+JNIEXPORT jint JNICALL
+Java_com_tkleisas_nop72_Native_nativeSeqHeldCount(JNIEnv*, jobject,
+                                                  jlong handle) {
+    auto* s = state(handle);
+    return s ? s->engine.sequencer().heldCount() : 0;
+}
+
+JNIEXPORT jint JNICALL
+Java_com_tkleisas_nop72_Native_nativeSeqHeldNote(JNIEnv*, jobject,
+                                                 jlong handle, jint index) {
+    auto* s = state(handle);
+    return s ? s->engine.sequencer().heldNote(index) : -1;
 }
 
 JNIEXPORT void JNICALL

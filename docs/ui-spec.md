@@ -109,19 +109,32 @@ note input is available on desktop.
 | SYNTH T3 | effect graphic + four parameters |
 | SYNTH T4 | LFO shape/phase + destination + amount |
 | DRUM | eight-pad kit grid, selected pad, SMP badges, TUNE/DECAY/TONE/NOISE, dynamic envelope |
+| SEQ | PATTERN grid, ENDLESS loop, ARP and TOMBO pages with rate/density |
 | TAPE | four lanes, waveforms, playhead, loop markers, reels, speed |
 | MIXER | four faders, pans, master VU, EQ curve |
 | SEQ | pattern/endless/arp/tombola grids |
 | COM | MIDI, sync, storage, settings |
 | Help | contextual control map |
 
-Slice 1–3 implement Boot, SYNTH T1 (FM hexagons), T2 (ADSR graph), T3
-(delay), T4 (LFO), DRUM (eight-pad KIT page, dynamic envelope, FX/LFO),
-TAPE (four lanes, real waveform, loop and split markers, playhead,
-speed/loop/armed/used footer) and MIXER (four faders, pans, mute, master).
+Slice 1–4 implement Boot, SYNTH T1 (animated FM operator diagram), T2 (ADSR
+graph), T3 (delay), T4 (LFO), DRUM (eight-pad KIT page, dynamic envelope,
+FX/LFO), SEQ (PATTERN, ENDLESS, ARP, TOMBO), TAPE (four lanes, real waveform,
+loop and split markers, playhead, speed/loop/armed/used footer) and MIXER
+(four faders, pans, mute, master).
 T1–T4 select the module in SYNTH/DRUM, the armed track in TAPE, and mute in
 MIXER. In DRUM/KIT, tap a pad or press 1–8 to select it; Shift + pad or
-Shift + 1–8 imports a WAV. In TAPE the 1–8 keys are tape tricks: 1 REV, 2 STOP, 3 SPD, 4 LOOP,
+Shift + 1–8 imports a WAV.
+
+SEQ mode is on mode key 5; the ARP key is a shortcut to the same mode on page
+3. T1–T4 select the four sequencer pages. In PATTERN, 1–8 (Shift for 9–16)
+select a step, the keyboard writes its note, and pressing the selected step
+again clears it. In ENDLESS, REC starts a four-bar capture. The ARP and TOMBO
+pages follow held keyboard notes; transport starts the clock. The sequencer
+remains active after leaving SEQ; tapping the SEQ or ARP mode key again
+toggles it off.
+
+FM topology changes animate: the four operator hexagons glide between SERIAL,
+PARALLEL, TWIN and STACK positions, and the connection lines cross-fade. In TAPE the 1–8 keys are tape tricks: 1 REV, 2 STOP, 3 SPD, 4 LOOP,
 5 REW, 6 UNDO. LIFT copies the marked region; Shift + LIFT drops; SPLIT adds
 a marker. In SYNTH, Shift + snapshot key saves the current four pages; tap
 loads it. In MIXER, Shift + encoder adjusts pan.

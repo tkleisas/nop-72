@@ -191,6 +191,72 @@ class Native : AutoCloseable {
     fun tapeHasClipboard(): Boolean =
         handle != 0L && nativeTapeHasClipboard(handle)
 
+    fun setSeqEnabled(enabled: Boolean) {
+        if (handle != 0L) nativeSeqSetEnabled(handle, enabled)
+    }
+
+    fun seqEnabled(): Boolean =
+        handle != 0L && nativeSeqEnabled(handle)
+
+    fun setSeqType(type: Int) {
+        if (handle != 0L) nativeSeqSetType(handle, type)
+    }
+
+    fun seqType(): Int =
+        if (handle != 0L) nativeSeqType(handle) else 0
+
+    fun setSeqParam(index: Int, value: Float) {
+        if (handle != 0L) nativeSeqSetParam(handle, index, value)
+    }
+
+    fun seqParam(index: Int): Float =
+        if (handle != 0L) nativeSeqParam(handle, index) else 0f
+
+    fun seqBpm(): Float =
+        if (handle != 0L) nativeSeqBpm(handle) else 120f
+
+    fun setSeqBpm(bpm: Float) {
+        if (handle != 0L) nativeSeqSetBpm(handle, bpm)
+    }
+
+    fun setSeqStep(track: Int, step: Int, note: Int) {
+        if (handle != 0L) nativeSeqSetStep(handle, track, step, note)
+    }
+
+    fun seqStep(track: Int, step: Int): Int =
+        if (handle != 0L) nativeSeqStep(handle, track, step) else -1
+
+    fun selectSeqStep(step: Int) {
+        if (handle != 0L) nativeSeqSelectStep(handle, step)
+    }
+
+    fun seqSelectedStep(): Int =
+        if (handle != 0L) nativeSeqSelectedStep(handle) else 0
+
+    fun seqCurrentStep(): Int =
+        if (handle != 0L) nativeSeqCurrentStep(handle) else 0
+
+    fun clearSeqPattern(track: Int) {
+        if (handle != 0L) nativeSeqClearPattern(handle, track)
+    }
+
+    fun setSeqRecording(recording: Boolean) {
+        if (handle != 0L) nativeSeqSetRecording(handle, recording)
+    }
+
+    fun seqRecording(): Boolean =
+        handle != 0L && nativeSeqRecording(handle)
+
+    fun clearSeqEndless() {
+        if (handle != 0L) nativeSeqClearEndless(handle)
+    }
+
+    fun seqHeldCount(): Int =
+        if (handle != 0L) nativeSeqHeldCount(handle) else 0
+
+    fun seqHeldNote(index: Int): Int =
+        if (handle != 0L) nativeSeqHeldNote(handle, index) else -1
+
     fun setDrumPad(pad: Int) {
         if (handle != 0L) nativeSetDrumPad(handle, pad)
     }
@@ -241,6 +307,25 @@ class Native : AutoCloseable {
     private external fun nativeDrumParam(handle: Long, index: Int): Float
     private external fun nativeDrumActual(handle: Long, index: Int): Float
     private external fun nativeSetPage(handle: Long, page: Int)
+    private external fun nativeSeqSetEnabled(handle: Long, enabled: Boolean)
+    private external fun nativeSeqEnabled(handle: Long): Boolean
+    private external fun nativeSeqSetType(handle: Long, type: Int)
+    private external fun nativeSeqType(handle: Long): Int
+    private external fun nativeSeqSetParam(handle: Long, index: Int, value: Float)
+    private external fun nativeSeqParam(handle: Long, index: Int): Float
+    private external fun nativeSeqBpm(handle: Long): Float
+    private external fun nativeSeqSetBpm(handle: Long, bpm: Float)
+    private external fun nativeSeqSetStep(handle: Long, track: Int, step: Int, note: Int)
+    private external fun nativeSeqStep(handle: Long, track: Int, step: Int): Int
+    private external fun nativeSeqSelectStep(handle: Long, step: Int)
+    private external fun nativeSeqSelectedStep(handle: Long): Int
+    private external fun nativeSeqCurrentStep(handle: Long): Int
+    private external fun nativeSeqClearPattern(handle: Long, track: Int)
+    private external fun nativeSeqSetRecording(handle: Long, recording: Boolean)
+    private external fun nativeSeqRecording(handle: Long): Boolean
+    private external fun nativeSeqClearEndless(handle: Long)
+    private external fun nativeSeqHeldCount(handle: Long): Int
+    private external fun nativeSeqHeldNote(handle: Long, index: Int): Int
     private external fun nativeSetDrumPad(handle: Long, pad: Int)
     private external fun nativeLoadDrumSample(handle: Long, pad: Int, path: String): Boolean
     private external fun nativeClearDrumSample(handle: Long, pad: Int)

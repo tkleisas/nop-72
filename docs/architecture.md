@@ -175,7 +175,16 @@ reimplementation unless the license decision is explicit.
 3. **Slice 2 — tape machine (done for the phone)**: loop, speed, reverse,
    tape stop, lift/drop/split, pan, mute, real waveform and persistent user
    snapshots are in. The continuous PCM mirror and full VST3 tape remain.
-4. **Slice 3 — sound design (in progress)**: DRUM mode is in; Pulse/String,
-   sampler, drum kits and the sequencers remain.
+4. **Slice 4 — sequencers (in progress)**: feature-complete PATTERN,
+   ENDLESS, ARP and TOMBO pages are in; Pulse/String engines and the full VST3
+   tape remain.
+
+The sequencer is its own `nop::Sequencer` class. Pattern and endless data are
+atomic arrays so the UI can edit while audio reads. The sixteenth clock and
+active note live on the audio thread: `Engine::render` ticks it at sample
+resolution, releases the previous note on gate expiry and starts the next
+voice through the normal FM or drum path. Arp and tombola read held keyboard
+notes captured in `drainEvents`; while they run, normal sustained voices are
+suppressed. The whole sequencer state round-trips through `project.json`.
 5. **Slice 4 — platform**: VST3 automation/host sync, MIDI USB/BLE, album
    export, settings, accessibility, performance polish.

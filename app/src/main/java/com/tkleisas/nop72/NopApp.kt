@@ -35,6 +35,11 @@ internal class NopUiState {
             DefaultDrumPages[page].forEach { add(it) }
         }
     }
+    val seqPages = (0 until 4).map { page ->
+        mutableStateListOf<Float>().apply {
+            DefaultSeqPages[page].forEach { add(it) }
+        }
+    }
     val trackLevels = mutableStateListOf(0.8f, 0.8f, 0.8f, 0.8f)
     val trackPans = mutableStateListOf(0f, 0f, 0f, 0f)
     val trackMutes = mutableStateListOf(false, false, false, false)
@@ -49,6 +54,9 @@ internal class NopUiState {
     var reverse by mutableStateOf(false)
     var tapeSpeed by mutableStateOf(1f)
     var selectedPad by mutableIntStateOf(0)
+    var seqEnabled by mutableStateOf(false)
+    var seqRecording by mutableStateOf(false)
+    var selectedStep by mutableIntStateOf(0)
     var shift by mutableStateOf(false)
     var screenTick by mutableLongStateOf(0L)
 }
@@ -65,6 +73,13 @@ internal val DefaultDrumPages = arrayOf(
     floatArrayOf(0.05f, 0.35f, 0.00f, 0.20f), // A D S R
     floatArrayOf(0.30f, 0.30f, 0.60f, 0.20f), // FX
     floatArrayOf(0.40f, 0.00f, 0.00f, 0.00f), // LFO
+)
+
+internal val DefaultSeqPages = arrayOf(
+    floatArrayOf(0.78f, 0.50f, 0.00f, 0.40f), // VEL GATE SWING BPM
+    floatArrayOf(0.78f, 0.50f, 1.00f, 0.40f), // VEL GATE BARS BPM
+    floatArrayOf(0.33f, 0.00f, 0.00f, 0.50f), // RATE MODE OCT GATE
+    floatArrayOf(0.33f, 0.50f, 0.00f, 0.50f), // RATE DENS OCT GATE
 )
 
 private val FactoryPresets: Array<FloatArray> = arrayOf(
@@ -124,6 +139,9 @@ internal fun defaultPageValue(page: Int, index: Int): Float =
 internal fun defaultDrumPageValue(page: Int, index: Int): Float =
     DefaultDrumPages[page.coerceIn(0, 3)][index.coerceIn(0, 3)]
 
+internal fun defaultSeqPageValue(page: Int, index: Int): Float =
+    DefaultSeqPages[page.coerceIn(0, 3)][index.coerceIn(0, 3)]
+
 @Composable
 fun NopApp() {
     val context = LocalContext.current
@@ -165,6 +183,16 @@ fun NopApp() {
         for (page in 0..3) applyPage(page)
     }
 
+    fun applySeqPage(page: Int) {
+        for (i in 0..3) {
+            native.setSeqParam(page * 4 + i, ui.seqPages[page][i])
+        }
+    }
+
+    fun applyAllSeqPages() {
+        for (page in 0..3) applySeqPage(page)
+    }
+
     fun applyTrackLevels() {
         for (i in 0..3) {
             native.setTrackLevel(i, ui.trackLevels[i])
@@ -178,6 +206,7 @@ fun NopApp() {
             for (i in 0..3) {
                 ui.pages[page][i] = native.param(page * 4 + i)
                 ui.drumPages[page][i] = native.drumParam(page * 4 + i)
+                ui.seqPages[page][i] = native.seqParam(page * 4 + i)
             }
         }
         for (i in 0..3) {
@@ -191,14 +220,25 @@ fun NopApp() {
         ui.loop = native.tapeLoop()
         ui.reverse = native.tapeReverse()
         ui.tapeSpeed = native.tapeSpeed()
+        ui.seqEnabled = native.seqEnabled()
+        ui.seqRecording = native.seqRecording()
+        ui.selectedStep = native.seqSelectedStep()
     }
 
     fun applyPageKnob(index: Int) {
-        if (ui.mode == 3) {
-            native.setDrumParam(ui.page * 4 + index,
+        when (ui.mode) {
+            3 -> native.setDrumParam(ui.page * 4 + index,
                 ui.drumPages[ui.page][index])
-        } else {
-            native.setParam(ui.page * 4 + index, ui.pages[ui.page][index])
+            4 -> {
+                val value = ui.seqPages[ui.page][index]
+                if (ui.page <= 1 && index == 3) {
+                    ui.seqPages[0][3] = value
+                    ui.seqPages[1][3] = value
+                }
+                native.setSeqParam(ui.page * 4 + index, value)
+            }
+            else -> native.setParam(ui.page * 4 + index,
+                ui.pages[ui.page][index])
         }
     }
 
@@ -249,6 +289,22 @@ fun NopApp() {
     }
 
     fun loadPreset(index: Int) {
+        if (ui.mode == 4) {
+            if (ui.page == 0) {
+                val step = (if (ui.shift) 8 else 0) + index
+                if (ui.selectedStep == step) {
+                    native.setSeqStep(ui.armedTrack, step, -1)
+                } else {
+                    ui.selectedStep = step
+                    native.selectSeqStep(step)
+                }
+            } else if (ui.page == 1 && ui.shift && index == 0) {
+                native.clearSeqEndless()
+                Toast.makeText(context, "ENDLESS CLEARED",
+                    Toast.LENGTH_SHORT).show()
+            }
+            return
+        }
         if (ui.mode == 1) {
             tapeTrick(index)
             return
@@ -290,7 +346,24 @@ fun NopApp() {
     }
 
     fun selectMode(mode: Int) {
-        if (mode !in 0..3) return
+        if (mode !in 0..5) return
+        if (mode >= 4) {
+            val targetPage = if (mode == 5) 2 else 0
+            val same = ui.mode == 4 && ui.page == targetPage
+            ui.mode = 4
+            ui.page = targetPage
+            native.setMode(4)
+            native.setPage(targetPage)
+            native.setSeqType(targetPage)
+            val enabled = if (same) !ui.seqEnabled else true
+            ui.seqEnabled = enabled
+            native.setSeqEnabled(enabled)
+            if (enabled) native.selectSeqStep(ui.selectedStep)
+            Toast.makeText(context,
+                if (enabled) "SEQUENCER ON" else "SEQUENCER OFF",
+                Toast.LENGTH_SHORT).show()
+            return
+        }
         ui.mode = mode
         native.setMode(mode)
         when (mode) {
@@ -322,12 +395,24 @@ fun NopApp() {
                 ui.trackMutes[tab] = !ui.trackMutes[tab]
                 native.setTrackMute(tab, ui.trackMutes[tab])
             }
+            4 -> {
+                ui.page = tab
+                native.setPage(tab)
+                native.setSeqType(tab)
+                ui.seqEnabled = true
+                native.setSeqEnabled(true)
+            }
             else -> Unit
         }
     }
 
     fun startRecording() {
         native.setArmedTrack(ui.armedTrack)
+        if (ui.mode == 4 && ui.page == 1) {
+            native.setSeqRecording(true)
+            ui.seqRecording = true
+        }
+        native.play()
         native.record(true)
         ui.recording = true
         ui.playing = true
@@ -335,6 +420,8 @@ fun NopApp() {
 
     fun stopRecording() {
         native.record(false)
+        native.setSeqRecording(false)
+        ui.seqRecording = false
         ui.recording = false
         ui.playing = false
     }
@@ -392,12 +479,14 @@ fun NopApp() {
         val loaded = native.loadProject(projectDir)
         if (loaded) syncFromEngine() else applyAllPages()
         applyAllDrumPages()
+        applyAllSeqPages()
         applyTrackLevels()
         native.setMode(ui.mode)
         native.setInstrument(0)
         native.setPage(ui.page)
         native.setArmedTrack(ui.armedTrack)
         native.setDrumPad(ui.selectedPad)
+        native.setSeqEnabled(ui.seqEnabled)
     }
 
     DisposableEffect(lifecycleOwner, native) {
@@ -413,6 +502,7 @@ fun NopApp() {
                     ui.recording = false
                     ui.pressedNotes = emptySet()
                     native.record(false)
+                    native.setSeqRecording(false)
                     native.transportStop()
                     native.saveProject(projectDir)
                     native.allNotesOff()

@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "nop/sample.hpp"
+#include "nop/sequencer.hpp"
 #include "nop/tape.hpp"
 
 namespace nop {
@@ -72,6 +73,9 @@ public:
     bool drumSampleLoaded(int pad) const;
     std::string drumSampleName(int pad) const;
     int drumSampleCount() const;
+
+    Sequencer& sequencer() { return m_seq; }
+    const Sequencer& sequencer() const { return m_seq; }
 
     void setTrackLevel(int track, float normalized);
     float trackLevel(int track) const;
@@ -216,6 +220,8 @@ private:
     void startDrum(int note, float velocity, const Block& block);
     float renderDrumVoice(DrumVoice& voice, const Block& block,
                           const Sample* sample);
+    void triggerSeqNote(int note, float velocity, const Block& block);
+    void releaseSeqNote(int note, const Block& block);
     void releaseVoice(int note, float release);
     void updateVoiceIncrements(const Block& block, float pitchLfo);
     void updateEnvelopeSteps(const Block& block);
@@ -262,6 +268,10 @@ private:
     std::atomic<uint32_t> m_queueRead{0};
 
     Tape m_tape;
+    Sequencer m_seq;
+    bool m_wasPlaying = false;
+    int m_lastSeqType = -1;
+    bool m_lastSeqEnabled = false;
     std::vector<float> m_delay;
     int m_delayWrite = 0;
     float m_delayLp = 0.0f;

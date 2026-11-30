@@ -402,7 +402,13 @@ internal fun NopPanel(
 
                     fun pressNote(note: Int) {
                         val count = noteCounts[note] ?: 0
-                        if (count == 0) native.noteOn(note, 0.8f)
+                        if (count == 0) {
+                            native.noteOn(note, 0.8f)
+                            if (ui.mode == 4 && ui.page == 0 && !ui.playing) {
+                                native.setSeqStep(ui.armedTrack,
+                                    ui.selectedStep, note)
+                            }
+                        }
                         noteCounts[note] = count + 1
                         ui.pressedNotes = ui.pressedNotes + note
                     }
@@ -465,6 +471,8 @@ internal fun NopPanel(
                                                         ui.pages[ui.page][encoder]
                                                     ui.mode == 3 ->
                                                         ui.drumPages[ui.page][encoder]
+                                                    ui.mode == 4 ->
+                                                        ui.seqPages[ui.page][encoder]
                                                     ui.mode == 2 && ui.shift ->
                                                         (ui.trackPans[encoder] + 1f) / 2f
                                                     else ->
@@ -548,8 +556,8 @@ internal fun NopPanel(
                                                     1 -> onSelectMode(3)
                                                     2 -> onSelectMode(1)
                                                     3 -> onSelectMode(2)
-                                                    4 -> onMessage("SEQUENCER — SLICE 4")
-                                                    else -> onMessage("ARPEGGIO — SLICE 4")
+                                                    4 -> onSelectMode(4)
+                                                    else -> onSelectMode(5)
                                                 }
                                                 haptic()
                                                 change.consume()
@@ -578,6 +586,10 @@ internal fun NopPanel(
                                                             onApplyKnob(held.index)
                                                         } else if (ui.mode == 3) {
                                                             ui.drumPages[ui.page][held.index] =
+                                                                value
+                                                            onApplyKnob(held.index)
+                                                        } else if (ui.mode == 4) {
+                                                            ui.seqPages[ui.page][held.index] =
                                                                 value
                                                             onApplyKnob(held.index)
                                                         } else if (ui.mode == 2 &&
@@ -629,6 +641,12 @@ internal fun NopPanel(
                                                     } else if (ui.mode == 3) {
                                                         ui.drumPages[ui.page][ended.index] =
                                                             defaultDrumPageValue(
+                                                                ui.page,
+                                                                ended.index)
+                                                        onApplyKnob(ended.index)
+                                                    } else if (ui.mode == 4) {
+                                                        ui.seqPages[ui.page][ended.index] =
+                                                            defaultSeqPageValue(
                                                                 ui.page,
                                                                 ended.index)
                                                         onApplyKnob(ended.index)
@@ -720,6 +738,9 @@ private fun DrawScope.drawIconButton(
             rect.bottom - 3f), tint)
 }
 
+private val RateNames = arrayOf("1/32", "1/16", "1/8", "1/4")
+private val ModeNames = arrayOf("UP", "DOWN", "UPDOWN", "RANDOM")
+
 private fun formatMs(ms: Float): String =
     if (ms < 10f) {
         String.format(Locale.US, "%.1f MS", ms)
@@ -797,7 +818,7 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
     for (i in 0 until 4) {
         val rect = g.tKeys[i]
         val active = when (ui.mode) {
-            0, 3 -> i == ui.page
+            0, 3, 4 -> i == ui.page
             1 -> i == ui.armedTrack
             2 -> ui.trackMutes[i]
             else -> false
@@ -830,6 +851,12 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
         arrayOf("TIME", "FEEDBACK", "TONE", "MIX"),
         arrayOf("RATE", "DEPTH", "SHAPE", "DEST"),
     )
+    val seqPageNames = arrayOf(
+        arrayOf("VELOCITY", "GATE", "SWING", "BPM"),
+        arrayOf("VELOCITY", "GATE", "BARS", "BPM"),
+        arrayOf("RATE", "MODE", "OCTAVES", "GATE"),
+        arrayOf("RATE", "DENSITY", "OCTAVES", "GATE"),
+    )
     val topologyNames = arrayOf("SERIAL", "PARALLEL", "TWIN", "STACK")
     val shapeNames = arrayOf("SINE", "TRI", "SAW", "SQR")
     val destNames = arrayOf("PITCH", "FM", "AMP", "PAN")
@@ -841,6 +868,7 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
         val normalized = when {
             ui.mode == 0 -> ui.pages[ui.page][i]
             isDrum -> ui.drumPages[ui.page][i]
+            ui.mode == 4 -> ui.seqPages[ui.page][i]
             isPan -> (ui.trackPans[i] + 1f) / 2f
             else -> ui.trackLevels[i]
         }
@@ -878,6 +906,7 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
         val name = when {
             ui.mode == 0 -> pageNames[ui.page][i]
             isDrum -> drumPageNames[ui.page][i]
+            ui.mode == 4 -> seqPageNames[ui.page][i]
             isPan -> "PAN ${i + 1}"
             else -> "TRK ${i + 1}"
         }
@@ -908,6 +937,34 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
                     1 -> "${(NopParams.lfoDepth(normalized) * 100f).roundToInt()}%"
                     2 -> shapeNames[NopParams.lfoShape(normalized)]
                     else -> destNames[NopParams.lfoDest(normalized)]
+                }
+            }
+        } else if (ui.mode == 4) {
+            val bpm = NopParams.seqBpm(ui.seqPages[0][3])
+            when (ui.page) {
+                0 -> when (i) {
+                    0 -> "${(NopParams.seqVelocity(normalized) * 100f).roundToInt()}%"
+                    1 -> "${(NopParams.seqGate(normalized) * 100f).roundToInt()}%"
+                    2 -> "${(NopParams.seqSwing(normalized) * 100f).roundToInt()}%"
+                    else -> "${bpm.roundToInt()}"
+                }
+                1 -> when (i) {
+                    0 -> "${(NopParams.seqVelocity(normalized) * 100f).roundToInt()}%"
+                    1 -> "${(NopParams.seqGate(normalized) * 100f).roundToInt()}%"
+                    2 -> "${NopParams.seqBars(normalized)}"
+                    else -> "${bpm.roundToInt()}"
+                }
+                2 -> when (i) {
+                    0 -> RateNames[NopParams.seqRateIndex(normalized)]
+                    1 -> ModeNames[NopParams.seqRateIndex(normalized)]
+                    2 -> "${NopParams.seqOctaves(normalized)}"
+                    else -> "${(NopParams.seqGate(normalized) * 100f).roundToInt()}%"
+                }
+                else -> when (i) {
+                    0 -> RateNames[NopParams.seqRateIndex(normalized)]
+                    1 -> "${(NopParams.seqDensity(normalized) * 100f).roundToInt()}%"
+                    2 -> "${NopParams.seqOctaves(normalized)}"
+                    else -> "${(NopParams.seqGate(normalized) * 100f).roundToInt()}%"
                 }
             }
         } else if (isPan) {
@@ -1010,6 +1067,8 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
             1 -> ui.mode == 3
             2 -> ui.mode == 1
             3 -> ui.mode == 2
+            4 -> ui.mode == 4 && ui.page != 2
+            5 -> ui.mode == 4 && ui.page == 2
             else -> false
         }
         drawIconButton(r, g.modes[i], modeIcons[i], active, NopColors.amber,

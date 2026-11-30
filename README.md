@@ -8,21 +8,25 @@ T1–T4 module grammar. The Android app uses Kotlin/Compose and Oboe. The
 desktop build is a JUCE VST3 and standalone. All musical logic lives in a
 portable C++20 core.
 
-> Status: **slice 3 — DRUM mode and user samples, running on Android 15.**
-> Six-voice four-operator FM and an eight-pad drum instrument; ADSR, delay FX
-> and LFO; WAV samples on any pad; a four-track six-minute tape with
-> record/playback, loop, varispeed, reverse, tape stop, lift, drop, split and
-> undo; real waveform display; four-channel mixer with pan and mute;
+> Status: **slice 4 — sequencers, running on Android 15.** Six-voice
+> four-operator FM with an animated signal-flow view, and an eight-pad drum
+> instrument with WAV samples; ADSR, delay FX and LFO; four sequencer
+> personalities (pattern, endless, arpeggio, tombola); a four-track six-minute
+> tape with record/playback, loop, varispeed, reverse, tape stop, lift, drop,
+> split and undo; real waveform display; four-channel mixer with pan and mute;
 > persistent user snapshots; project save/load as JSON + raw PCM and sample
-> sidecars. SYNTH, DRUM, TAPE and MIXER screens, vector symbol keys, and a
-> green VST3/standalone build. The full VST3 tape and the sequencers are
-> next.
+> sidecars. SYNTH, DRUM, SEQ, TAPE and MIXER screens, vector symbol keys, and a
+> green VST3/standalone build. The full VST3 tape is next.
 
 ![NOP-72 slice 2 on the phone](docs/screenshot-slice2.png)
 
 ![NOP-72 DRUM mode](docs/screenshot-drum.png)
 
 ![NOP-72 drum kit with an imported sample](docs/screenshot-sampler.png)
+
+![NOP-72 pattern sequencer](docs/screenshot-seq.png)
+
+![NOP-72 arpeggiator holding C4](docs/screenshot-arp.png)
 
 *TAPE page after recording 2.2 seconds on track 1; the same project
 reloads from disk. Barlow display face and vector symbol keys.*
@@ -32,7 +36,8 @@ reloads from disk. Barlow display face and vector symbol keys.*
 - **Two instruments, one at a time.** SYNTH is six-voice four-operator FM;
   DRUM is an eight-pad synth (KICK, SNARE, HAT, TOM, CLAP, METAL, RIM, COW)
   with TUNE/DECAY/TONE/NOISE and a dynamic envelope. Each preset is four
-  modules: `T1 ENGINE`, `T2 ENVELOPE`, `T3 FX`, `T4 LFO`.
+  modules: `T1 ENGINE`, `T2 ENVELOPE`, `T3 FX`, `T4 LFO`. Changing FM
+  topology morphs the operator diagram between the four signal-flow layouts.
 - **Four encoders** — ice blue, mint, bone, amber — edit the four parameters
   of the selected module. `T1–T4` select the module (and the tape track /
   mixer page in those modes).
@@ -49,7 +54,18 @@ reloads from disk. Barlow display face and vector symbol keys.*
   PCM or 32-bit float, mono or stereo, are downmixed and stored beside the
   project. TUNE pitches the sample and the pad plays to the end.
 - **Sequencers** generate notes into the instrument; the tape is the
-  arrangement. Pattern, endless, arpeggio and tombola are planned.
+  arrangement. `SEQ` opens the four pages:
+  - **PATTERN** — four tracks of sixteen steps. Keys 1–8 (Shift for 9–16)
+    select a step; the keyboard writes the note; tapping the selected step
+    again clears it. VELOCITY/GATE/SWING/BPM.
+  - **ENDLESS** — press REC and play for a four-bar loop; notes quantize to
+    the sixteenth grid and replay while the tape runs. VELOCITY/GATE/BARS/BPM.
+  - **ARP** — hold keys; RATE/MODE/OCTAVES/GATE. Up, down, up-down or random
+    across one to four octaves.
+  - **TOMBO** — hold keys; RATE/DENSITY/OCTAVES/GATE throws random chord
+    notes.
+  Tempo is 40–240 BPM. The sequencer keeps running when you change screens;
+  tap the SEQ or ARP mode key again to switch it off.
 - **Screen**: 640×320 (2× the OP-1 display), drawn by C++ at 2× and resolved
   for anti-aliased vector strokes. Barlow Light/Regular/Medium is embedded as
   a TTF; the same bitmap is shared by Android and VST3.

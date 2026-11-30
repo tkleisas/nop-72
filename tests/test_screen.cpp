@@ -77,3 +77,51 @@ TEST_CASE("screen: drum page is deterministic and has content") {
     CHECK(a.hash() == b.hash());
     CHECK(litPixels(a) > 1000);
 }
+
+TEST_CASE("screen: sequencer pages are deterministic and have content") {
+    nop::Engine engine;
+    engine.prepare(48000.0, 0.0);
+    engine.sequencer().setStepNote(0, 0, 60);
+    engine.sequencer().setStepNote(0, 4, 64);
+    engine.sequencer().setEndlessNote(2, 67);
+    nop::ui::Screen screen;
+    screen.setMode(nop::ui::Mode::Seq);
+    for (int page = 0; page < 4; ++page) {
+        screen.setPage(nop::ui::SynthPage(page));
+        nop::ui::Canvas a(640, 320);
+        nop::ui::Canvas b(640, 320);
+        screen.drawSeq(a, engine, 2000);
+        screen.drawSeq(b, engine, 2000);
+        CHECK(a.hash() == b.hash());
+        CHECK(litPixels(a) > 1000);
+    }
+}
+
+TEST_CASE("screen: FM topology morphs instead of snapping") {
+    nop::Engine engine;
+    engine.prepare(48000.0, 0.0);
+    nop::ui::Canvas canvas(640, 320);
+    nop::ui::Screen screen;
+
+    engine.setParam(2, 0.0f);  // serial
+    screen.drawSynth(canvas, engine, 1000);
+    const uint64_t serial = canvas.hash();
+
+    engine.setParam(2, 1.0f / 3.0f);  // parallel
+    screen.drawSynth(canvas, engine, 1020);
+    const uint64_t beginning = canvas.hash();
+    screen.drawSynth(canvas, engine, 1200);
+    const uint64_t middle = canvas.hash();
+    screen.drawSynth(canvas, engine, 4000);
+    const uint64_t settled = canvas.hash();
+
+    CHECK(serial != settled);
+    CHECK(beginning != serial);
+    CHECK(beginning != middle);
+    CHECK(middle != settled);
+
+    // Same instant and parameters are deterministic.
+    nop::ui::Canvas other(640, 320);
+    screen.drawSynth(other, engine, 4000);
+    CHECK(other.hash() == settled);
+}

@@ -38,6 +38,21 @@ class NopParamsTest {
     }
 
     @Test
+    fun sequencerRangesMatchTheCore() {
+        assertEquals(120f, NopParams.seqBpm(0.4f), 1e-5f)
+        assertEquals(40f, NopParams.seqBpm(0f), 1e-5f)
+        assertEquals(4, NopParams.seqBars(1f))
+        assertEquals(1, NopParams.seqBars(0f))
+        assertEquals(1, NopParams.seqRateIndex(0.33f))
+        assertEquals(3, NopParams.seqRateIndex(1f))
+        assertEquals(2, NopParams.seqOctaves(0.34f))
+        assertEquals(0.82f, NopParams.seqVelocity(0.8f), 1e-5f)
+        assertEquals(0.525f, NopParams.seqGate(0.5f), 1e-5f)
+        assertEquals(0.3f, NopParams.seqSwing(0.5f), 1e-5f)
+        assertEquals(0.525f, NopParams.seqDensity(0.5f), 1e-5f)
+    }
+
+    @Test
     fun drumRangesMatchTheCore() {
         assertEquals(1.25f, NopParams.drumTune(0.5f), 1e-5f)
         assertEquals(0.02f, NopParams.drumDecay(0f), 1e-6f)

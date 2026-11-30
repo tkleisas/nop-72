@@ -35,6 +35,21 @@ void centered(Canvas& c, int cx, int y, std::string_view s, int px,
     c.text(cx - c.textWidth(s, px, weight) / 2, y, s, px, color, weight);
 }
 
+std::string bpmText(const Engine& engine) {
+    char text[24] = {};
+    std::snprintf(text, sizeof(text), "%.1f BPM",
+                  double(engine.sequencer().bpm()));
+    return text;
+}
+
+std::string noteName(int note) {
+    if (note < 0) return "..";
+    constexpr const char* names[12] = {"C", "C#", "D", "D#", "E", "F",
+                                       "F#", "G", "G#", "A", "A#", "B"};
+    return std::string(names[((note % 12) + 12) % 12]) +
+           std::to_string(note / 12 - 1);
+}
+
 void header(Canvas& c, std::string_view mode, std::string_view preset,
             std::string_view transport, std::string_view bpm) {
     c.fillRect(0, 0, kW, 34, kPanel);
@@ -129,8 +144,8 @@ void pageFooter(Canvas& c, const Engine& engine, std::string_view pageName) {
     smallFooter(c, kAmber, 520, "SLICE", "01");
 }
 
-void drawFmPage(Canvas& c, const Engine& engine) {
-    header(c, "SYNTH", "FM", "A / 00:00:00", "120.0 BPM");
+void drawFmPage(Canvas& c, const Engine& engine, float morph) {
+    header(c, "SYNTH", "FM", "A / 00:00:00", bpmText(engine));
     constexpr std::string_view tabNames[4] = {"ENGINE", "ENV", "FX", "LFO"};
     tabs(c, 0, tabNames);
 
@@ -140,26 +155,65 @@ void drawFmPage(Canvas& c, const Engine& engine) {
     const int sh = 116;
     c.fillRect(sx, sy, sw, sh, rgba(0x08, 0x0b, 0x0f));
     c.strokeRect(sx, sy, sw, sh, kRuleSoft, 2);
-    const int cx = kW / 2;
-    const int op1x = cx;
-    const int op1y = sy + 30;
-    const int op2x = cx;
-    const int op2y = sy + 68;
-    const int op3x = cx - 78;
-    const int op3y = sy + 92;
-    const int op4x = cx + 78;
-    const int op4y = sy + 92;
-    c.line(op1x, op1y, op2x, op2y, kRule, 2);
-    c.line(op2x, op2y, op3x, op3y, kRule, 2);
-    c.line(op2x, op2y, op4x, op4y, kRule, 2);
-    hexagon(c, op1x, op1y, 22, kBlue, 2);
-    hexagon(c, op2x, op2y, 22, kMint, 2);
-    hexagon(c, op3x, op3y, 22, kBone, 2);
-    hexagon(c, op4x, op4y, 22, kAmber, 2);
-    centered(c, op1x, op1y - 8, "1", 16, kBlue, FW::Medium);
-    centered(c, op2x, op2y - 8, "2", 16, kMint, FW::Medium);
-    centered(c, op3x, op3y - 8, "3", 16, kBone, FW::Medium);
-    centered(c, op4x, op4y - 8, "4", 16, kAmber, FW::Medium);
+    struct Layout {
+        float x[4];
+        float y[4];
+    };
+    constexpr Layout layouts[4] = {
+        // SERIAL: modulator tree.
+        {{320.0f, 320.0f, 242.0f, 398.0f},
+         {108.0f, 146.0f, 170.0f, 170.0f}},
+        // PARALLEL: four operators on a shared bus.
+        {{200.0f, 280.0f, 360.0f, 440.0f},
+         {128.0f, 128.0f, 128.0f, 128.0f}},
+        // TWIN: two stacked pairs.
+        {{272.0f, 272.0f, 368.0f, 368.0f},
+         {112.0f, 158.0f, 112.0f, 158.0f}},
+        // STACK: a folded 1-2-3-4 chain.
+        {{270.0f, 370.0f, 370.0f, 270.0f},
+         {108.0f, 108.0f, 164.0f, 164.0f}},
+    };
+    constexpr int serialEdges[3][2] = {{0, 1}, {1, 2}, {1, 3}};
+    constexpr int parallelEdges[1][2] = {{0, 3}};
+    constexpr int twinEdges[3][2] = {{0, 1}, {2, 3}, {1, 3}};
+    constexpr int stackEdges[3][2] = {{0, 1}, {1, 2}, {2, 3}};
+    const int(*edges[4])[2] = {serialEdges, parallelEdges, twinEdges,
+                               stackEdges};
+    constexpr int edgeCounts[4] = {3, 1, 3, 3};
+
+    float opX[4] = {};
+    float opY[4] = {};
+    const float morphClamped = std::clamp(morph, 0.0f, 3.0f);
+    const int from = std::clamp(int(std::floor(morphClamped)), 0, 3);
+    const int to = std::min(from + 1, 3);
+    const float blend = std::clamp(morphClamped - float(from), 0.0f, 1.0f);
+    for (int i = 0; i < 4; ++i) {
+        opX[i] = layouts[from].x[i] +
+                 (layouts[to].x[i] - layouts[from].x[i]) * blend;
+        opY[i] = layouts[from].y[i] +
+                 (layouts[to].y[i] - layouts[from].y[i]) * blend;
+    }
+    auto drawEdges = [&](int layout, float alpha) {
+        if (alpha <= 0.001f) return;
+        const uint8_t a = uint8_t(std::clamp(alpha, 0.0f, 1.0f) * 255.0f);
+        for (int e = 0; e < edgeCounts[layout]; ++e) {
+            const int i = edges[layout][e][0];
+            const int j = edges[layout][e][1];
+            c.line(int(opX[i]), int(opY[i]), int(opX[j]), int(opY[j]),
+                   rgba(0x2c, 0x32, 0x3b, a), 2);
+        }
+    };
+    drawEdges(from, 1.0f - blend);
+    if (to != from) drawEdges(to, blend);
+
+    const Color opColors[4] = {kBlue, kMint, kBone, kAmber};
+    for (int i = 0; i < 4; ++i) {
+        hexagon(c, int(opX[i]), int(opY[i]), 22, opColors[i], 2);
+        char number[8] = {};
+        std::snprintf(number, sizeof(number), "%d", i + 1);
+        centered(c, int(opX[i]), int(opY[i]) - 8, number, 16, opColors[i],
+                 FW::Medium);
+    }
     c.text(sx + 10, sy + 9, "FM", 14, kBlue);
     c.fillRect(sx + sw - 46, sy + 7, 38, 16, rgba(0x0d, 0x11, 0x16));
     c.strokeRect(sx + sw - 46, sy + 7, 38, 16, kRule, 2);
@@ -188,7 +242,7 @@ void drawFmPage(Canvas& c, const Engine& engine) {
 
 void drawEnvPage(Canvas& c, const Engine& engine, bool drum) {
     header(c, drum ? "DRUM" : "SYNTH", drum ? "KIT 01" : "ENV",
-           "A / 00:00:00", "120.0 BPM");
+           "A / 00:00:00", bpmText(engine));
     constexpr std::string_view synthTabs[4] = {"ENGINE", "ENV", "FX", "LFO"};
     constexpr std::string_view drumTabs[4] = {"KIT", "ENV", "FX", "LFO"};
     tabs(c, 1, drum ? drumTabs : synthTabs);
@@ -242,7 +296,7 @@ void drawEnvPage(Canvas& c, const Engine& engine, bool drum) {
 
 void drawFxPage(Canvas& c, const Engine& engine, bool drum) {
     header(c, drum ? "DRUM" : "SYNTH", drum ? "KIT 01" : "FX",
-           "A / 00:00:00", "120.0 BPM");
+           "A / 00:00:00", bpmText(engine));
     constexpr std::string_view synthTabs[4] = {"ENGINE", "ENV", "FX", "LFO"};
     constexpr std::string_view drumTabs[4] = {"KIT", "ENV", "FX", "LFO"};
     tabs(c, 2, drum ? drumTabs : synthTabs);
@@ -286,7 +340,7 @@ void drawFxPage(Canvas& c, const Engine& engine, bool drum) {
 
 void drawLfoPage(Canvas& c, const Engine& engine, bool drum) {
     header(c, drum ? "DRUM" : "SYNTH", drum ? "KIT 01" : "LFO",
-           "A / 00:00:00", "120.0 BPM");
+           "A / 00:00:00", bpmText(engine));
     constexpr std::string_view synthTabs[4] = {"ENGINE", "ENV", "FX", "LFO"};
     constexpr std::string_view drumTabs[4] = {"KIT", "ENV", "FX", "LFO"};
     tabs(c, 3, drum ? drumTabs : synthTabs);
@@ -349,7 +403,7 @@ std::string sampledCount(const Engine& engine) {
 }
 
 void drawDrumKitPage(Canvas& c, const Engine& engine, int selectedPad) {
-    header(c, "DRUM", "KIT 01", "A / 00:00:00", "120.0 BPM");
+    header(c, "DRUM", "KIT 01", "A / 00:00:00", bpmText(engine));
     constexpr std::string_view tabNames[4] = {"KIT", "ENV", "FX", "LFO"};
     tabs(c, 0, tabNames);
     constexpr std::string_view padNames[8] = {
@@ -410,6 +464,289 @@ void drawDrumKitPage(Canvas& c, const Engine& engine, int selectedPad) {
     smallFooter(c, kAmber, 520, "KIT", sampledCount(engine));
 }
 
+void seqParamRow(Canvas& c, const Engine& engine, int page,
+                 const std::string_view names[4], const Color colors[4],
+                 const char* const shown[4]) {
+    const auto& seq = engine.sequencer();
+    for (int i = 0; i < 4; ++i) {
+        const int x = 24 + i * 148;
+        c.text(x, 205, names[i], 11, colors[i]);
+        c.text(x, 220, shown[i], 22, kInk, FW::Light);
+        c.fillRect(x, 252, 128, 4, kRuleSoft);
+        c.fillRect(x, 252,
+                   int(std::clamp(seq.param(page * 4 + i), 0.0f, 1.0f) *
+                       128.0f),
+                   4, colors[i]);
+    }
+}
+
+int seqNoteCount(const Engine& engine, bool endless) {
+    const auto& seq = engine.sequencer();
+    int count = 0;
+    if (endless) {
+        for (int i = 0; i < Sequencer::kEndlessSteps; ++i) {
+            count += seq.endlessNote(i) >= 0 ? 1 : 0;
+        }
+    } else {
+        for (int t = 0; t < Sequencer::kTracks; ++t) {
+            for (int i = 0; i < Sequencer::kSteps; ++i) {
+                count += seq.stepNote(t, i) >= 0 ? 1 : 0;
+            }
+        }
+    }
+    return count;
+}
+
+void drawSeqPattern(Canvas& c, const Engine& engine) {
+    const auto& seq = engine.sequencer();
+    header(c, "SEQ", "PATTERN", "STEP " + std::to_string(seq.currentStep() + 1),
+           bpmText(engine));
+    constexpr std::string_view tabNames[4] = {"PATTERN", "ENDLESS", "ARP",
+                                              "TOMBO"};
+    tabs(c, 0, tabNames);
+    constexpr Color trackColors[4] = {kBlue, kMint, kBone, kAmber};
+    const int armed = engine.armedTrack();
+    const int current = seq.currentStep();
+    for (int t = 0; t < Sequencer::kTracks; ++t) {
+        const int y = 84 + t * 28;
+        char label[8] = {};
+        std::snprintf(label, sizeof(label), "%d", t + 1);
+        c.text(20, y + 5, label, 13,
+               t == armed ? trackColors[t] : kFaint,
+               t == armed ? FW::Medium : FW::Regular);
+        for (int step = 0; step < Sequencer::kSteps; ++step) {
+            const int x = 38 + step * 36;
+            const int note = seq.stepNote(t, step);
+            const bool selected = step == seq.selectedStep();
+            const bool playing = seq.enabled() && step == current;
+            Color fill = note >= 0 ? rgba(0x16, 0x22, 0x28)
+                                  : rgba(0x0b, 0x0e, 0x12);
+            if (playing) fill = rgba(0x1c, 0x2a, 0x31);
+            c.fillRect(x, y, 32, 24, fill);
+            c.strokeRect(x, y, 32, 24,
+                         selected ? kInk
+                                  : note >= 0 ? trackColors[t] : kRuleSoft,
+                         selected ? 2 : 1);
+            if (note >= 0) {
+                const std::string name = noteName(note);
+                centered(c, x + 16, y + 5, name, 10, trackColors[t],
+                         FW::Medium);
+            }
+            if (step % 4 == 0) {
+                c.fillRect(x, y + 25, 32, 2, kRuleSoft);
+            }
+        }
+    }
+
+    constexpr std::string_view names[4] = {"VELOCITY", "GATE", "SWING", "BPM"};
+    char shown[4][24] = {};
+    std::snprintf(shown[0], sizeof(shown[0]), "%d%%",
+                  int((0.1f + 0.9f * seq.param(0)) * 100.0f + 0.5f));
+    std::snprintf(shown[1], sizeof(shown[1]), "%d%%",
+                  int((0.05f + 0.95f * seq.param(1)) * 100.0f + 0.5f));
+    std::snprintf(shown[2], sizeof(shown[2]), "%d%%",
+                  int(seq.param(2) * 60.0f + 0.5f));
+    std::snprintf(shown[3], sizeof(shown[3]), "%.0f",
+                  double(seq.bpm()));
+    const char* shownPtr[4] = {shown[0], shown[1], shown[2], shown[3]};
+    constexpr Color colors[4] = {kBlue, kMint, kBone, kAmber};
+    seqParamRow(c, engine, 0, names, colors, shownPtr);
+
+    c.line(0, 274, kW, 274, kRuleSoft, 2);
+    char step[24] = {};
+    std::snprintf(step, sizeof(step), "%d / 16",
+                  seq.selectedStep() + 1);
+    smallFooter(c, kBlue, 16, "STEP", step);
+    char track[16] = {};
+    std::snprintf(track, sizeof(track), "TRK %d", armed + 1);
+    smallFooter(c, kMint, 184, "EDIT", track);
+    char notes[16] = {};
+    std::snprintf(notes, sizeof(notes), "%d", seqNoteCount(engine, false));
+    smallFooter(c, kBone, 352, "NOTES", notes);
+    smallFooter(c, kAmber, 520, "PATTERN", "16");
+}
+
+void drawSeqEndless(Canvas& c, const Engine& engine) {
+    const auto& seq = engine.sequencer();
+    header(c, "SEQ", "ENDLESS", "STEP " + std::to_string(seq.currentStep() + 1),
+           bpmText(engine));
+    constexpr std::string_view tabNames[4] = {"PATTERN", "ENDLESS", "ARP",
+                                              "TOMBO"};
+    tabs(c, 1, tabNames);
+    const int current = seq.currentStep();
+    for (int step = 0; step < Sequencer::kEndlessSteps; ++step) {
+        const int col = step % 16;
+        const int row = step / 16;
+        const int x = 24 + col * 36;
+        const int y = 84 + row * 30;
+        const int note = seq.endlessNote(step);
+        const bool playing = seq.enabled() && step == current;
+        c.fillRect(x, y, 32, 26,
+                   playing ? rgba(0x1c, 0x2a, 0x31)
+                           : note >= 0 ? rgba(0x14, 0x20, 0x26)
+                                       : rgba(0x0b, 0x0e, 0x12));
+        c.strokeRect(x, y, 32, 26,
+                     seq.recording() ? kRed
+                                     : note >= 0 ? kMint : kRuleSoft,
+                     seq.recording() ? 2 : 1);
+        if (note >= 0) {
+            centered(c, x + 16, y + 6, noteName(note), 10, kMint,
+                     FW::Medium);
+        }
+    }
+
+    constexpr std::string_view names[4] = {"VELOCITY", "GATE", "BARS", "BPM"};
+    char shown[4][24] = {};
+    std::snprintf(shown[0], sizeof(shown[0]), "%d%%",
+                  int((0.1f + 0.9f * seq.param(4)) * 100.0f + 0.5f));
+    std::snprintf(shown[1], sizeof(shown[1]), "%d%%",
+                  int((0.05f + 0.95f * seq.param(5)) * 100.0f + 0.5f));
+    std::snprintf(shown[2], sizeof(shown[2]), "%d", seq.bars());
+    std::snprintf(shown[3], sizeof(shown[3]), "%.0f",
+                  double(seq.bpm()));
+    const char* shownPtr[4] = {shown[0], shown[1], shown[2], shown[3]};
+    constexpr Color colors[4] = {kBlue, kMint, kBone, kAmber};
+    seqParamRow(c, engine, 1, names, colors, shownPtr);
+
+    c.line(0, 274, kW, 274, kRuleSoft, 2);
+    char bar[16] = {};
+    std::snprintf(bar, sizeof(bar), "%d / %d",
+                  current / 16 + 1, seq.bars());
+    smallFooter(c, kBlue, 16, "BAR", bar);
+    smallFooter(c, seq.recording() ? kRed : kFaint, 184, "REC",
+                seq.recording() ? "ON" : "OFF");
+    char notes[16] = {};
+    std::snprintf(notes, sizeof(notes), "%d / 64",
+                  seqNoteCount(engine, true));
+    smallFooter(c, kBone, 352, "NOTES", notes);
+    smallFooter(c, kAmber, 520, "LENGTH", "4 BAR");
+}
+
+void drawSeqArp(Canvas& c, const Engine& engine) {
+    const auto& seq = engine.sequencer();
+    header(c, "SEQ", "ARPEGGIO", "HELD " + std::to_string(seq.heldCount()),
+           bpmText(engine));
+    constexpr std::string_view tabNames[4] = {"PATTERN", "ENDLESS", "ARP",
+                                              "TOMBO"};
+    tabs(c, 2, tabNames);
+
+    c.fillRect(24, 82, kW - 48, 110, rgba(0x08, 0x0b, 0x0f));
+    c.strokeRect(24, 82, kW - 48, 110, kRuleSoft, 2);
+    const int held = seq.heldCount();
+    if (held == 0) {
+        c.text(40, 112, "HOLD KEYS TO ARPEGGIATE", 16, kDim, FW::Medium);
+        c.text(40, 138, "TRANSPORT PLAY STARTS THE CLOCK", 12, kFaint);
+    } else {
+        for (int i = 0; i < held; ++i) {
+            const int x = 44 + i * 64;
+            c.fillCircle(x + 20, 116, 18, rgba(0x16, 0x22, 0x28));
+            c.strokeCircle(x + 20, 116, 18, kMint, 2);
+            centered(c, x + 20, 108, noteName(seq.heldNote(i)), 12, kInk,
+                     FW::Medium);
+        }
+    }
+    const int current = seq.currentStep();
+    for (int i = 0; i < 16; ++i) {
+        const int x = 44 + i * 34;
+        const bool on = i == current;
+        c.fillCircle(x, 174, on ? 4 : 2, on ? kAmber : kFaint);
+    }
+    constexpr const char* modeNames[4] = {"UP", "DOWN", "UPDOWN",
+                                          "RANDOM"};
+    const int mode = std::clamp(int(std::lround(seq.param(9) * 3.0f)), 0, 3);
+    c.text(40, 190, "MODE", 10, kDim);
+    c.text(90, 190, modeNames[mode], 12, kBone, FW::Medium);
+    const int octaves =
+        std::clamp(1 + int(std::lround(seq.param(10) * 3.0f)), 1, 4);
+    char oct[16] = {};
+    std::snprintf(oct, sizeof(oct), "%d OCT", octaves);
+    c.text(500, 190, oct, 12, kAmber, FW::Medium);
+
+    constexpr std::string_view names[4] = {"RATE", "MODE", "OCTAVES", "GATE"};
+    constexpr const char* rateNames[4] = {"1/32", "1/16", "1/8", "1/4"};
+    const int rate =
+        std::clamp(int(std::lround(seq.param(8) * 3.0f)), 0, 3);
+    char shown[4][24] = {};
+    std::snprintf(shown[0], sizeof(shown[0]), "%s", rateNames[rate]);
+    std::snprintf(shown[1], sizeof(shown[1]), "%s", modeNames[mode]);
+    std::snprintf(shown[2], sizeof(shown[2]), "%d", octaves);
+    std::snprintf(shown[3], sizeof(shown[3]), "%d%%",
+                  int((0.05f + 0.95f * seq.param(11)) * 100.0f + 0.5f));
+    const char* shownPtr[4] = {shown[0], shown[1], shown[2], shown[3]};
+    constexpr Color colors[4] = {kBlue, kMint, kBone, kAmber};
+    seqParamRow(c, engine, 2, names, colors, shownPtr);
+
+    c.line(0, 274, kW, 274, kRuleSoft, 2);
+    char heldText[16] = {};
+    std::snprintf(heldText, sizeof(heldText), "%d", held);
+    smallFooter(c, kBlue, 16, "HELD", heldText);
+    smallFooter(c, kMint, 184, "RATE", rateNames[rate]);
+    smallFooter(c, kBone, 352, "MODE", modeNames[mode]);
+    char octaveText[16] = {};
+    std::snprintf(octaveText, sizeof(octaveText), "%d", octaves);
+    smallFooter(c, kAmber, 520, "OCTAVES", octaveText);
+}
+
+void drawSeqTombola(Canvas& c, const Engine& engine) {
+    const auto& seq = engine.sequencer();
+    header(c, "SEQ", "TOMBO", "HELD " + std::to_string(seq.heldCount()),
+           bpmText(engine));
+    constexpr std::string_view tabNames[4] = {"PATTERN", "ENDLESS", "ARP",
+                                              "TOMBO"};
+    tabs(c, 3, tabNames);
+
+    c.fillRect(24, 82, kW - 48, 84, rgba(0x08, 0x0b, 0x0f));
+    c.strokeRect(24, 82, kW - 48, 84, kRuleSoft, 2);
+    const float density = 0.05f + 0.95f * seq.param(13);
+    const int current = seq.currentStep();
+    uint32_t seed = 0x9e3779b9u;
+    for (int i = 0; i < 64; ++i) {
+        seed ^= seed << 13;
+        seed ^= seed >> 17;
+        seed ^= seed << 5;
+        const float roll = float(seed & 0xffffu) / 65535.0f;
+        const int col = i % 16;
+        const int row = i / 16;
+        const int x = 44 + col * 36;
+        const int y = 94 + row * 18;
+        const bool active = roll < density;
+        const bool playing = i == current;
+        c.fillCircle(x, y, playing ? 4 : active ? 3 : 1,
+                     playing ? kAmber : active ? kMint : kFaint);
+    }
+    c.text(40, 192, "HELD NOTES FEED THE DICE", 11, kDim);
+
+    constexpr std::string_view names[4] = {"RATE", "DENSITY", "OCTAVES", "GATE"};
+    constexpr const char* rateNames[4] = {"1/32", "1/16", "1/8", "1/4"};
+    const int rate =
+        std::clamp(int(std::lround(seq.param(12) * 3.0f)), 0, 3);
+    const int octaves =
+        std::clamp(1 + int(std::lround(seq.param(14) * 3.0f)), 1, 4);
+    char shown[4][24] = {};
+    std::snprintf(shown[0], sizeof(shown[0]), "%s", rateNames[rate]);
+    std::snprintf(shown[1], sizeof(shown[1]), "%d%%",
+                  int(density * 100.0f + 0.5f));
+    std::snprintf(shown[2], sizeof(shown[2]), "%d", octaves);
+    std::snprintf(shown[3], sizeof(shown[3]), "%d%%",
+                  int((0.05f + 0.95f * seq.param(15)) * 100.0f + 0.5f));
+    const char* shownPtr[4] = {shown[0], shown[1], shown[2], shown[3]};
+    constexpr Color colors[4] = {kBlue, kMint, kBone, kAmber};
+    seqParamRow(c, engine, 3, names, colors, shownPtr);
+
+    c.line(0, 274, kW, 274, kRuleSoft, 2);
+    char heldText[16] = {};
+    std::snprintf(heldText, sizeof(heldText), "%d", seq.heldCount());
+    smallFooter(c, kBlue, 16, "HELD", heldText);
+    smallFooter(c, kMint, 184, "RATE", rateNames[rate]);
+    char densityText[16] = {};
+    std::snprintf(densityText, sizeof(densityText), "%d%%",
+                  int(density * 100.0f + 0.5f));
+    smallFooter(c, kBone, 352, "DENSITY", densityText);
+    char octaveText[16] = {};
+    std::snprintf(octaveText, sizeof(octaveText), "%d", octaves);
+    smallFooter(c, kAmber, 520, "OCTAVES", octaveText);
+}
+
 }  // namespace
 
 void Screen::begin(uint64_t nowMs) {
@@ -434,6 +771,9 @@ void Screen::draw(Canvas& canvas, const Engine& engine, uint64_t nowMs) {
         case Mode::Drum:
             drawDrum(canvas, engine, nowMs);
             break;
+        case Mode::Seq:
+            drawSeq(canvas, engine, nowMs);
+            break;
         case Mode::Synth:
         default:
             drawSynth(canvas, engine, nowMs);
@@ -442,8 +782,28 @@ void Screen::draw(Canvas& canvas, const Engine& engine, uint64_t nowMs) {
 }
 
 void Screen::drawSynth(Canvas& c, const Engine& engine,
-                       uint64_t) const {
+                       uint64_t nowMs) const {
     c.clear(kBg);
+    const float target =
+        std::clamp(engine.actual(2), 0.0f, 3.0f);
+    if (!m_fmMorphInit || nowMs < m_fmMorphMs) {
+        m_fmMorph = target;
+        m_fmMorphMs = nowMs;
+        m_fmMorphInit = true;
+    } else {
+        const float dt =
+            std::min(0.25f, float(nowMs - m_fmMorphMs) / 1000.0f);
+        m_fmMorphMs = nowMs;
+        if (dt >= 0.25f) {
+            m_fmMorph = target;
+        } else {
+            const float alpha = 1.0f - std::exp(-dt / 0.14f);
+            m_fmMorph += (target - m_fmMorph) * alpha;
+            if (std::abs(target - m_fmMorph) < 0.001f) {
+                m_fmMorph = target;
+            }
+        }
+    }
     switch (m_page) {
         case SynthPage::Env:
             drawEnvPage(c, engine, false);
@@ -456,14 +816,14 @@ void Screen::drawSynth(Canvas& c, const Engine& engine,
             break;
         case SynthPage::Fm:
         default:
-            drawFmPage(c, engine);
+            drawFmPage(c, engine, m_fmMorph);
             break;
     }
 }
 
 void Screen::drawTape(Canvas& c, const Engine& engine, uint64_t) const {
     c.clear(kBg);
-    header(c, "TAPE", "PROJECT", "A / 00:00:00", "120.0 BPM");
+    header(c, "TAPE", "PROJECT", "A / 00:00:00", bpmText(engine));
     constexpr std::string_view tabNames[4] = {"TRK 1", "TRK 2", "TRK 3",
                                               "TRK 4"};
     tabs(c, engine.armedTrack(), tabNames);
@@ -573,7 +933,7 @@ void Screen::drawTape(Canvas& c, const Engine& engine, uint64_t) const {
 
 void Screen::drawMixer(Canvas& c, const Engine& engine, uint64_t) const {
     c.clear(kBg);
-    header(c, "MIXER", "TRACK LEVELS", "A / 00:00:00", "120.0 BPM");
+    header(c, "MIXER", "TRACK LEVELS", "A / 00:00:00", bpmText(engine));
     constexpr std::string_view tabNames[4] = {"LEVELS", "PAN", "EQ", "MASTER"};
     tabs(c, 0, tabNames);
     constexpr Color colors[4] = {kBlue, kMint, kBone, kAmber};
@@ -645,6 +1005,25 @@ void Screen::drawDrum(Canvas& c, const Engine& engine, uint64_t) const {
         case SynthPage::Fm:
         default:
             drawDrumKitPage(c, engine, m_drumPad);
+            break;
+    }
+}
+
+void Screen::drawSeq(Canvas& c, const Engine& engine, uint64_t) const {
+    c.clear(kBg);
+    switch (m_page) {
+        case SynthPage::Env:
+            drawSeqEndless(c, engine);
+            break;
+        case SynthPage::Fx:
+            drawSeqArp(c, engine);
+            break;
+        case SynthPage::Lfo:
+            drawSeqTombola(c, engine);
+            break;
+        case SynthPage::Fm:
+        default:
+            drawSeqPattern(c, engine);
             break;
     }
 }

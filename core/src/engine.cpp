@@ -53,6 +53,7 @@ void Engine::prepare(double sampleRate, double tapeSeconds) {
     m_tapeSeconds = std::max(0.0, tapeSeconds);
     const int seconds = int(m_tapeSeconds);
     m_tape.prepare(int(m_sr), seconds);
+    m_seq.prepare(sampleRate);
     m_delay.assign(size_t(std::max(2, int(m_sr))), 0.0f);
     reset();
 }
@@ -77,6 +78,11 @@ void Engine::reset() {
     std::fill(m_delay.begin(), m_delay.end(), 0.0f);
     m_lfoPhase = 0.0f;
     m_tape.setPosition(int64_t(0));
+    m_seq.stop();
+    m_seq.clearHeld();
+    m_wasPlaying = false;
+    m_lastSeqType = -1;
+    m_lastSeqEnabled = false;
 }
 
 void Engine::noteOn(int midiNote, float velocity) {
@@ -115,19 +121,34 @@ void Engine::drainEvents() {
     const Instrument instr = instrument();
     const Block block = instr == Instrument::Drum ? readDrumBlock()
                                                    : readBlock();
+    const bool playingNow = m_playing.load(std::memory_order_relaxed);
+    const bool arpLike =
+        m_seq.enabled() &&
+        (m_seq.type() == SeqType::Arp || m_seq.type() == SeqType::Tombola);
     while (read != write) {
         const NoteEvent event = m_queue[read % kQueueSize];
         if (event.note < 0) {
             for (auto& voice : m_voices) voice = Voice{};
             for (auto& voice : m_drumVoices) voice = DrumVoice{};
+            m_seq.clearHeld();
         } else if (event.on) {
-            if (instr == Instrument::Drum) {
-                startDrum(event.note, event.velocity, block);
-            } else {
-                startVoice(event.note, event.velocity, block);
+            if (arpLike) m_seq.addHeld(event.note);
+            if (playingNow && m_seq.recording() &&
+                m_seq.type() == SeqType::Endless) {
+                m_seq.recordEndless(event.note, event.velocity);
             }
-        } else if (instr != Instrument::Drum) {
-            releaseVoice(event.note, block.release);
+            if (!arpLike || !playingNow) {
+                if (instr == Instrument::Drum) {
+                    startDrum(event.note, event.velocity, block);
+                } else {
+                    startVoice(event.note, event.velocity, block);
+                }
+            }
+        } else {
+            if (arpLike) m_seq.removeHeld(event.note);
+            if ((!arpLike || !playingNow) && instr != Instrument::Drum) {
+                releaseVoice(event.note, block.release);
+            }
         }
         ++read;
     }
@@ -630,6 +651,19 @@ float Engine::renderDrumVoice(DrumVoice& voice, const Block& block,
     return signal * voice.env * voice.velocity;
 }
 
+void Engine::triggerSeqNote(int note, float velocity, const Block& block) {
+    if (instrument() == Instrument::Drum) {
+        startDrum(note, velocity, block);
+    } else {
+        startVoice(note, velocity, block);
+    }
+}
+
+void Engine::releaseSeqNote(int note, const Block& block) {
+    if (note < 0 || instrument() == Instrument::Drum) return;
+    releaseVoice(note, block.release);
+}
+
 void Engine::releaseVoice(int note, float release) {
     const float rel = std::max(0.005f, release);
     for (auto& voice : m_voices) {
@@ -809,7 +843,42 @@ void Engine::render(float* interleaved, int frames, int channels) {
     const bool recording = m_recording.load(std::memory_order_relaxed);
     const int64_t capacity = m_tape.capacity();
 
+    if (playing != m_wasPlaying) {
+        const SeqType type = m_seq.type();
+        const bool arpLike = type == SeqType::Arp || type == SeqType::Tombola;
+        if (playing) {
+            if (arpLike) {
+                for (int i = 0; i < m_seq.heldCount(); ++i) {
+                    releaseVoice(m_seq.heldNote(i), block.release);
+                }
+            }
+            m_seq.start();
+        } else {
+            releaseSeqNote(m_seq.takeActiveNote(), block);
+            m_seq.stop();
+        }
+        m_wasPlaying = playing;
+    }
+    if (int(m_seq.type()) != m_lastSeqType ||
+        m_seq.enabled() != m_lastSeqEnabled) {
+        releaseSeqNote(m_seq.takeActiveNote(), block);
+        if (m_seq.type() != SeqType::Arp &&
+            m_seq.type() != SeqType::Tombola) {
+            m_seq.clearHeld();
+        }
+        if (playing && m_seq.enabled()) m_seq.start();
+        m_lastSeqType = int(m_seq.type());
+        m_lastSeqEnabled = m_seq.enabled();
+    }
+
     for (int frame = 0; frame < frames; ++frame) {
+        if (playing && m_seq.enabled()) {
+            const Sequencer::Event event = m_seq.tick(armed);
+            if (event.release >= 0) releaseSeqNote(event.release, block);
+            if (event.trigger >= 0) {
+                triggerSeqNote(event.trigger, event.velocity, block);
+            }
+        }
         const float lfo = lfoValue(block.lfoShape) * block.lfoDepth;
         m_lfoPhase += block.lfoRate / m_sr;
         m_lfoPhase -= std::floor(m_lfoPhase);
@@ -956,6 +1025,33 @@ bool Engine::saveProject(const std::string& directory) {
         j["tape"]["used"].push_back(m_tape.usedLength(i));
     }
 
+    j["sequencer"]["type"] = int(m_seq.type());
+    j["sequencer"]["enabled"] = m_seq.enabled();
+    j["sequencer"]["bpm"] = m_seq.bpm();
+    j["sequencer"]["selected"] = m_seq.selectedStep();
+    j["sequencer"]["params"] = nlohmann::json::array();
+    for (int i = 0; i < Sequencer::kParamCount; ++i) {
+        j["sequencer"]["params"].push_back(m_seq.param(i));
+    }
+    j["sequencer"]["pattern"] = nlohmann::json::array();
+    j["sequencer"]["patternVel"] = nlohmann::json::array();
+    for (int t = 0; t < Sequencer::kTracks; ++t) {
+        auto notes = nlohmann::json::array();
+        auto velocities = nlohmann::json::array();
+        for (int s = 0; s < Sequencer::kSteps; ++s) {
+            notes.push_back(m_seq.stepNote(t, s));
+            velocities.push_back(m_seq.stepVelocity(t, s));
+        }
+        j["sequencer"]["pattern"].push_back(notes);
+        j["sequencer"]["patternVel"].push_back(velocities);
+    }
+    j["sequencer"]["endless"] = nlohmann::json::array();
+    j["sequencer"]["endlessVel"] = nlohmann::json::array();
+    for (int s = 0; s < Sequencer::kEndlessSteps; ++s) {
+        j["sequencer"]["endless"].push_back(m_seq.endlessNote(s));
+        j["sequencer"]["endlessVel"].push_back(m_seq.endlessVelocity(s));
+    }
+
     const auto path = std::filesystem::path(directory) / "project.json";
     std::ofstream out(path);
     if (!out) return false;
@@ -1057,6 +1153,74 @@ bool Engine::loadProject(const std::string& directory) {
         }
         if (tape.contains("loopOut")) {
             m_tape.setLoopOut(tape["loopOut"].get<int64_t>());
+        }
+    }
+    if (j.contains("sequencer") && j["sequencer"].is_object()) {
+        const auto& seq = j["sequencer"];
+        if (seq.contains("enabled")) {
+            m_seq.setEnabled(seq["enabled"].get<bool>());
+        }
+        if (seq.contains("type")) {
+            const int type = seq["type"].get<int>();
+            if (type >= 0 && type <= 3) m_seq.setType(SeqType(type));
+        }
+        if (seq.contains("bpm")) m_seq.setBpm(seq["bpm"].get<float>());
+        if (seq.contains("params") && seq["params"].is_array()) {
+            for (int i = 0; i < Sequencer::kParamCount &&
+                            i < int(seq["params"].size()); ++i) {
+                if (seq["params"][i].is_number()) {
+                    m_seq.setParam(i, seq["params"][i].get<float>());
+                }
+            }
+        }
+        if (seq.contains("pattern") && seq["pattern"].is_array()) {
+            for (int t = 0; t < Sequencer::kTracks &&
+                            t < int(seq["pattern"].size()); ++t) {
+                const auto& notes = seq["pattern"][t];
+                if (!notes.is_array()) continue;
+                for (int s = 0; s < Sequencer::kSteps &&
+                                s < int(notes.size()); ++s) {
+                    if (notes[s].is_number()) {
+                        m_seq.setStepNote(t, s, notes[s].get<int>());
+                    }
+                }
+            }
+        }
+        if (seq.contains("patternVel") && seq["patternVel"].is_array()) {
+            for (int t = 0; t < Sequencer::kTracks &&
+                            t < int(seq["patternVel"].size()); ++t) {
+                const auto& velocities = seq["patternVel"][t];
+                if (!velocities.is_array()) continue;
+                for (int s = 0; s < Sequencer::kSteps &&
+                                s < int(velocities.size()); ++s) {
+                    if (velocities[s].is_number()) {
+                        m_seq.setStepVelocity(t, s,
+                                              velocities[s].get<float>());
+                    }
+                }
+            }
+        }
+        if (seq.contains("endless") && seq["endless"].is_array()) {
+            const auto& notes = seq["endless"];
+            for (int s = 0; s < Sequencer::kEndlessSteps &&
+                            s < int(notes.size()); ++s) {
+                if (notes[s].is_number()) {
+                    m_seq.setEndlessNote(s, notes[s].get<int>());
+                }
+            }
+        }
+        if (seq.contains("endlessVel") && seq["endlessVel"].is_array()) {
+            const auto& velocities = seq["endlessVel"];
+            for (int s = 0; s < Sequencer::kEndlessSteps &&
+                            s < int(velocities.size()); ++s) {
+                if (velocities[s].is_number()) {
+                    m_seq.setEndlessVelocity(
+                        s, velocities[s].get<float>());
+                }
+            }
+        }
+        if (seq.contains("selected")) {
+            m_seq.selectStep(seq["selected"].get<int>());
         }
     }
     return true;

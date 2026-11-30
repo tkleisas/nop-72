@@ -94,6 +94,12 @@ test from day one. Also assert:
 - Sampler: 16-bit mono, stereo downmix, 24-bit sign extension, 32-bit float,
   malformed files, save/load round-trip, sample pad playback/end, sample
   persistence through the project with its display name.
+- Sequencers: tempo/page mapping, pattern edit/clear, sixteenth clock, gate
+  release, swing, endless record/playback, arp up/down/up-down across
+  octaves, deterministic tombola, held-note handling, engine playback and
+  tape recording, project round-trip, deterministic screen frames.
+- FM screen: topology frames differ over time and settle, then render
+  deterministically.
 - Mute: muted tape tracks are silent, unmuting restores audio.
 - Snapshots: text codec round-trip, malformed input, clamping; user snapshot
   survives an app restart.

@@ -34,6 +34,25 @@ sleep 3
 $ADB shell input motionevent UP 800 650
 ```
 
+## Slice 4 results (2026-11-30)
+
+- PATTERN: wrote C4 into step 2 with the keyboard, played the tape and watched
+  the current-step highlight move across the grid. Notes and selected step
+  survived a cold relaunch.
+- ARP: held C4 with the transport running; the ARP page showed HELD 1 and the
+  audio log held RMS 0.12–0.16 with 0 xruns.
+- ENDLESS: REC started the transport and tape, four keyboard notes landed on
+  the 16th grid (BAR 2/4, NOTES 4/64); playback looped them at STEP 8.
+- The FM topology view was screen-recorded while changing PARALLEL back to
+  SERIAL; the contact sheet shows the operator hexagons and connection lines
+  interpolating through intermediate positions.
+
+![ENDLESS capture](screenshot-endless.png)
+
+![TOMBO page](screenshot-tombo.png)
+
+![FM topology morph frames](screenshot-topology-morph.png)
+
 ## Slice 3.5 results (2026-11-30)
 
 - Imported a 0.1 s WAV into pad 1 through the Android document picker

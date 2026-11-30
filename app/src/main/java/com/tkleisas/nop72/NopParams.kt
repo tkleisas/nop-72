@@ -56,6 +56,28 @@ internal object NopParams {
 
     fun drumNoise(v: Float): Float = v.coerceIn(0f, 1f)
 
+    fun seqBpm(v: Float): Float = 40f + 200f * v.coerceIn(0f, 1f)
+
+    fun seqBars(v: Float): Int =
+        1 + (v.coerceIn(0f, 1f) * 3f).roundToInt()
+
+    fun seqRateIndex(v: Float): Int =
+        (v.coerceIn(0f, 1f) * 3f).roundToInt().coerceIn(0, 3)
+
+    fun seqOctaves(v: Float): Int =
+        1 + (v.coerceIn(0f, 1f) * 3f).roundToInt()
+
+    fun seqVelocity(v: Float): Float =
+        0.1f + 0.9f * v.coerceIn(0f, 1f)
+
+    fun seqGate(v: Float): Float =
+        0.05f + 0.95f * v.coerceIn(0f, 1f)
+
+    fun seqSwing(v: Float): Float = 0.6f * v.coerceIn(0f, 1f)
+
+    fun seqDensity(v: Float): Float =
+        0.05f + 0.95f * v.coerceIn(0f, 1f)
+
     fun drumValue(page: Int, index: Int, v: Float): Float {
         val n = v.coerceIn(0f, 1f)
         return when (page) {
