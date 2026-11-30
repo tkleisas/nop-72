@@ -43,6 +43,8 @@ internal class NopUiState {
     val trackLevels = mutableStateListOf(0.8f, 0.8f, 0.8f, 0.8f)
     val trackPans = mutableStateListOf(0f, 0f, 0f, 0f)
     val trackMutes = mutableStateListOf(false, false, false, false)
+    val trackSolos = mutableStateListOf(false, false, false, false)
+    val trackEq = mutableStateListOf(0.5f, 0.5f, 0.5f, 0.5f)
     var mode by mutableIntStateOf(0)
     var page by mutableIntStateOf(0)
     var activePreset by mutableStateOf(2)
@@ -53,10 +55,15 @@ internal class NopUiState {
     var loop by mutableStateOf(false)
     var reverse by mutableStateOf(false)
     var tapeSpeed by mutableStateOf(1f)
+    var masterLevel by mutableStateOf(0.8f)
+    var masterDrive by mutableStateOf(0f)
+    var compThreshold by mutableStateOf(1f)
+    var compRatio by mutableStateOf(0.14f)
     var selectedPad by mutableIntStateOf(0)
     var seqEnabled by mutableStateOf(false)
     var seqRecording by mutableStateOf(false)
     var selectedStep by mutableIntStateOf(0)
+    var selectedEndlessStep by mutableIntStateOf(0)
     var shift by mutableStateOf(false)
     var screenTick by mutableLongStateOf(0L)
 }
@@ -198,7 +205,16 @@ fun NopApp() {
             native.setTrackLevel(i, ui.trackLevels[i])
             native.setTrackPan(i, ui.trackPans[i])
             native.setTrackMute(i, ui.trackMutes[i])
+            native.setTrackSolo(i, ui.trackSolos[i])
+            native.setTrackEq(i, ui.trackEq[i])
         }
+    }
+
+    fun applyMaster() {
+        native.setMasterLevel(ui.masterLevel)
+        native.setMasterDrive(ui.masterDrive)
+        native.setCompressorThreshold(ui.compThreshold)
+        native.setCompressorRatio(ui.compRatio)
     }
 
     fun syncFromEngine() {
@@ -213,7 +229,13 @@ fun NopApp() {
             ui.trackLevels[i] = native.trackLevel(i)
             ui.trackPans[i] = native.trackPan(i)
             ui.trackMutes[i] = native.trackMute(i)
+            ui.trackSolos[i] = native.trackSolo(i)
+            ui.trackEq[i] = native.trackEq(i)
         }
+        ui.masterLevel = native.masterLevel()
+        ui.masterDrive = native.masterDrive()
+        ui.compThreshold = native.compressorThreshold()
+        ui.compRatio = native.compressorRatio()
         ui.armedTrack = native.armedTrack()
         ui.playing = native.tapePlaying()
         ui.recording = native.tapeRecording()
@@ -223,10 +245,32 @@ fun NopApp() {
         ui.seqEnabled = native.seqEnabled()
         ui.seqRecording = native.seqRecording()
         ui.selectedStep = native.seqSelectedStep()
+        ui.selectedEndlessStep = native.seqEndlessSelectedStep()
+    }
+
+    fun applyMixerKnob(index: Int) {
+        when (ui.page) {
+            0 -> {
+                if (ui.shift) {
+                    native.setTrackPan(index, ui.trackPans[index])
+                } else {
+                    native.setTrackLevel(index, ui.trackLevels[index])
+                }
+            }
+            1 -> native.setTrackPan(index, ui.trackPans[index])
+            2 -> native.setTrackEq(index, ui.trackEq[index])
+            else -> when (index) {
+                0 -> native.setMasterLevel(ui.masterLevel)
+                1 -> native.setMasterDrive(ui.masterDrive)
+                2 -> native.setCompressorThreshold(ui.compThreshold)
+                else -> native.setCompressorRatio(ui.compRatio)
+            }
+        }
     }
 
     fun applyPageKnob(index: Int) {
         when (ui.mode) {
+            2 -> applyMixerKnob(index)
             3 -> native.setDrumParam(ui.page * 4 + index,
                 ui.drumPages[ui.page][index])
             4 -> {
@@ -305,6 +349,18 @@ fun NopApp() {
             }
             return
         }
+        if (ui.mode == 2) {
+            if (index < 4) {
+                if (ui.shift) {
+                    ui.trackSolos[index] = !ui.trackSolos[index]
+                    native.setTrackSolo(index, ui.trackSolos[index])
+                } else {
+                    ui.trackMutes[index] = !ui.trackMutes[index]
+                    native.setTrackMute(index, ui.trackMutes[index])
+                }
+            }
+            return
+        }
         if (ui.mode == 1) {
             tapeTrick(index)
             return
@@ -376,6 +432,7 @@ fun NopApp() {
                 native.setPage(ui.page)
             }
             1 -> native.setArmedTrack(ui.armedTrack)
+            2 -> native.setPage(ui.page)
             else -> Unit
         }
     }
@@ -392,8 +449,8 @@ fun NopApp() {
                 native.setArmedTrack(tab)
             }
             2 -> {
-                ui.trackMutes[tab] = !ui.trackMutes[tab]
-                native.setTrackMute(tab, ui.trackMutes[tab])
+                ui.page = tab
+                native.setPage(tab)
             }
             4 -> {
                 ui.page = tab
@@ -481,6 +538,7 @@ fun NopApp() {
         applyAllDrumPages()
         applyAllSeqPages()
         applyTrackLevels()
+        applyMaster()
         native.setMode(ui.mode)
         native.setInstrument(0)
         native.setPage(ui.page)
@@ -594,9 +652,6 @@ fun NopApp() {
         onTrackLevel = { index ->
             native.setTrackLevel(index, ui.trackLevels[index])
         },
-        onTrackPan = { index ->
-            native.setTrackPan(index, ui.trackPans[index])
-        },
         onLoadPreset = { loadPreset(it) },
         onSavePreset = { savePreset(it) },
         onSelectPad = { pad ->
@@ -610,11 +665,23 @@ fun NopApp() {
             samplePicker.launch(arrayOf("audio/*", "application/octet-stream"))
         },
         onSelectSeqCell = { step, track ->
-            ui.selectedStep = step
-            native.selectSeqStep(step)
-            if (track != ui.armedTrack) {
-                ui.armedTrack = track
-                native.setArmedTrack(track)
+            if (step == ui.selectedStep && track == ui.armedTrack) {
+                native.setSeqStep(track, step, -1)
+            } else {
+                ui.selectedStep = step
+                native.selectSeqStep(step)
+                if (track != ui.armedTrack) {
+                    ui.armedTrack = track
+                    native.setArmedTrack(track)
+                }
+            }
+        },
+        onSelectEndlessCell = { step ->
+            if (step == ui.selectedEndlessStep) {
+                native.setSeqEndlessNote(step, -1)
+            } else {
+                ui.selectedEndlessStep = step
+                native.selectSeqEndlessStep(step)
             }
         },
         onLoop = { toggleLoop() },

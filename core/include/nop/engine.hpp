@@ -129,6 +129,24 @@ public:
     }
     void setTrackMute(int track, bool mute);
     bool trackMute(int track) const;
+    void setTrackSolo(int track, bool solo);
+    bool trackSolo(int track) const;
+    bool trackAudible(int track) const;
+
+    // Per-track tilt EQ, 0.5 is flat.
+    void setTrackEq(int track, float normalized);
+    float trackEq(int track) const;
+
+    void setMasterDrive(float normalized);
+    float masterDrive() const;
+    void setCompressorThreshold(float normalized);
+    float compressorThreshold() const;
+    void setCompressorRatio(float normalized);
+    float compressorRatio() const;
+    float gainReduction() const;
+
+    float trackMeter(int track) const;
+    float masterMeter() const;
 
     bool saveProject(const std::string& directory,
                      bool stopTransport = true);
@@ -249,6 +267,14 @@ private:
     std::atomic<float> m_trackLevel[kTracks];
     std::atomic<float> m_trackPan[kTracks];
     std::atomic<bool> m_trackMute[kTracks];
+    std::atomic<bool> m_trackSolo[kTracks];
+    std::atomic<float> m_trackEq[kTracks];
+    std::atomic<float> m_trackMeter[kTracks];
+    std::atomic<float> m_masterMeter{0.0f};
+    std::atomic<float> m_masterDrive{0.0f};
+    std::atomic<float> m_compThreshold{1.0f};
+    std::atomic<float> m_compRatio{0.14f};
+    std::atomic<float> m_gainReduction{0.0f};
     std::atomic<float> m_liveLevel{0.8f};
     std::atomic<float> m_masterLevel{0.8f};
     std::atomic<bool> m_playing{false};
@@ -277,6 +303,9 @@ private:
     int m_delayWrite = 0;
     float m_delayLp = 0.0f;
     float m_lfoPhase = 0.0f;
+    float m_eqCoeff = 0.1f;
+    float m_eqState[kTracks] = {};
+    float m_compEnv = 0.0f;
 };
 
 }  // namespace nop

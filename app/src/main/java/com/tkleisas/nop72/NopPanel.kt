@@ -271,6 +271,19 @@ private class PanelGeometry(val w: Float, val h: Float) {
         return if (sx < x + 32f && sy < y + 24f) Pair(step, track) else null
     }
 
+    fun seqEndlessCellAt(p: Offset, mode: Int, page: Int): Int? {
+        if (mode != 4 || page != 1) return null
+        if (!screen.contains(p.x, p.y)) return null
+        val sx = (p.x - screen.left) / screen.width() * 640f
+        val sy = (p.y - screen.top) / screen.height() * 320f
+        val col = ((sx - 24f) / 36f).toInt()
+        val row = ((sy - 84f) / 30f).toInt()
+        if (col !in 0..15 || row !in 0..3) return null
+        val x = 24f + col * 36f
+        val y = 84f + row * 30f
+        return if (sx < x + 32f && sy < y + 26f) row * 16 + col else null
+    }
+
     fun drumPadAt(p: Offset, mode: Int, page: Int): Int {
         if (mode != 3 || page != 0) return -1
         if (!screen.contains(p.x, p.y)) return -1
@@ -338,12 +351,12 @@ internal fun NopPanel(
     ui: NopUiState,
     onApplyKnob: (Int) -> Unit,
     onTrackLevel: (Int) -> Unit,
-    onTrackPan: (Int) -> Unit,
     onLoadPreset: (Int) -> Unit,
     onSavePreset: (Int) -> Unit,
     onSelectPad: (Int) -> Unit,
     onImportSample: (Int) -> Unit,
     onSelectSeqCell: (Int, Int) -> Unit,
+    onSelectEndlessCell: (Int) -> Unit,
     onSelectMode: (Int) -> Unit,
     onSelectTab: (Int) -> Unit,
     onLoop: () -> Unit,
@@ -476,6 +489,17 @@ internal fun NopPanel(
                                                 change.consume()
                                                 continue
                                             }
+                                            val endlessCell =
+                                                geometry.seqEndlessCellAt(
+                                                    pos, ui.mode, ui.page)
+                                            if (endlessCell != null) {
+                                                active[id] = Touch.Button
+                                                onSelectEndlessCell(
+                                                    endlessCell)
+                                                haptic()
+                                                change.consume()
+                                                continue
+                                            }
                                             val drumPad = geometry.drumPadAt(
                                                 pos, ui.mode, ui.page)
                                             if (drumPad >= 0) {
@@ -498,6 +522,8 @@ internal fun NopPanel(
                                                         ui.drumPages[ui.page][encoder]
                                                     ui.mode == 4 ->
                                                         ui.seqPages[ui.page][encoder]
+                                                    ui.mode == 2 ->
+                                                        mixerStartValue(ui, encoder)
                                                     ui.mode == 2 && ui.shift ->
                                                         (ui.trackPans[encoder] + 1f) / 2f
                                                     else ->
@@ -617,11 +643,10 @@ internal fun NopPanel(
                                                             ui.seqPages[ui.page][held.index] =
                                                                 value
                                                             onApplyKnob(held.index)
-                                                        } else if (ui.mode == 2 &&
-                                                            ui.shift) {
-                                                            ui.trackPans[held.index] =
-                                                                value * 2f - 1f
-                                                            onTrackPan(held.index)
+                                                        } else if (ui.mode == 2) {
+                                                            mixerApply(ui, held.index,
+                                                                value)
+                                                            onApplyKnob(held.index)
                                                         } else {
                                                             ui.trackLevels[held.index] =
                                                                 value
@@ -675,10 +700,9 @@ internal fun NopPanel(
                                                                 ui.page,
                                                                 ended.index)
                                                         onApplyKnob(ended.index)
-                                                    } else if (ui.mode == 2 &&
-                                                        ui.shift) {
-                                                        ui.trackPans[ended.index] = 0f
-                                                        onTrackPan(ended.index)
+                                                    } else if (ui.mode == 2) {
+                                                        mixerReset(ui, ended.index)
+                                                        onApplyKnob(ended.index)
                                                     } else {
                                                         ui.trackLevels[ended.index] =
                                                             0.8f
@@ -766,6 +790,76 @@ private fun DrawScope.drawIconButton(
 private val RateNames = arrayOf("1/32", "1/16", "1/8", "1/4")
 private val ModeNames = arrayOf("UP", "DOWN", "UPDOWN", "RANDOM")
 
+private fun panLabel(pan: Float): String =
+    if (abs(pan) < 0.05f) "C"
+    else if (pan < 0f) "L${(-pan * 100f).roundToInt()}"
+    else "R${(pan * 100f).roundToInt()}"
+
+private fun mixerStartValue(ui: NopUiState, i: Int): Float = when (ui.page) {
+    0 -> if (ui.shift) (ui.trackPans[i] + 1f) / 2f else ui.trackLevels[i]
+    1 -> (ui.trackPans[i] + 1f) / 2f
+    2 -> ui.trackEq[i]
+    else -> when (i) {
+        0 -> ui.masterLevel
+        1 -> ui.masterDrive
+        2 -> ui.compThreshold
+        else -> ui.compRatio
+    }
+}
+
+private fun mixerApply(ui: NopUiState, i: Int, value: Float) {
+    when (ui.page) {
+        0 -> if (ui.shift) ui.trackPans[i] = value * 2f - 1f
+             else ui.trackLevels[i] = value
+        1 -> ui.trackPans[i] = value * 2f - 1f
+        2 -> ui.trackEq[i] = value
+        else -> when (i) {
+            0 -> ui.masterLevel = value
+            1 -> ui.masterDrive = value
+            2 -> ui.compThreshold = value
+            else -> ui.compRatio = value
+        }
+    }
+}
+
+private fun mixerReset(ui: NopUiState, i: Int) {
+    when (ui.page) {
+        0 -> if (ui.shift) ui.trackPans[i] = 0f else ui.trackLevels[i] = 0.8f
+        1 -> ui.trackPans[i] = 0f
+        2 -> ui.trackEq[i] = 0.5f
+        else -> when (i) {
+            0 -> ui.masterLevel = 0.8f
+            1 -> ui.masterDrive = 0f
+            2 -> ui.compThreshold = 1f
+            else -> ui.compRatio = 0.14f
+        }
+    }
+}
+
+private fun mixerName(ui: NopUiState, i: Int): String = when (ui.page) {
+    0 -> if (ui.shift) "PAN ${i + 1}" else "TRK ${i + 1}"
+    1 -> "PAN ${i + 1}"
+    2 -> "EQ ${i + 1}"
+    else -> arrayOf("MASTER", "DRIVE", "THRESH", "RATIO")[i]
+}
+
+private fun mixerShown(ui: NopUiState, i: Int, normalized: Float): String =
+    when (ui.page) {
+        0 -> if (ui.shift) panLabel(ui.trackPans[i])
+             else "${(ui.trackLevels[i] * 100f).roundToInt()}%"
+        1 -> panLabel(ui.trackPans[i])
+        2 -> String.format(Locale.US, "%+d%%",
+            ((ui.trackEq[i] - 0.5f) * 200f).roundToInt())
+        else -> when (i) {
+            0 -> "${(ui.masterLevel * 100f).roundToInt()}%"
+            1 -> "${(ui.masterDrive * 100f).roundToInt()}%"
+            2 -> String.format(Locale.US, "%.1f DB",
+                -24f + 24f * ui.compThreshold)
+            else -> String.format(Locale.US, "%.1f:1",
+                1f + 7f * ui.compRatio)
+        }
+    }
+
 private fun formatMs(ms: Float): String =
     if (ms < 10f) {
         String.format(Locale.US, "%.1f MS", ms)
@@ -843,9 +937,8 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
     for (i in 0 until 4) {
         val rect = g.tKeys[i]
         val active = when (ui.mode) {
-            0, 3, 4 -> i == ui.page
+            0, 2, 3, 4 -> i == ui.page
             1 -> i == ui.armedTrack
-            2 -> ui.trackMutes[i]
             else -> false
         }
         fillRound(if (active) Color(0xFF171C22) else Color(0xFF0F1318), rect,
@@ -890,10 +983,12 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
         val rad = g.encoderR
         val isPan = ui.mode == 2 && ui.shift
         val isDrum = ui.mode == 3
+        val isMixer = ui.mode == 2
         val normalized = when {
             ui.mode == 0 -> ui.pages[ui.page][i]
             isDrum -> ui.drumPages[ui.page][i]
             ui.mode == 4 -> ui.seqPages[ui.page][i]
+            isMixer -> mixerStartValue(ui, i)
             isPan -> (ui.trackPans[i] + 1f) / 2f
             else -> ui.trackLevels[i]
         }
@@ -932,6 +1027,7 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
             ui.mode == 0 -> pageNames[ui.page][i]
             isDrum -> drumPageNames[ui.page][i]
             ui.mode == 4 -> seqPageNames[ui.page][i]
+            isMixer -> mixerName(ui, i)
             isPan -> "PAN ${i + 1}"
             else -> "TRK ${i + 1}"
         }
@@ -992,6 +1088,8 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
                     else -> "${(NopParams.seqGate(normalized) * 100f).roundToInt()}%"
                 }
             }
+        } else if (isMixer) {
+            mixerShown(ui, i, normalized)
         } else if (isPan) {
             val pan = ui.trackPans[i]
             if (abs(pan) < 0.05f) "C" else if (pan < 0f)
@@ -1043,12 +1141,20 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
     for (i in 0 until 8) {
         val rect = g.presets[i]
         val active = (ui.mode == 0 && i == ui.activePreset) ||
-            (seqPattern && stepBank + i == ui.selectedStep)
+            (seqPattern && stepBank + i == ui.selectedStep) ||
+            (ui.mode == 2 && i < 4 &&
+                (ui.trackMutes[i] || ui.trackSolos[i]))
+        val activeColor = when {
+            ui.mode == 2 && i < 4 && ui.trackSolos[i] -> NopColors.amber
+            ui.mode == 2 && i < 4 && ui.trackMutes[i] -> NopColors.red
+            seqPattern -> NopColors.blue
+            else -> NopColors.bone
+        }
         fillRound(if (active) Color(0xFF1C242C) else Color(0xFF0F1318), rect,
             4f)
         strokeRound(rect, 4f, 1.8f)
         if (active) {
-            fillRound(NopColors.bone,
+            fillRound(activeColor,
                 RectF(rect.left + 2f, rect.bottom - 3.5f, rect.right - 2f,
                     rect.bottom - 0.5f), 1.5f)
         }

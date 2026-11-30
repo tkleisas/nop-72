@@ -540,7 +540,7 @@ void drawSeqPattern(Canvas& c, const Engine& engine) {
         }
     }
 
-    c.text(24, 69, "TAP STEP  /  SHIFT = 9-16", 10, kDim);
+    c.text(24, 69, "TAP STEP / AGAIN CLEARS / SHIFT 9-16", 9, kDim);
 
     constexpr std::string_view names[4] = {"VELOCITY", "GATE", "SWING", "BPM"};
     char shown[4][24] = {};
@@ -573,12 +573,16 @@ void drawSeqPattern(Canvas& c, const Engine& engine) {
 void drawSeqEndless(Canvas& c, const Engine& engine) {
     const auto& seq = engine.sequencer();
     header(c, "SEQ", "ENDLESS",
-           "PLAY " + std::to_string(seq.currentStep() + 1),
+           "EDIT " + std::to_string(seq.endlessSelectedStep() + 1) +
+               " / PLAY " + std::to_string(seq.currentStep() + 1),
            bpmText(engine));
     constexpr std::string_view tabNames[4] = {"PATTERN", "ENDLESS", "ARP",
                                               "TOMBO"};
     tabs(c, 1, tabNames);
+    c.text(24, 69, "TAP NOTE / AGAIN CLEARS / SHIFT+1 CLEARS LOOP", 9,
+           kDim);
     const int current = seq.currentStep();
+    const int selected = seq.endlessSelectedStep();
     for (int step = 0; step < Sequencer::kEndlessSteps; ++step) {
         const int col = step % 16;
         const int row = step / 16;
@@ -586,14 +590,17 @@ void drawSeqEndless(Canvas& c, const Engine& engine) {
         const int y = 84 + row * 30;
         const int note = seq.endlessNote(step);
         const bool playing = seq.enabled() && step == current;
+        const bool isSelected = step == selected;
         c.fillRect(x, y, 32, 26,
                    playing ? rgba(0x1c, 0x2a, 0x31)
                            : note >= 0 ? rgba(0x14, 0x20, 0x26)
                                        : rgba(0x0b, 0x0e, 0x12));
         c.strokeRect(x, y, 32, 26,
-                     seq.recording() ? kRed
-                                     : note >= 0 ? kMint : kRuleSoft,
-                     seq.recording() ? 2 : 1);
+                     isSelected ? kInk
+                                : seq.recording() ? kRed
+                                                  : note >= 0 ? kMint
+                                                              : kRuleSoft,
+                     isSelected ? 2 : 1);
         if (note >= 0) {
             centered(c, x + 16, y + 6, noteName(note), 10, kMint,
                      FW::Medium);
@@ -936,27 +943,69 @@ void Screen::drawTape(Canvas& c, const Engine& engine, uint64_t) const {
     smallFooter(c, kAmber, 520, "USED", used);
 }
 
-void Screen::drawMixer(Canvas& c, const Engine& engine, uint64_t) const {
-    c.clear(kBg);
-    header(c, "MIXER", "TRACK LEVELS", "A / 00:00:00", bpmText(engine));
-    constexpr std::string_view tabNames[4] = {"LEVELS", "PAN", "EQ", "MASTER"};
-    tabs(c, 0, tabNames);
+void meterBar(Canvas& c, int x, int y, int w, int h, float level,
+              Color color) {
+    c.fillRect(x, y, w, h, rgba(0x11, 0x16, 0x1c));
+    const int fill = int(std::clamp(std::sqrt(std::max(0.0f, level)),
+                                    0.0f, 1.0f) *
+                         float(h));
+    if (fill > 0) c.fillRect(x, y + h - fill, w, fill, color);
+}
+
+void mixerFooter(Canvas& c, const Engine& engine, bool pan, bool eq) {
+    constexpr Color colors[4] = {kBlue, kMint, kBone, kAmber};
+    c.line(0, 274, kW, 274, kRuleSoft, 2);
+    for (int t = 0; t < 4; ++t) {
+        char label[8] = {};
+        char value[16] = {};
+        std::snprintf(label, sizeof(label), "TRK %d", t + 1);
+        const bool audible = engine.trackAudible(t);
+        if (engine.trackSolo(t)) {
+            std::snprintf(value, sizeof(value), "SOLO");
+        } else if (engine.trackMute(t)) {
+            std::snprintf(value, sizeof(value), "MUTE");
+        } else if (pan) {
+            const float p = engine.trackPan(t);
+            if (std::abs(p) < 0.05f) {
+                std::snprintf(value, sizeof(value), "C");
+            } else {
+                std::snprintf(value, sizeof(value), "%c%d",
+                              p < 0 ? 'L' : 'R',
+                              int(std::abs(p) * 100.0f + 0.5f));
+            }
+        } else if (eq) {
+            std::snprintf(value, sizeof(value), "%+d",
+                          int((engine.trackEq(t) - 0.5f) * 200.0f +
+                              (engine.trackEq(t) >= 0.5f ? 0.5f : -0.5f)));
+        } else {
+            std::snprintf(value, sizeof(value), "%d%%",
+                          int(engine.trackLevel(t) * 100.0f + 0.5f));
+        }
+        smallFooter(c, audible ? colors[t] : kFaint, 16 + t * 156, label,
+                    value);
+    }
+}
+
+void drawMixerLevels(Canvas& c, const Engine& engine) {
     constexpr Color colors[4] = {kBlue, kMint, kBone, kAmber};
     const int top = 96;
     const int bottom = 232;
     for (int t = 0; t < 4; ++t) {
-        const int x = 64 + t * 110;
+        const int x = 56 + t * 110;
+        const bool audible = engine.trackAudible(t);
+        const bool solo = engine.trackSolo(t);
         const bool muted = engine.trackMute(t);
-        const Color color = muted ? kFaint : colors[t];
-        c.text(x, 82, muted ? "MUTE" : "TRK", 10, color);
-        char number[8] = {};
-        std::snprintf(number, sizeof(number), "%d", t + 1);
+        const Color color = audible ? colors[t] : kFaint;
+        c.text(x, 82, solo ? "SOLO" : muted ? "MUTE" : "TRK", 10, color);
         c.fillRect(x + 28, top, 6, bottom - top, rgba(0x11, 0x16, 0x1c));
         const float level = engine.trackLevel(t);
         const int y = bottom - int((bottom - top) * level);
         c.fillRect(x + 12, y - 5, 38, 11, rgba(0x1a, 0x20, 0x28));
         c.strokeRect(x + 12, y - 5, 38, 11, color, 2);
         c.line(x + 18, y, x + 44, y, color, 2);
+        meterBar(c, x + 54, top, 6, bottom - top, engine.trackMeter(t), color);
+        char number[8] = {};
+        std::snprintf(number, sizeof(number), "%d", t + 1);
         c.text(x + 31 - c.textWidth(number, 28, FW::Light) / 2, 240, number, 28,
                color, FW::Light);
         const float pan = engine.trackPan(t);
@@ -971,27 +1020,177 @@ void Screen::drawMixer(Canvas& c, const Engine& engine, uint64_t) const {
     const int my = bottom - int((bottom - top) * master);
     c.fillRect(masterX + 4, my - 5, 38, 11, rgba(0x1a, 0x20, 0x28));
     c.strokeRect(masterX + 4, my - 5, 38, 11, kMint, 2);
-    for (int i = 0; i < 12; ++i) {
-        const int y = top + i * 11;
-        c.fillRect(584, y, 24, 4, i < int(master * 12) ? kMint : kRuleSoft);
-    }
+    meterBar(c, 584, top, 8, bottom - top, engine.masterMeter(), kMint);
     char masterValue[16] = {};
     std::snprintf(masterValue, sizeof(masterValue), "%d%%",
                   int(master * 100.0f + 0.5f));
     c.text(516, 240, masterValue, 16, kInk, FW::Light);
-    c.line(0, 274, kW, 274, kRuleSoft, 2);
+    mixerFooter(c, engine, false, false);
+}
+
+void drawMixerPan(Canvas& c, const Engine& engine) {
+    constexpr Color colors[4] = {kBlue, kMint, kBone, kAmber};
     for (int t = 0; t < 4; ++t) {
+        const int y = 96 + t * 40;
+        const bool audible = engine.trackAudible(t);
+        const Color color = audible ? colors[t] : kFaint;
         char label[8] = {};
-        char value[16] = {};
         std::snprintf(label, sizeof(label), "TRK %d", t + 1);
-        if (engine.trackMute(t)) {
-            std::snprintf(value, sizeof(value), "MUTE");
+        c.text(24, y + 8, label, 12, color, FW::Medium);
+        c.line(110, y + 14, 470, y + 14, kRuleSoft, 2);
+        c.line(290, y + 8, 290, y + 20, kRule, 1);
+        const float pan = engine.trackPan(t);
+        c.fillCircle(290 + int(pan * 160.0f), y + 14, 5, color);
+        c.text(446, y + 2, "R", 10, kFaint);
+        c.text(110, y + 2, "L", 10, kFaint);
+        char value[16] = {};
+        if (std::abs(pan) < 0.05f) {
+            std::snprintf(value, sizeof(value), "C");
         } else {
-            std::snprintf(value, sizeof(value), "%d%%",
-                          int(engine.trackLevel(t) * 100.0f + 0.5f));
+            std::snprintf(value, sizeof(value), "%c%d", pan < 0 ? 'L' : 'R',
+                          int(std::abs(pan) * 100.0f + 0.5f));
         }
-        smallFooter(c, engine.trackMute(t) ? kFaint : colors[t],
-                    16 + t * 156, label, value);
+        c.text(500, y + 4, value, 18, color, FW::Light);
+        if (engine.trackSolo(t)) {
+            c.text(560, y + 6, "SOLO", 10, colors[t], FW::Medium);
+        } else if (engine.trackMute(t)) {
+            c.text(560, y + 6, "MUTE", 10, kFaint, FW::Medium);
+        }
+    }
+    mixerFooter(c, engine, true, false);
+}
+
+void drawMixerEq(Canvas& c, const Engine& engine) {
+    constexpr Color colors[4] = {kBlue, kMint, kBone, kAmber};
+    for (int t = 0; t < 4; ++t) {
+        const int y = 96 + t * 40;
+        const bool audible = engine.trackAudible(t);
+        const Color color = audible ? colors[t] : kFaint;
+        char label[8] = {};
+        std::snprintf(label, sizeof(label), "TRK %d", t + 1);
+        c.text(24, y + 8, label, 12, color, FW::Medium);
+        c.line(110, y + 14, 400, y + 14, kRuleSoft, 2);
+        c.line(255, y + 8, 255, y + 20, kRule, 1);
+        const float normalized = engine.trackEq(t);
+        const float tilt = (normalized - 0.5f) * 2.0f;
+        c.fillCircle(255 + int(tilt * 135.0f), y + 14, 5, color);
+        c.text(110, y + 2, "LOW", 9, kFaint);
+        c.text(384, y + 2, "HIGH", 9, kFaint);
+        c.line(450, y + 14, 590, y + 14, kRuleSoft, 1);
+        c.line(450, y + 14 + int(tilt * 8.0f), 590,
+               y + 14 - int(tilt * 8.0f), color, 2);
+        char value[16] = {};
+        std::snprintf(value, sizeof(value), "%+d",
+                      int(tilt * 100.0f + (tilt >= 0.0f ? 0.5f : -0.5f)));
+        c.text(600, y + 4, value, 16, color, FW::Light);
+        if (engine.trackSolo(t)) {
+            c.text(540, y + 26, "SOLO", 9, colors[t]);
+        } else if (engine.trackMute(t)) {
+            c.text(540, y + 26, "MUTE", 9, kFaint);
+        }
+    }
+    mixerFooter(c, engine, false, true);
+}
+
+void drawMixerMaster(Canvas& c, const Engine& engine) {
+    const int top = 92;
+    const int bottom = 238;
+    c.text(44, 82, "MASTER", 10, kInk);
+    c.fillRect(82, top, 8, bottom - top, rgba(0x11, 0x16, 0x1c));
+    const float master = engine.masterLevel();
+    const int y = bottom - int((bottom - top) * master);
+    c.fillRect(62, y - 6, 48, 13, rgba(0x1a, 0x20, 0x28));
+    c.strokeRect(62, y - 6, 48, 13, kMint, 2);
+    meterBar(c, 108, top, 10, bottom - top, engine.masterMeter(), kMint);
+    char value[16] = {};
+    std::snprintf(value, sizeof(value), "%d%%",
+                  int(master * 100.0f + 0.5f));
+    c.text(54, 246, value, 18, kInk, FW::Light);
+
+    c.text(156, 82, "DRIVE", 10, kBlue);
+    const float drive = engine.masterDrive();
+    c.fillRect(156, 100, 190, 8, kRuleSoft);
+    c.fillRect(156, 100, int(drive * 190.0f), 8, kBlue);
+    std::snprintf(value, sizeof(value), "%d%%",
+                  int(drive * 100.0f + 0.5f));
+    c.text(360, 94, value, 14, kInk, FW::Light);
+
+    c.text(156, 126, "COMP THRESH", 10, kMint);
+    const float threshold = engine.compressorThreshold();
+    c.fillRect(156, 144, 190, 8, kRuleSoft);
+    c.fillRect(156, 144, int(threshold * 190.0f), 8, kMint);
+    const float thresholdDb = -24.0f + 24.0f * threshold;
+    std::snprintf(value, sizeof(value), "%.1f DB", double(thresholdDb));
+    c.text(360, 138, value, 14, kInk, FW::Light);
+
+    c.text(156, 170, "COMP RATIO", 10, kBone);
+    const float ratioNorm = engine.compressorRatio();
+    c.fillRect(156, 188, 190, 8, kRuleSoft);
+    c.fillRect(156, 188, int(ratioNorm * 190.0f), 8, kBone);
+    std::snprintf(value, sizeof(value), "%.1f:1",
+                  double(1.0f + 7.0f * ratioNorm));
+    c.text(360, 182, value, 14, kInk, FW::Light);
+
+    c.text(156, 214, "GAIN REDUCTION", 10, kAmber);
+    const float reduction = engine.gainReduction();
+    c.fillRect(156, 232, 190, 8, kRuleSoft);
+    c.fillRect(156, 232, int(reduction * 190.0f), 8, kAmber);
+    std::snprintf(value, sizeof(value), "%.0f%%",
+                  double(reduction * 100.0f));
+    c.text(360, 226, value, 14, kInk, FW::Light);
+
+    constexpr Color trackColors[4] = {kBlue, kMint, kBone, kAmber};
+    c.text(452, 82, "TRACKS", 10, kDim);
+    for (int t = 0; t < 4; ++t) {
+        const int x = 456 + t * 42;
+        char number[8] = {};
+        std::snprintf(number, sizeof(number), "%d", t + 1);
+        c.text(x + 4, 96, number, 10,
+               engine.trackAudible(t) ? trackColors[t] : kFaint);
+        meterBar(c, x, 110, 12, 128, engine.trackMeter(t),
+                 engine.trackAudible(t) ? trackColors[t] : kFaint);
+    }
+
+    c.line(0, 274, kW, 274, kRuleSoft, 2);
+    char masterDb[16] = {};
+    std::snprintf(masterDb, sizeof(masterDb), "%.1f DB",
+                  double(20.0f * std::log10(std::max(0.001f, master))));
+    smallFooter(c, kMint, 16, "MASTER", masterDb);
+    smallFooter(c, kBlue, 184, "DRIVE", "TANH");
+    smallFooter(c, kBone, 352, "COMP", "PEAK");
+    char reductionText[16] = {};
+    if (reduction < 0.001f) {
+        std::snprintf(reductionText, sizeof(reductionText), "0.0 DB");
+    } else {
+        std::snprintf(reductionText, sizeof(reductionText), "%.1f DB",
+                      double(20.0f *
+                             std::log10(std::max(0.001f, 1.0f - reduction))));
+    }
+    smallFooter(c, kAmber, 520, "GR", reductionText);
+}
+
+void Screen::drawMixer(Canvas& c, const Engine& engine, uint64_t) const {
+    c.clear(kBg);
+    constexpr std::string_view pageNames[4] = {
+        "TRACK LEVELS", "TRACK PAN", "TRACK EQ", "MASTER"};
+    constexpr std::string_view tabNames[4] = {"LEVELS", "PAN", "EQ", "MASTER"};
+    const int page = std::clamp(int(m_page), 0, 3);
+    header(c, "MIXER", pageNames[page], "A / 00:00:00", bpmText(engine));
+    tabs(c, page, tabNames);
+    switch (page) {
+        case 1:
+            drawMixerPan(c, engine);
+            break;
+        case 2:
+            drawMixerEq(c, engine);
+            break;
+        case 3:
+            drawMixerMaster(c, engine);
+            break;
+        case 0:
+        default:
+            drawMixerLevels(c, engine);
+            break;
     }
 }
 

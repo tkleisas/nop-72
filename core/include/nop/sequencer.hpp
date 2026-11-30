@@ -73,6 +73,10 @@ public:
 
     void setEndlessNote(int step, int note);
     int endlessNote(int step) const;
+    void selectEndlessStep(int step);
+    int endlessSelectedStep() const {
+        return m_endlessSelected.load(std::memory_order_relaxed);
+    }
     void setEndlessVelocity(int step, float velocity);
     float endlessVelocity(int step) const;
     void clearEndless();
@@ -114,6 +118,7 @@ private:
     std::atomic<int> m_endlessNotes[kEndlessSteps];
     std::atomic<float> m_endlessVelocity[kEndlessSteps];
     std::atomic<int> m_selectedStep{0};
+    std::atomic<int> m_endlessSelected{0};
     std::atomic<int> m_currentStep{0};
     std::atomic<bool> m_recording{false};
     std::atomic<int> m_held[kMaxHeld];

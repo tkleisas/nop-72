@@ -136,7 +136,11 @@ and endless need transport. The sequencer remains active after leaving SEQ;
 tapping the SEQ or ARP mode key again toggles it off.
 
 FM topology changes animate: the four operator hexagons glide between SERIAL,
-PARALLEL, TWIN and STACK positions, and the connection lines cross-fade. In TAPE the 1–8 keys are tape tricks: 1 REV, 2 STOP, 3 SPD, 4 LOOP,
+PARALLEL, TWIN and STACK positions, and the connection lines cross-fade.
+
+PATTERN and ENDLESS notes are deleted by tapping the selected step/note a
+second time (or pressing its number key again). Shift + 1 on ENDLESS clears
+the entire loop. ARP and TOMBO have no stored notes; they follow held keys. In TAPE the 1–8 keys are tape tricks: 1 REV, 2 STOP, 3 SPD, 4 LOOP,
 5 REW, 6 UNDO. LIFT copies the marked region; Shift + LIFT drops; SPLIT adds
 a marker. In SYNTH, Shift + snapshot key saves the current four pages; tap
 loads it. In MIXER, Shift + encoder adjusts pan.

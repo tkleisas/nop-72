@@ -178,8 +178,15 @@ reimplementation unless the license decision is explicit.
    lift/drop/split, pan, mute, real waveform and persistent user snapshots.
 4. **Slice 4 — sequencers (done)**: PATTERN, ENDLESS, ARP and TOMBO.
 5. **Slice 5 — desktop (done)**: VST3/standalone host sync and PCM sidecar.
-   Pulse/String engines, portable project export, MIDI USB/BLE and pluginval
-   remain.
+6. **Slice 6 — mixer (done)**: metering, mute/solo, tilt EQ, drive and a
+   master compressor. Pulse/String engines, portable project export, MIDI
+   USB/BLE and pluginval remain.
+
+The tape returns through per-track level, tilt EQ and pan before the live
+synth is mixed in. The master path applies tanh drive, a stereo-linked peak
+compressor and the master level; per-track and master peak meters decay in the
+UI. Mute/solo use an effective-audibility test (any solo restricts playback,
+and solo overrides mute), so the screen and audio path agree.
 
 The sequencer is its own `nop::Sequencer` class. Pattern and endless data are
 atomic arrays so the UI can edit while audio reads. The sixteenth clock and

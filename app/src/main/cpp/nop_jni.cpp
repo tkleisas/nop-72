@@ -339,6 +339,38 @@ Java_com_tkleisas_nop72_Native_nativeSeqCurrentStep(JNIEnv*, jobject,
 }
 
 JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSeqSetEndlessNote(JNIEnv*, jobject,
+                                                       jlong handle,
+                                                       jint step, jint note) {
+    if (auto* s = state(handle)) {
+        s->engine.sequencer().setEndlessNote(step, note);
+    }
+}
+
+JNIEXPORT jint JNICALL
+Java_com_tkleisas_nop72_Native_nativeSeqEndlessNote(JNIEnv*, jobject,
+                                                    jlong handle, jint step) {
+    auto* s = state(handle);
+    return s ? s->engine.sequencer().endlessNote(step) : -1;
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSeqSelectEndlessStep(JNIEnv*, jobject,
+                                                          jlong handle,
+                                                          jint step) {
+    if (auto* s = state(handle)) {
+        s->engine.sequencer().selectEndlessStep(step);
+    }
+}
+
+JNIEXPORT jint JNICALL
+Java_com_tkleisas_nop72_Native_nativeSeqEndlessSelectedStep(JNIEnv*, jobject,
+                                                            jlong handle) {
+    auto* s = state(handle);
+    return s ? s->engine.sequencer().endlessSelectedStep() : 0;
+}
+
+JNIEXPORT void JNICALL
 Java_com_tkleisas_nop72_Native_nativeSeqClearPattern(JNIEnv*, jobject,
                                                      jlong handle,
                                                      jint track) {
@@ -405,10 +437,119 @@ Java_com_tkleisas_nop72_Native_nativeSetLiveLevel(JNIEnv*, jobject, jlong handle
 }
 
 JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSetTrackSolo(JNIEnv*, jobject,
+                                                  jlong handle, jint track,
+                                                  jboolean solo) {
+    if (auto* s = state(handle)) {
+        s->engine.setTrackSolo(track, solo == JNI_TRUE);
+    }
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_tkleisas_nop72_Native_nativeTrackSolo(JNIEnv*, jobject, jlong handle,
+                                               jint track) {
+    auto* s = state(handle);
+    return (s && s->engine.trackSolo(track)) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_tkleisas_nop72_Native_nativeTrackAudible(JNIEnv*, jobject,
+                                                  jlong handle, jint track) {
+    auto* s = state(handle);
+    return (s && s->engine.trackAudible(track)) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSetTrackEq(JNIEnv*, jobject,
+                                                jlong handle, jint track,
+                                                jfloat value) {
+    if (auto* s = state(handle)) s->engine.setTrackEq(track, value);
+}
+
+JNIEXPORT jfloat JNICALL
+Java_com_tkleisas_nop72_Native_nativeTrackEq(JNIEnv*, jobject, jlong handle,
+                                             jint track) {
+    auto* s = state(handle);
+    return s ? s->engine.trackEq(track) : 0.5f;
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSetMasterDrive(JNIEnv*, jobject,
+                                                    jlong handle,
+                                                    jfloat value) {
+    if (auto* s = state(handle)) s->engine.setMasterDrive(value);
+}
+
+JNIEXPORT jfloat JNICALL
+Java_com_tkleisas_nop72_Native_nativeMasterDrive(JNIEnv*, jobject,
+                                                 jlong handle) {
+    auto* s = state(handle);
+    return s ? s->engine.masterDrive() : 0.0f;
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSetCompressorThreshold(JNIEnv*, jobject,
+                                                            jlong handle,
+                                                            jfloat value) {
+    if (auto* s = state(handle)) {
+        s->engine.setCompressorThreshold(value);
+    }
+}
+
+JNIEXPORT jfloat JNICALL
+Java_com_tkleisas_nop72_Native_nativeCompressorThreshold(JNIEnv*, jobject,
+                                                         jlong handle) {
+    auto* s = state(handle);
+    return s ? s->engine.compressorThreshold() : 1.0f;
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSetCompressorRatio(JNIEnv*, jobject,
+                                                        jlong handle,
+                                                        jfloat value) {
+    if (auto* s = state(handle)) s->engine.setCompressorRatio(value);
+}
+
+JNIEXPORT jfloat JNICALL
+Java_com_tkleisas_nop72_Native_nativeCompressorRatio(JNIEnv*, jobject,
+                                                     jlong handle) {
+    auto* s = state(handle);
+    return s ? s->engine.compressorRatio() : 0.14f;
+}
+
+JNIEXPORT jfloat JNICALL
+Java_com_tkleisas_nop72_Native_nativeGainReduction(JNIEnv*, jobject,
+                                                   jlong handle) {
+    auto* s = state(handle);
+    return s ? s->engine.gainReduction() : 0.0f;
+}
+
+JNIEXPORT jfloat JNICALL
+Java_com_tkleisas_nop72_Native_nativeTrackMeter(JNIEnv*, jobject,
+                                                jlong handle, jint track) {
+    auto* s = state(handle);
+    return s ? s->engine.trackMeter(track) : 0.0f;
+}
+
+JNIEXPORT jfloat JNICALL
+Java_com_tkleisas_nop72_Native_nativeMasterMeter(JNIEnv*, jobject,
+                                                 jlong handle) {
+    auto* s = state(handle);
+    return s ? s->engine.masterMeter() : 0.0f;
+}
+
+JNIEXPORT void JNICALL
 Java_com_tkleisas_nop72_Native_nativeSetMasterLevel(JNIEnv*, jobject,
                                                     jlong handle,
                                                     jfloat value) {
     if (auto* s = state(handle)) s->engine.setMasterLevel(value);
+}
+
+JNIEXPORT jfloat JNICALL
+Java_com_tkleisas_nop72_Native_nativeMasterLevel(JNIEnv*, jobject,
+                                                 jlong handle) {
+    auto* s = state(handle);
+    return s ? s->engine.masterLevel() : 0.0f;
 }
 
 JNIEXPORT void JNICALL

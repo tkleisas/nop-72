@@ -101,7 +101,10 @@ test from day one. Also assert:
   deterministic screen frames.
 - FM screen: topology frames differ over time and settle, then render
   deterministically.
-- Mute: muted tape tracks are silent, unmuting restores audio.
+- Mute/solo: solo is exclusive, solo overrides mute, silent tracks decay the meters.
+- Mixer: tilt EQ, master drive, compressor reduction/finiteness, track and
+  master meters, project round-trip of solo/EQ/drive/threshold/ratio.
+- Sequencer deletion: endless selection/clear; pattern tap-again clears.
 - Snapshots: text codec round-trip, malformed input, clamping; user snapshot
   survives an app restart.
 - Engine: record live FM to tape and play it back; tape undo.

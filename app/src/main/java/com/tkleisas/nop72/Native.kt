@@ -94,6 +94,9 @@ class Native : AutoCloseable {
         if (handle != 0L) nativeSetMasterLevel(handle, value)
     }
 
+    fun masterLevel(): Float =
+        if (handle != 0L) nativeMasterLevel(handle) else 0.8f
+
     fun setArmedTrack(track: Int) {
         if (handle != 0L) nativeSetArmedTrack(handle, track)
     }
@@ -188,6 +191,53 @@ class Native : AutoCloseable {
     fun trackMute(track: Int): Boolean =
         handle != 0L && nativeTrackMute(handle, track)
 
+    fun setTrackSolo(track: Int, solo: Boolean) {
+        if (handle != 0L) nativeSetTrackSolo(handle, track, solo)
+    }
+
+    fun trackSolo(track: Int): Boolean =
+        handle != 0L && nativeTrackSolo(handle, track)
+
+    fun trackAudible(track: Int): Boolean =
+        handle != 0L && nativeTrackAudible(handle, track)
+
+    fun setTrackEq(track: Int, value: Float) {
+        if (handle != 0L) nativeSetTrackEq(handle, track, value)
+    }
+
+    fun trackEq(track: Int): Float =
+        if (handle != 0L) nativeTrackEq(handle, track) else 0.5f
+
+    fun setMasterDrive(value: Float) {
+        if (handle != 0L) nativeSetMasterDrive(handle, value)
+    }
+
+    fun masterDrive(): Float =
+        if (handle != 0L) nativeMasterDrive(handle) else 0f
+
+    fun setCompressorThreshold(value: Float) {
+        if (handle != 0L) nativeSetCompressorThreshold(handle, value)
+    }
+
+    fun compressorThreshold(): Float =
+        if (handle != 0L) nativeCompressorThreshold(handle) else 1f
+
+    fun setCompressorRatio(value: Float) {
+        if (handle != 0L) nativeSetCompressorRatio(handle, value)
+    }
+
+    fun compressorRatio(): Float =
+        if (handle != 0L) nativeCompressorRatio(handle) else 0.14f
+
+    fun gainReduction(): Float =
+        if (handle != 0L) nativeGainReduction(handle) else 0f
+
+    fun trackMeter(track: Int): Float =
+        if (handle != 0L) nativeTrackMeter(handle, track) else 0f
+
+    fun masterMeter(): Float =
+        if (handle != 0L) nativeMasterMeter(handle) else 0f
+
     fun tapeHasClipboard(): Boolean =
         handle != 0L && nativeTapeHasClipboard(handle)
 
@@ -239,6 +289,20 @@ class Native : AutoCloseable {
     fun clearSeqPattern(track: Int) {
         if (handle != 0L) nativeSeqClearPattern(handle, track)
     }
+
+    fun setSeqEndlessNote(step: Int, note: Int) {
+        if (handle != 0L) nativeSeqSetEndlessNote(handle, step, note)
+    }
+
+    fun seqEndlessNote(step: Int): Int =
+        if (handle != 0L) nativeSeqEndlessNote(handle, step) else -1
+
+    fun selectSeqEndlessStep(step: Int) {
+        if (handle != 0L) nativeSeqSelectEndlessStep(handle, step)
+    }
+
+    fun seqEndlessSelectedStep(): Int =
+        if (handle != 0L) nativeSeqEndlessSelectedStep(handle) else 0
 
     fun setSeqRecording(recording: Boolean) {
         if (handle != 0L) nativeSeqSetRecording(handle, recording)
@@ -321,11 +385,29 @@ class Native : AutoCloseable {
     private external fun nativeSeqSelectedStep(handle: Long): Int
     private external fun nativeSeqCurrentStep(handle: Long): Int
     private external fun nativeSeqClearPattern(handle: Long, track: Int)
+    private external fun nativeSeqSetEndlessNote(handle: Long, step: Int, note: Int)
+    private external fun nativeSeqEndlessNote(handle: Long, step: Int): Int
+    private external fun nativeSeqSelectEndlessStep(handle: Long, step: Int)
+    private external fun nativeSeqEndlessSelectedStep(handle: Long): Int
     private external fun nativeSeqSetRecording(handle: Long, recording: Boolean)
     private external fun nativeSeqRecording(handle: Long): Boolean
     private external fun nativeSeqClearEndless(handle: Long)
     private external fun nativeSeqHeldCount(handle: Long): Int
     private external fun nativeSeqHeldNote(handle: Long, index: Int): Int
+    private external fun nativeSetTrackSolo(handle: Long, track: Int, solo: Boolean)
+    private external fun nativeTrackSolo(handle: Long, track: Int): Boolean
+    private external fun nativeTrackAudible(handle: Long, track: Int): Boolean
+    private external fun nativeSetTrackEq(handle: Long, track: Int, value: Float)
+    private external fun nativeTrackEq(handle: Long, track: Int): Float
+    private external fun nativeSetMasterDrive(handle: Long, value: Float)
+    private external fun nativeMasterDrive(handle: Long): Float
+    private external fun nativeSetCompressorThreshold(handle: Long, value: Float)
+    private external fun nativeCompressorThreshold(handle: Long): Float
+    private external fun nativeSetCompressorRatio(handle: Long, value: Float)
+    private external fun nativeCompressorRatio(handle: Long): Float
+    private external fun nativeGainReduction(handle: Long): Float
+    private external fun nativeTrackMeter(handle: Long, track: Int): Float
+    private external fun nativeMasterMeter(handle: Long): Float
     private external fun nativeSetDrumPad(handle: Long, pad: Int)
     private external fun nativeLoadDrumSample(handle: Long, pad: Int, path: String): Boolean
     private external fun nativeClearDrumSample(handle: Long, pad: Int)
@@ -335,6 +417,7 @@ class Native : AutoCloseable {
     private external fun nativeSetTrackPan(handle: Long, track: Int, value: Float)
     private external fun nativeSetLiveLevel(handle: Long, value: Float)
     private external fun nativeSetMasterLevel(handle: Long, value: Float)
+    private external fun nativeMasterLevel(handle: Long): Float
     private external fun nativeSetArmedTrack(handle: Long, track: Int)
     private external fun nativePlay(handle: Long)
     private external fun nativeTransportStop(handle: Long)

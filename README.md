@@ -8,15 +8,16 @@ T1–T4 module grammar. The Android app uses Kotlin/Compose and Oboe. The
 desktop build is a JUCE VST3 and standalone. All musical logic lives in a
 portable C++20 core.
 
-> Status: **slice 5 — sequencers and the full VST3 tape.** Six-voice
-> four-operator FM with an animated signal-flow view, and an eight-pad drum
-> instrument with WAV samples; ADSR, delay FX and LFO; four sequencer
-> personalities (pattern, endless, arpeggio, tombola); a four-track six-minute
-> tape with record/playback, loop, varispeed, reverse, tape stop, lift, drop,
-> split and undo; real waveform display; four-channel mixer with pan and mute;
-> persistent user snapshots; project save/load as JSON + raw PCM and sample
-> sidecars. SYNTH, DRUM, SEQ, TAPE and MIXER screens on Android; a VST3 and
-> standalone build with the same engine, host-synced tape and PCM sidecar.
+> Status: **slice 6 — mixer and master chain.** Six-voice four-operator FM
+> with an animated signal-flow view, and an eight-pad drum instrument with WAV
+> samples; ADSR, delay FX and LFO; four sequencer personalities (pattern,
+> endless, arpeggio, tombola); a four-track six-minute tape with
+> record/playback, loop, varispeed, reverse, tape stop, lift, drop, split and
+> undo; real waveform display; a four-page mixer with metering, mute, solo,
+> tilt EQ, drive and a master compressor; persistent user snapshots; project
+> save/load as JSON + raw PCM and sample sidecars. SYNTH, DRUM, SEQ, TAPE and
+> MIXER screens on Android; a VST3 and standalone build with the same engine,
+> host-synced tape and PCM sidecar.
 
 ![NOP-72 slice 2 on the phone](docs/screenshot-slice2.png)
 
@@ -29,6 +30,10 @@ portable C++20 core.
 ![NOP-72 arpeggiator holding C4](docs/screenshot-arp.png)
 
 ![NOP-72 VST3 editor with tape controls](docs/screenshot-vst3.png)
+
+![NOP-72 mixer with Track 2 muted and Track 3 soloed](docs/screenshot-mixer.png)
+
+![NOP-72 master drive and compressor](docs/screenshot-master.png)
 
 *TAPE page after recording 2.2 seconds on track 1; the same project
 reloads from disk. Barlow display face and vector symbol keys.*
@@ -45,9 +50,13 @@ reloads from disk. Barlow display face and vector symbol keys.*
   mixer page in those modes).
 - **Four-track tape**: mono 16-bit, six minutes. Arm a track, record the live
   instrument, play back all four, undo the last take. Loop markers, varispeed
-  (1/4×–2×), reverse playback and tape stop are in. Lift/split/drop are next.
-- **Mixer**: four track levels, pans (Shift + encoder), mute (tap T1–T4 in
-  MIXER), master level and a soft limiter. EQ, drive and compressor follow.
+  (1/4×–2×), reverse playback, tape stop, lift/split/drop and undo are in.
+- **Mixer**: `T1`–`T4` select LEVELS, PAN, EQ and MASTER. The first preset
+  keys 1–4 mute tracks; Shift + 1–4 solos them. LEVELS adjusts track level
+  (Shift + encoder for pan), PAN adjusts pan, EQ is a per-track low/high tilt,
+  and MASTER has master level, tanh drive, compressor threshold/ratio and a
+  gain-reduction meter. Faders and meters show live peaks, and all mixer
+  state is saved with the project.
 - **Eight preset snapshots** per engine. In tape mode the same keys become
   tape tricks.
 - **Drum mode** maps the keyboard to eight pads and records into the same
@@ -63,6 +72,7 @@ reloads from disk. Barlow display face and vector symbol keys.*
     step again clears it. VELOCITY/GATE/SWING/BPM.
   - **ENDLESS** — press REC and play for a four-bar loop; notes quantize to
     the sixteenth grid and replay while the tape runs. VELOCITY/GATE/BARS/BPM.
+    Tap a note and tap it again to delete it; Shift + 1 clears the whole loop.
   - **ARP** — hold keys; RATE/MODE/OCTAVES/GATE. Up, down, up-down or random
     across one to four octaves.
   - **TOMBO** — hold keys; RATE/DENSITY/OCTAVES/GATE throws random chord

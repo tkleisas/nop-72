@@ -6,7 +6,8 @@ add_executable(nop_tests
     test_canvas.cpp
     test_screen.cpp
     test_sample.cpp
-    test_sequencer.cpp)
+    test_sequencer.cpp
+    test_mixer.cpp)
 
 target_link_libraries(nop_tests PRIVATE nop_core)
 target_include_directories(nop_tests PRIVATE

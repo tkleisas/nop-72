@@ -164,6 +164,11 @@ int Sequencer::endlessNote(int step) const {
     return m_endlessNotes[step].load(std::memory_order_relaxed);
 }
 
+void Sequencer::selectEndlessStep(int step) {
+    m_endlessSelected.store(std::clamp(step, 0, kEndlessSteps - 1),
+                            std::memory_order_relaxed);
+}
+
 void Sequencer::setEndlessVelocity(int step, float velocity) {
     if (step < 0 || step >= kEndlessSteps) return;
     m_endlessVelocity[step].store(std::clamp(velocity, 0.0f, 1.0f),

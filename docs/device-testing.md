@@ -34,6 +34,19 @@ sleep 3
 $ADB shell input motionevent UP 800 650
 ```
 
+## Slice 6 results (2026-11-30)
+
+- MIXER pages switch with T1–T4. LEVELS shows faders and peak meters, PAN
+  shows four pan lanes, EQ shows low/high tilt sliders, MASTER shows drive,
+  compressor threshold/ratio, gain reduction and four track meters.
+- Muted Track 2 and soloed Track 3 from the preset row; the faders dim,
+  footer reads MUTE/SOLO and the active keys turn red/amber. Both survived a
+  cold relaunch.
+- Master drive moved to 11%; lowering the compressor threshold changed the
+  readout to -3.0 dB. The engine tests assert gain reduction and finite output.
+- ENDLESS deletion: tapping a note selected it (EDIT 4), tapping again removed
+  it and NOTES dropped from 4 to 3.
+
 ## Slice 5 results (2026-11-30)
 
 - VST3/standalone editor renders the shared screen plus the tape strip

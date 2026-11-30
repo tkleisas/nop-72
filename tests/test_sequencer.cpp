@@ -147,6 +147,20 @@ TEST_CASE("sequencer: gate releases the active note") {
     CHECK(releaseFrame < 3500);
 }
 
+TEST_CASE("sequencer: endless selection and note clearing") {
+    nop::Sequencer seq;
+    seq.setEndlessNote(5, 61);
+    seq.setEndlessNote(6, 62);
+    CHECK(seq.endlessNote(5) == 61);
+    seq.selectEndlessStep(70);
+    CHECK(seq.endlessSelectedStep() == 63);
+    seq.selectEndlessStep(5);
+    CHECK(seq.endlessSelectedStep() == 5);
+    seq.setEndlessNote(5, -1);
+    CHECK(seq.endlessNote(5) == -1);
+    CHECK(seq.endlessNote(6) == 62);
+}
+
 TEST_CASE("sequencer: endless loop records and plays") {
     nop::Sequencer seq;
     seq.prepare(48000.0);

@@ -125,3 +125,24 @@ TEST_CASE("screen: FM topology morphs instead of snapping") {
     screen.drawSynth(other, engine, 4000);
     CHECK(other.hash() == settled);
 }
+
+TEST_CASE("screen: mixer pages are deterministic and have content") {
+    nop::Engine engine;
+    engine.prepare(48000.0, 0.0);
+    engine.setTrackSolo(1, true);
+    engine.setTrackEq(2, 0.72f);
+    engine.setMasterDrive(0.4f);
+    engine.setCompressorThreshold(0.5f);
+    engine.setCompressorRatio(0.6f);
+    nop::ui::Screen screen;
+    screen.setMode(nop::ui::Mode::Mixer);
+    for (int page = 0; page < 4; ++page) {
+        screen.setPage(nop::ui::SynthPage(page));
+        nop::ui::Canvas a(640, 320);
+        nop::ui::Canvas b(640, 320);
+        screen.drawMixer(a, engine, 2000);
+        screen.drawMixer(b, engine, 2000);
+        CHECK(a.hash() == b.hash());
+        CHECK(litPixels(a) > 1000);
+    }
+}

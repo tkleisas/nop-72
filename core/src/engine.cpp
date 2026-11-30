@@ -43,7 +43,13 @@ Engine::Engine() {
         m_trackLevel[i].store(0.8f);
         m_trackPan[i].store(0.0f);
         m_trackMute[i].store(false);
+        m_trackSolo[i].store(false);
+        m_trackEq[i].store(0.5f);
+        m_trackMeter[i].store(0.0f);
     }
+    m_masterDrive.store(0.0f);
+    m_compThreshold.store(1.0f);
+    m_compRatio.store(0.14f);
 }
 
 void Engine::prepare(double sampleRate, double tapeSeconds) {
@@ -55,6 +61,7 @@ void Engine::prepare(double sampleRate, double tapeSeconds) {
     m_tape.prepare(int(m_sr), seconds);
     m_seq.prepare(sampleRate);
     m_delay.assign(size_t(std::max(2, int(m_sr))), 0.0f);
+    m_eqCoeff = 1.0f - std::exp(-2.0f * float(kTwoPi) * 700.0f / m_sr);
     reset();
 }
 
@@ -77,6 +84,11 @@ void Engine::reset() {
     m_delayLp = 0.0f;
     std::fill(m_delay.begin(), m_delay.end(), 0.0f);
     m_lfoPhase = 0.0f;
+    for (float& state : m_eqState) state = 0.0f;
+    m_compEnv = 0.0f;
+    for (auto& meter : m_trackMeter) meter.store(0.0f);
+    m_masterMeter.store(0.0f);
+    m_gainReduction.store(0.0f);
     m_tape.setPosition(int64_t(0));
     m_seq.stop();
     m_seq.clearHeld();
@@ -361,6 +373,76 @@ void Engine::setTrackMute(int track, bool mute) {
 bool Engine::trackMute(int track) const {
     if (track < 0 || track >= kTracks) return false;
     return m_trackMute[track].load(std::memory_order_relaxed);
+}
+
+void Engine::setTrackSolo(int track, bool solo) {
+    if (track < 0 || track >= kTracks) return;
+    m_trackSolo[track].store(solo, std::memory_order_relaxed);
+}
+
+bool Engine::trackSolo(int track) const {
+    if (track < 0 || track >= kTracks) return false;
+    return m_trackSolo[track].load(std::memory_order_relaxed);
+}
+
+bool Engine::trackAudible(int track) const {
+    if (track < 0 || track >= kTracks) return false;
+    bool anySolo = false;
+    for (int i = 0; i < kTracks; ++i) {
+        anySolo = anySolo ||
+                  m_trackSolo[i].load(std::memory_order_relaxed);
+    }
+    const bool solo = m_trackSolo[track].load(std::memory_order_relaxed);
+    const bool mute = m_trackMute[track].load(std::memory_order_relaxed);
+    return solo || (!anySolo && !mute);
+}
+
+void Engine::setTrackEq(int track, float normalized) {
+    if (track < 0 || track >= kTracks) return;
+    m_trackEq[track].store(clamp01(normalized),
+                           std::memory_order_relaxed);
+}
+
+float Engine::trackEq(int track) const {
+    if (track < 0 || track >= kTracks) return 0.5f;
+    return m_trackEq[track].load(std::memory_order_relaxed);
+}
+
+void Engine::setMasterDrive(float normalized) {
+    m_masterDrive.store(clamp01(normalized), std::memory_order_relaxed);
+}
+
+float Engine::masterDrive() const {
+    return m_masterDrive.load(std::memory_order_relaxed);
+}
+
+void Engine::setCompressorThreshold(float normalized) {
+    m_compThreshold.store(clamp01(normalized), std::memory_order_relaxed);
+}
+
+float Engine::compressorThreshold() const {
+    return m_compThreshold.load(std::memory_order_relaxed);
+}
+
+void Engine::setCompressorRatio(float normalized) {
+    m_compRatio.store(clamp01(normalized), std::memory_order_relaxed);
+}
+
+float Engine::compressorRatio() const {
+    return m_compRatio.load(std::memory_order_relaxed);
+}
+
+float Engine::gainReduction() const {
+    return m_gainReduction.load(std::memory_order_relaxed);
+}
+
+float Engine::trackMeter(int track) const {
+    if (track < 0 || track >= kTracks) return 0.0f;
+    return m_trackMeter[track].load(std::memory_order_relaxed);
+}
+
+float Engine::masterMeter() const {
+    return m_masterMeter.load(std::memory_order_relaxed);
 }
 
 void Engine::setLiveLevel(float normalized) {
@@ -872,6 +954,39 @@ void Engine::render(float* interleaved, int frames, int channels) {
         m_seqClockRunning = false;
     }
 
+    bool anySolo = false;
+    bool audible[kTracks] = {};
+    float eqAmount[kTracks] = {};
+    for (int t = 0; t < kTracks; ++t) {
+        const bool solo = m_trackSolo[t].load(std::memory_order_relaxed);
+        anySolo = anySolo || solo;
+        eqAmount[t] = m_trackEq[t].load(std::memory_order_relaxed);
+    }
+    for (int t = 0; t < kTracks; ++t) {
+        const bool solo = m_trackSolo[t].load(std::memory_order_relaxed);
+        const bool mute = m_trackMute[t].load(std::memory_order_relaxed);
+        audible[t] = solo || (!anySolo && !mute);
+    }
+
+    const float drive = m_masterDrive.load(std::memory_order_relaxed);
+    const float driveGain = 1.0f + drive * 9.0f;
+    const float driveNorm =
+        drive > 0.001f ? 1.0f / std::tanh(driveGain) : 1.0f;
+    const float compThreshold = std::pow(
+        10.0f,
+        (-24.0f + 24.0f * m_compThreshold.load(
+                                 std::memory_order_relaxed)) /
+            20.0f);
+    const float compRatio = 1.0f + 7.0f * m_compRatio.load(
+                                           std::memory_order_relaxed);
+    const float compAttack =
+        1.0f - std::exp(-1.0f / (0.005f * m_sr));
+    const float compRelease =
+        1.0f - std::exp(-1.0f / (0.120f * m_sr));
+    float blockPeak[kTracks] = {};
+    float blockMaster = 0.0f;
+    float blockReduction = 0.0f;
+
     for (int frame = 0; frame < frames; ++frame) {
         if (seqActive) {
             const Sequencer::Event event = m_seq.tick(armed);
@@ -908,12 +1023,19 @@ void Engine::render(float* interleaved, int frames, int channels) {
         if (playing && capacity > 0) {
             for (int track = 0; track < kTracks; ++track) {
                 if (recording && track == armed) continue;
-                if (m_trackMute[track].load(std::memory_order_relaxed)) {
-                    continue;
-                }
-                const float sample =
+                if (!audible[track]) continue;
+                float sample =
                     float(m_tape.read(track)) / 32768.0f *
                     m_trackLevel[track].load(std::memory_order_relaxed);
+                const float tilt = (eqAmount[track] - 0.5f) * 2.0f;
+                m_eqState[track] +=
+                    m_eqCoeff * (sample - m_eqState[track]);
+                const float low = m_eqState[track];
+                const float high = sample - low;
+                sample = low * (1.0f - 0.8f * tilt) +
+                         high * (1.0f + 0.8f * tilt);
+                blockPeak[track] =
+                    std::max(blockPeak[track], std::abs(sample));
                 float l = 0.0f;
                 float r = 0.0f;
                 panGains(m_trackPan[track].load(std::memory_order_relaxed),
@@ -937,8 +1059,32 @@ void Engine::render(float* interleaved, int frames, int channels) {
         const float liveOut = live * liveLevel;
         float outL = tapeL + liveOut * liveL;
         float outR = tapeR + liveOut * liveR;
+
+        if (drive > 0.001f) {
+            outL = std::tanh(outL * driveGain) * driveNorm;
+            outR = std::tanh(outR * driveGain) * driveNorm;
+        }
+
+        const float compPeak = std::max(std::abs(outL), std::abs(outR));
+        if (compPeak > m_compEnv) {
+            m_compEnv += compAttack * (compPeak - m_compEnv);
+        } else {
+            m_compEnv += compRelease * (compPeak - m_compEnv);
+        }
+        if (m_compEnv > compThreshold && m_compEnv > 1.0e-6f) {
+            const float gain =
+                (compThreshold + (m_compEnv - compThreshold) / compRatio) /
+                m_compEnv;
+            outL *= gain;
+            outR *= gain;
+            blockReduction =
+                std::max(blockReduction, std::clamp(1.0f - gain, 0.0f, 1.0f));
+        }
+
         outL = std::clamp(outL * master, -1.0f, 1.0f);
         outR = std::clamp(outR * master, -1.0f, 1.0f);
+        blockMaster = std::max(blockMaster,
+                               std::max(std::abs(outL), std::abs(outR)));
         if (channels == 2) {
             interleaved[frame * 2] = outL;
             interleaved[frame * 2 + 1] = outR;
@@ -956,6 +1102,18 @@ void Engine::render(float* interleaved, int frames, int channels) {
             drumMask |= 1 << voice.pad;
         }
     }
+    for (int t = 0; t < kTracks; ++t) {
+        const float previous =
+            m_trackMeter[t].load(std::memory_order_relaxed);
+        m_trackMeter[t].store(std::max(blockPeak[t], previous * 0.82f),
+                              std::memory_order_relaxed);
+    }
+    const float previousMaster =
+        m_masterMeter.load(std::memory_order_relaxed);
+    m_masterMeter.store(
+        std::max(blockMaster, previousMaster * 0.86f),
+        std::memory_order_relaxed);
+    m_gainReduction.store(blockReduction, std::memory_order_relaxed);
     m_activeVoices.store(active, std::memory_order_relaxed);
     m_drumActiveMask.store(drumMask, std::memory_order_relaxed);
 }
@@ -1013,9 +1171,16 @@ bool Engine::saveProject(const std::string& directory, bool stopTransport) {
     j["mixer"]["live"] = liveLevel();
     j["mixer"]["master"] = masterLevel();
     j["mixer"]["mutes"] = nlohmann::json::array();
+    j["mixer"]["solo"] = nlohmann::json::array();
+    j["mixer"]["eq"] = nlohmann::json::array();
     for (int i = 0; i < kTracks; ++i) {
         j["mixer"]["mutes"].push_back(trackMute(i));
+        j["mixer"]["solo"].push_back(trackSolo(i));
+        j["mixer"]["eq"].push_back(trackEq(i));
     }
+    j["master"]["drive"] = masterDrive();
+    j["master"]["threshold"] = compressorThreshold();
+    j["master"]["ratio"] = compressorRatio();
     j["tape"]["position"] = m_tape.position();
     j["tape"]["armed"] = armedTrack();
     j["tape"]["speed"] = m_tape.speed();
@@ -1133,6 +1298,30 @@ bool Engine::loadProject(const std::string& directory) {
                             i < int(mixer["mutes"].size()); ++i) {
                 setTrackMute(i, mixer["mutes"][i].get<bool>());
             }
+        }
+        if (mixer.contains("solo") && mixer["solo"].is_array()) {
+            for (int i = 0; i < kTracks &&
+                            i < int(mixer["solo"].size()); ++i) {
+                setTrackSolo(i, mixer["solo"][i].get<bool>());
+            }
+        }
+        if (mixer.contains("eq") && mixer["eq"].is_array()) {
+            for (int i = 0; i < kTracks &&
+                            i < int(mixer["eq"].size()); ++i) {
+                setTrackEq(i, mixer["eq"][i].get<float>());
+            }
+        }
+    }
+    if (j.contains("master")) {
+        const auto& master = j["master"];
+        if (master.contains("drive")) {
+            setMasterDrive(master["drive"].get<float>());
+        }
+        if (master.contains("threshold")) {
+            setCompressorThreshold(master["threshold"].get<float>());
+        }
+        if (master.contains("ratio")) {
+            setCompressorRatio(master["ratio"].get<float>());
         }
     }
     if (m_tape.capacity() > 0) m_tape.loadPcm(directory);
