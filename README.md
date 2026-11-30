@@ -8,24 +8,28 @@ T1–T4 module grammar. The Android app uses Kotlin/Compose and Oboe. The
 desktop build is a JUCE VST3 and standalone. All musical logic lives in a
 portable C++20 core.
 
-> Status: **slice 2.5 — tape edits and performance, running on Android 15.**
-> Six-voice four-operator FM, ADSR, delay FX and LFO; a four-track six-minute
-> tape with record/playback, loop, varispeed, reverse, tape stop, lift, drop,
-> split and undo; real waveform display; four-channel mixer with pan and mute;
-> persistent user snapshots; project save/load as JSON + raw PCM. Four encoder
-> pages, TAPE and MIXER screens, vector symbol keys, and a green
-> VST3/standalone build. The full VST3 tape, sequencers and drum/sampler are
-> next.
+> Status: **slice 3 — DRUM mode, running on Android 15.** Six-voice
+> four-operator FM and an eight-pad drum synth; ADSR, delay FX and LFO; a
+> four-track six-minute tape with record/playback, loop, varispeed, reverse,
+> tape stop, lift, drop, split and undo; real waveform display; four-channel
+> mixer with pan and mute; persistent user snapshots; project save/load as
+> JSON + raw PCM. SYNTH, DRUM, TAPE and MIXER screens, vector symbol keys, and
+> a green VST3/standalone build. The full VST3 tape, drum kits and the
+> sequencers are next.
 
 ![NOP-72 slice 2 on the phone](docs/screenshot-slice2.png)
+
+![NOP-72 DRUM mode](docs/screenshot-drum.png)
 
 *TAPE page after recording 2.2 seconds on track 1; the same project
 reloads from disk. Barlow display face and vector symbol keys.*
 
 ## The instrument
 
-- **One sound at a time**, six FM voices. A sound preset is four modules:
-  `T1 ENGINE` (4-op FM), `T2 ENVELOPE` (ADSR), `T3 FX` (delay), `T4 LFO`.
+- **Two instruments, one at a time.** SYNTH is six-voice four-operator FM;
+  DRUM is an eight-pad synth (KICK, SNARE, HAT, TOM, CLAP, METAL, RIM, COW)
+  with TUNE/DECAY/TONE/NOISE and a dynamic envelope. Each preset is four
+  modules: `T1 ENGINE`, `T2 ENVELOPE`, `T3 FX`, `T4 LFO`.
 - **Four encoders** — ice blue, mint, bone, amber — edit the four parameters
   of the selected module. `T1–T4` select the module (and the tape track /
   mixer page in those modes).
@@ -36,6 +40,8 @@ reloads from disk. Barlow display face and vector symbol keys.*
   MIXER), master level and a soft limiter. EQ, drive and compressor follow.
 - **Eight preset snapshots** per engine. In tape mode the same keys become
   tape tricks.
+- **Drum mode** maps the keyboard to eight pads and records into the same
+  tape. User drum kits and the on-screen kit browser are next.
 - **Sequencers** generate notes into the instrument; the tape is the
   arrangement. Pattern, endless, arpeggio and tombola are planned.
 - **Screen**: 640×320 (2× the OP-1 display), drawn by C++ at 2× and resolved

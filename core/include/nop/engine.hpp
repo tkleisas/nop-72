@@ -22,6 +22,11 @@ enum class Page : int {
     Lfo = 3,
 };
 
+enum class Instrument : int {
+    Fm = 0,
+    Drum = 1,
+};
+
 class Engine {
 public:
     static constexpr int kMaxVoices = 6;
@@ -44,6 +49,17 @@ public:
     void setParam(int index, float normalized);
     float param(int index) const;
     float actual(int index) const;
+
+    void setInstrument(Instrument instrument);
+    Instrument instrument() const {
+        return Instrument(m_instrument.load(std::memory_order_relaxed));
+    }
+    void setDrumParam(int index, float normalized);
+    float drumParam(int index) const;
+    float drumActual(int index) const;
+    int drumActiveMask() const {
+        return m_drumActiveMask.load(std::memory_order_relaxed);
+    }
 
     void setTrackLevel(int track, float normalized);
     float trackLevel(int track) const;
@@ -155,11 +171,37 @@ private:
         float lfoDepth = 0.0f;
         int lfoShape = 0;
         int lfoDest = 0;
+        float drumTune = 1.0f;
+        float drumDecay = 0.25f;
+        float drumTone = 4000.0f;
+        float drumNoise = 0.3f;
+    };
+
+    struct DrumVoice {
+        bool active = false;
+        int pad = 0;
+        float velocity = 0.0f;
+        double phase = 0.0;
+        double phase2 = 0.0;
+        float freq = 100.0f;
+        float pitchEnv = 0.0f;
+        float pitchDecay = 0.0f;
+        float env = 0.0f;
+        int stage = 0;
+        float attackStep = 0.0f;
+        float decayStep = 0.0f;
+        float releaseStep = 0.0f;
+        float lp = 0.0f;
+        float hp = 0.0f;
+        uint32_t noise = 0x12345678u;
+        uint64_t age = 0;
     };
 
     void pushEvent(const NoteEvent& event);
     void drainEvents();
     void startVoice(int note, float velocity, const Block& block);
+    void startDrum(int note, float velocity, const Block& block);
+    float renderDrumVoice(DrumVoice& voice, const Block& block);
     void releaseVoice(int note, float release);
     void updateVoiceIncrements(const Block& block, float pitchLfo);
     void updateEnvelopeSteps(const Block& block);
@@ -167,12 +209,17 @@ private:
     float processFx(float dry, const Block& block);
     float lfoValue(int shape);
     Block readBlock() const;
+    Block readDrumBlock() const;
     static float clamp01(float value);
     static float mapActual(int index, float normalized);
+    static float mapDrumActual(int index, float normalized);
     float noteFrequency(int note, float detuneSemitones) const;
 
     std::atomic<double> m_sampleRate{48000.0};
     std::atomic<float> m_params[kParamCount];
+    std::atomic<float> m_drumParams[kParamCount];
+    std::atomic<int> m_instrument{int(Instrument::Fm)};
+    std::atomic<int> m_drumActiveMask{0};
     std::atomic<float> m_trackLevel[kTracks];
     std::atomic<float> m_trackPan[kTracks];
     std::atomic<bool> m_trackMute[kTracks];
@@ -185,6 +232,8 @@ private:
     std::atomic<int> m_lastNote{69};
 
     Voice m_voices[kMaxVoices];
+    DrumVoice m_drumVoices[8];
+    int m_lastInstrument = -1;
     uint64_t m_age = 0;
     float m_sr = 48000.0f;
     double m_tapeSeconds = 0.0;

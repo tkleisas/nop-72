@@ -433,6 +433,8 @@ internal fun NopPanel(
                                                 val start = when {
                                                     ui.mode == 0 ->
                                                         ui.pages[ui.page][encoder]
+                                                    ui.mode == 3 ->
+                                                        ui.drumPages[ui.page][encoder]
                                                     ui.mode == 2 && ui.shift ->
                                                         (ui.trackPans[encoder] + 1f) / 2f
                                                     else ->
@@ -508,11 +510,11 @@ internal fun NopPanel(
                                                 active[id] = Touch.Button
                                                 when (mode) {
                                                     0 -> onSelectMode(0)
+                                                    1 -> onSelectMode(3)
                                                     2 -> onSelectMode(1)
                                                     3 -> onSelectMode(2)
-                                                    1 -> onMessage("DRUM — SLICE 3")
-                                                    4 -> onMessage("SEQUENCER — SLICE 3")
-                                                    else -> onMessage("ARPEGGIO — SLICE 3")
+                                                    4 -> onMessage("SEQUENCER — SLICE 4")
+                                                    else -> onMessage("ARPEGGIO — SLICE 4")
                                                 }
                                                 haptic()
                                                 change.consume()
@@ -537,6 +539,10 @@ internal fun NopPanel(
                                                                 .coerceIn(0f, 1f)
                                                         if (ui.mode == 0) {
                                                             ui.pages[ui.page][held.index] =
+                                                                value
+                                                            onApplyKnob(held.index)
+                                                        } else if (ui.mode == 3) {
+                                                            ui.drumPages[ui.page][held.index] =
                                                                 value
                                                             onApplyKnob(held.index)
                                                         } else if (ui.mode == 2 &&
@@ -582,6 +588,12 @@ internal fun NopPanel(
                                                     if (ui.mode == 0) {
                                                         ui.pages[ui.page][ended.index] =
                                                             defaultPageValue(
+                                                                ui.page,
+                                                                ended.index)
+                                                        onApplyKnob(ended.index)
+                                                    } else if (ui.mode == 3) {
+                                                        ui.drumPages[ui.page][ended.index] =
+                                                            defaultDrumPageValue(
                                                                 ui.page,
                                                                 ended.index)
                                                         onApplyKnob(ended.index)
@@ -750,7 +762,7 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
     for (i in 0 until 4) {
         val rect = g.tKeys[i]
         val active = when (ui.mode) {
-            0 -> i == ui.page
+            0, 3 -> i == ui.page
             1 -> i == ui.armedTrack
             2 -> ui.trackMutes[i]
             else -> false
@@ -777,6 +789,12 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
         arrayOf("TIME", "FEEDBACK", "TONE", "MIX"),
         arrayOf("RATE", "DEPTH", "SHAPE", "DEST"),
     )
+    val drumPageNames = arrayOf(
+        arrayOf("TUNE", "DECAY", "TONE", "NOISE"),
+        arrayOf("ATTACK", "DECAY", "SUSTAIN", "RELEASE"),
+        arrayOf("TIME", "FEEDBACK", "TONE", "MIX"),
+        arrayOf("RATE", "DEPTH", "SHAPE", "DEST"),
+    )
     val topologyNames = arrayOf("SERIAL", "PARALLEL", "TWIN", "STACK")
     val shapeNames = arrayOf("SINE", "TRI", "SAW", "SQR")
     val destNames = arrayOf("PITCH", "FM", "AMP", "PAN")
@@ -784,8 +802,10 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
         val c = g.encoders[i]
         val rad = g.encoderR
         val isPan = ui.mode == 2 && ui.shift
+        val isDrum = ui.mode == 3
         val normalized = when {
             ui.mode == 0 -> ui.pages[ui.page][i]
+            isDrum -> ui.drumPages[ui.page][i]
             isPan -> (ui.trackPans[i] + 1f) / 2f
             else -> ui.trackLevels[i]
         }
@@ -820,9 +840,42 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
         drawLine(colors[i], c, tip, 3.2f, StrokeCap.Round)
         drawCircle(colors[i], 3.5f, c)
 
-        val name = if (ui.mode == 0) pageNames[ui.page][i]
-                   else if (isPan) "PAN ${i + 1}" else "TRK ${i + 1}"
-        val shown = if (isPan) {
+        val name = when {
+            ui.mode == 0 -> pageNames[ui.page][i]
+            isDrum -> drumPageNames[ui.page][i]
+            isPan -> "PAN ${i + 1}"
+            else -> "TRK ${i + 1}"
+        }
+        val shown = if (isDrum) {
+            when (ui.page) {
+                0 -> when (i) {
+                    0 -> String.format(Locale.US, "%.2f X",
+                        NopParams.drumTune(normalized))
+                    1 -> formatMs(NopParams.drumDecay(normalized) * 1000f)
+                    2 -> "${NopParams.drumTone(normalized).roundToInt()} HZ"
+                    else -> "${(NopParams.drumNoise(normalized) * 100f).roundToInt()}%"
+                }
+                1 -> when (i) {
+                    0 -> formatMs(NopParams.attackMs(normalized))
+                    1 -> formatMs(NopParams.decayMs(normalized))
+                    2 -> "${(NopParams.sustain(normalized) * 100f).roundToInt()}%"
+                    else -> formatMs(NopParams.releaseMs(normalized))
+                }
+                2 -> when (i) {
+                    0 -> formatMs(NopParams.fxTimeMs(normalized))
+                    1 -> "${(NopParams.fxFeedback(normalized) * 100f).roundToInt()}%"
+                    2 -> "${NopParams.fxTone(normalized).roundToInt()} HZ"
+                    else -> "${(NopParams.fxMix(normalized) * 100f).roundToInt()}%"
+                }
+                else -> when (i) {
+                    0 -> String.format(Locale.US, "%.2f HZ",
+                        NopParams.lfoRate(normalized))
+                    1 -> "${(NopParams.lfoDepth(normalized) * 100f).roundToInt()}%"
+                    2 -> shapeNames[NopParams.lfoShape(normalized)]
+                    else -> destNames[NopParams.lfoDest(normalized)]
+                }
+            }
+        } else if (isPan) {
             val pan = ui.trackPans[i]
             if (abs(pan) < 0.05f) "C" else if (pan < 0f)
                 "L${(-pan * 100f).roundToInt()}"
@@ -919,6 +972,7 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
     for (i in modeIcons.indices) {
         val active = when (i) {
             0 -> ui.mode == 0
+            1 -> ui.mode == 3
             2 -> ui.mode == 1
             3 -> ui.mode == 2
             else -> false

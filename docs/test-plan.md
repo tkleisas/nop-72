@@ -89,6 +89,8 @@ test from day one. Also assert:
 - Tape: varispeed playhead, forward/reverse loop wrap, tape-stop ramp,
   fractional playback interpolation, reverse recording, lift/drop/undo,
   split markers and sample lookup.
+- Drum: kick/snare are audible and distinct, one-shot envelopes finish,
+  pad mask, instrument switching, drum parameter ranges; drum page frame.
 - Mute: muted tape tracks are silent, unmuting restores audio.
 - Snapshots: text codec round-trip, malformed input, clamping; user snapshot
   survives an app restart.

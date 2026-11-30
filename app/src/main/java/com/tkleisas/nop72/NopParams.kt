@@ -46,6 +46,50 @@ internal object NopParams {
 
     fun lfoDest(v: Float): Int = (v.coerceIn(0f, 1f) * 3f).roundToInt()
 
+    fun drumTune(v: Float): Float = 0.5f + 1.5f * v.coerceIn(0f, 1f)
+
+    fun drumDecay(v: Float): Float =
+        0.02f * 75f.pow(v.coerceIn(0f, 1f))
+
+    fun drumTone(v: Float): Float =
+        200f * 60f.pow(v.coerceIn(0f, 1f))
+
+    fun drumNoise(v: Float): Float = v.coerceIn(0f, 1f)
+
+    fun drumValue(page: Int, index: Int, v: Float): Float {
+        val n = v.coerceIn(0f, 1f)
+        return when (page) {
+            0 -> when (index) {
+                0 -> drumTune(n)
+                1 -> drumDecay(n)
+                2 -> drumTone(n)
+                3 -> drumNoise(n)
+                else -> 0f
+            }
+            1 -> when (index) {
+                0 -> attack(n)
+                1 -> decay(n)
+                2 -> sustain(n)
+                3 -> release(n)
+                else -> 0f
+            }
+            2 -> when (index) {
+                0 -> fxTime(n)
+                1 -> fxFeedback(n)
+                2 -> fxTone(n)
+                3 -> fxMix(n)
+                else -> 0f
+            }
+            else -> when (index) {
+                0 -> lfoRate(n)
+                1 -> lfoDepth(n)
+                2 -> lfoShape(n).toFloat()
+                3 -> lfoDest(n).toFloat()
+                else -> 0f
+            }
+        }
+    }
+
     fun value(page: Int, index: Int, v: Float): Float {
         val n = v.coerceIn(0f, 1f)
         return when (page) {

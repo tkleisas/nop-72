@@ -132,6 +132,37 @@ Java_com_tkleisas_nop72_Native_nativeActualParam(JNIEnv*, jobject, jlong handle,
     return s ? s->engine.actual(index) : 0.0f;
 }
 
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSetInstrument(JNIEnv*, jobject,
+                                                   jlong handle,
+                                                   jint instrument) {
+    if (auto* s = state(handle)) {
+        s->engine.setInstrument(
+            nop::Instrument(std::clamp(instrument, 0, 1)));
+    }
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSetDrumParam(JNIEnv*, jobject,
+                                                  jlong handle, jint index,
+                                                  jfloat value) {
+    if (auto* s = state(handle)) s->engine.setDrumParam(index, value);
+}
+
+JNIEXPORT jfloat JNICALL
+Java_com_tkleisas_nop72_Native_nativeDrumParam(JNIEnv*, jobject, jlong handle,
+                                               jint index) {
+    auto* s = state(handle);
+    return s ? s->engine.drumParam(index) : 0.0f;
+}
+
+JNIEXPORT jfloat JNICALL
+Java_com_tkleisas_nop72_Native_nativeDrumActual(JNIEnv*, jobject, jlong handle,
+                                                jint index) {
+    auto* s = state(handle);
+    return s ? s->engine.drumActual(index) : 0.0f;
+}
+
 JNIEXPORT jfloat JNICALL
 Java_com_tkleisas_nop72_Native_nativeParam(JNIEnv*, jobject, jlong handle,
                                            jint index) {
@@ -163,7 +194,7 @@ JNIEXPORT void JNICALL
 Java_com_tkleisas_nop72_Native_nativeSetMode(JNIEnv*, jobject, jlong handle,
                                              jint mode) {
     if (auto* s = state(handle)) {
-        s->screen.setMode(nop::ui::Mode(std::clamp(mode, 0, 2)));
+        s->screen.setMode(nop::ui::Mode(std::clamp(mode, 0, 3)));
     }
 }
 

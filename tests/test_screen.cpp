@@ -65,3 +65,15 @@ TEST_CASE("screen: boot gives way to the synth page") {
 
     CHECK(boot.hash() != synth.hash());
 }
+
+TEST_CASE("screen: drum page is deterministic and has content") {
+    nop::Engine engine;
+    engine.prepare(48000.0, 0.0);
+    nop::ui::Canvas a(640, 320);
+    nop::ui::Canvas b(640, 320);
+    nop::ui::Screen screen;
+    screen.drawDrum(a, engine, 2000);
+    screen.drawDrum(b, engine, 2000);
+    CHECK(a.hash() == b.hash());
+    CHECK(litPixels(a) > 1000);
+}

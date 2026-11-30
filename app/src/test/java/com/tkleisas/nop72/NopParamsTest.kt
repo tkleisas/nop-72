@@ -38,6 +38,17 @@ class NopParamsTest {
     }
 
     @Test
+    fun drumRangesMatchTheCore() {
+        assertEquals(1.25f, NopParams.drumTune(0.5f), 1e-5f)
+        assertEquals(0.02f, NopParams.drumDecay(0f), 1e-6f)
+        assertEquals(1.5f, NopParams.drumDecay(1f), 1e-3f)
+        assertEquals(200f, NopParams.drumTone(0f), 1e-3f)
+        assertEquals(1f, NopParams.drumNoise(1f), 1e-6f)
+        assertEquals(NopParams.drumTone(0.5f),
+            NopParams.drumValue(0, 2, 0.5f), 1e-6f)
+    }
+
+    @Test
     fun pageDispatchAndClamping() {
         assertEquals(NopParams.fmRatio(0.5f), NopParams.value(0, 1, 0.5f), 1e-6f)
         assertEquals(NopParams.attack(0.2f), NopParams.value(1, 0, 0.2f), 1e-6f)

@@ -13,7 +13,7 @@ namespace nop::ui {
 
 class Canvas;
 
-enum class Mode : int { Synth = 0, Tape = 1, Mixer = 2 };
+enum class Mode : int { Synth = 0, Tape = 1, Mixer = 2, Drum = 3 };
 enum class SynthPage : int { Fm = 0, Env = 1, Fx = 2, Lfo = 3 };
 
 class Screen {
@@ -30,6 +30,7 @@ public:
     void drawSynth(Canvas& canvas, const Engine& engine, uint64_t nowMs) const;
     void drawTape(Canvas& canvas, const Engine& engine, uint64_t nowMs) const;
     void drawMixer(Canvas& canvas, const Engine& engine, uint64_t nowMs) const;
+    void drawDrum(Canvas& canvas, const Engine& engine, uint64_t nowMs) const;
 
 private:
     bool m_begun = false;

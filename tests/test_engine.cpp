@@ -222,6 +222,8 @@ TEST_CASE("engine: project save/load round-trips parameters and tape") {
     engine.setTapeLoopIn(1000);
     engine.setTapeLoopOut(9000);
     engine.setTrackMute(1, true);
+    engine.setDrumParam(0, 0.25f);
+    engine.setDrumParam(3, 0.75f);
     engine.noteOn(64, 1.0f);
     engine.setRecording(true);
     (void)renderInterleaved(engine, 6000);
@@ -245,9 +247,49 @@ TEST_CASE("engine: project save/load round-trips parameters and tape") {
     CHECK(restored.tapeLoopIn() == 1000);
     CHECK(restored.tapeLoopOut() == 9000);
     CHECK(restored.trackMute(1));
+    CHECK(restored.drumParam(0) == doctest::Approx(0.25f));
+    CHECK(restored.drumParam(3) == doctest::Approx(0.75f));
     CHECK(restored.tapeUsedLength(2) > 0);
 
     std::filesystem::remove_all(dir);
+}
+
+TEST_CASE("engine: drum pads are audible and distinct") {
+    nop::Engine engine;
+    engine.prepare(48000.0, 0.0);
+    engine.setInstrument(nop::Instrument::Drum);
+    engine.setLiveLevel(1.0f);
+    engine.setMasterLevel(1.0f);
+
+    engine.noteOn(48, 1.0f);
+    (void)renderInterleaved(engine, 480);
+    CHECK((engine.drumActiveMask() & 1) != 0);
+    auto kick = renderInterleaved(engine, 4320);
+    CHECK(rms(kick, 2) > 0.001);
+
+    engine.allNotesOff();
+    (void)renderInterleaved(engine, 4096);
+    engine.noteOn(49, 1.0f);
+    auto snare = renderInterleaved(engine, 4800);
+    CHECK(rms(snare, 2) > 0.01);
+    CHECK(kick != snare);
+
+    engine.setInstrument(nop::Instrument::Fm);
+    (void)renderInterleaved(engine, 256);
+    CHECK(engine.drumActiveMask() == 0);
+}
+
+TEST_CASE("engine: drum envelope is one-shot") {
+    nop::Engine engine;
+    engine.prepare(48000.0, 0.0);
+    engine.setInstrument(nop::Instrument::Drum);
+    engine.setLiveLevel(1.0f);
+    engine.setDrumParam(1, 0.0f);  // shortest decay
+    engine.noteOn(48, 1.0f);
+    auto hit = renderInterleaved(engine, 4800);
+    CHECK(rms(hit, 2) > 0.001);
+    (void)renderInterleaved(engine, 48000);
+    CHECK(engine.drumActiveMask() == 0);
 }
 
 TEST_CASE("engine: muted tape tracks are silent") {

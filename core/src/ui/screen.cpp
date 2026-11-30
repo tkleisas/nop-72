@@ -95,7 +95,15 @@ void hexagon(Canvas& c, int cx, int cy, int radius, Color color,
     }
 }
 
-void paramRow(Canvas& c, const Engine& engine, int page,
+float pNorm(const Engine& engine, bool drum, int index) {
+    return drum ? engine.drumParam(index) : engine.param(index);
+}
+
+float pActual(const Engine& engine, bool drum, int index) {
+    return drum ? engine.drumActual(index) : engine.actual(index);
+}
+
+void paramRow(Canvas& c, const Engine& engine, bool drum, int page,
               const std::string_view names[4], const Color colors[4],
               const char* const shown[4]) {
     for (int i = 0; i < 4; ++i) {
@@ -104,7 +112,8 @@ void paramRow(Canvas& c, const Engine& engine, int page,
         c.text(x, 220, shown[i], 22, kInk, FW::Light);
         c.fillRect(x, 252, 128, 4, kRuleSoft);
         c.fillRect(x, 252,
-                   int(std::clamp(engine.param(page * 4 + i), 0.0f, 1.0f) *
+                   int(std::clamp(pNorm(engine, drum, page * 4 + i), 0.0f,
+                                  1.0f) *
                        128.0f),
                    4, colors[i]);
     }
@@ -173,19 +182,21 @@ void drawFmPage(Canvas& c, const Engine& engine) {
     std::snprintf(shown[3], sizeof(shown[3]), "%+.0f CT",
                   double(detune * 100.0f));
     const char* shownPtr[4] = {shown[0], shown[1], shown[2], shown[3]};
-    paramRow(c, engine, 0, names, colors, shownPtr);
+    paramRow(c, engine, false, 0, names, colors, shownPtr);
     pageFooter(c, engine, "FM");
 }
 
-void drawEnvPage(Canvas& c, const Engine& engine) {
-    header(c, "SYNTH", "ENV", "A / 00:00:00", "120.0 BPM");
-    constexpr std::string_view tabNames[4] = {"ENGINE", "ENV", "FX", "LFO"};
-    tabs(c, 1, tabNames);
+void drawEnvPage(Canvas& c, const Engine& engine, bool drum) {
+    header(c, drum ? "DRUM" : "SYNTH", drum ? "KIT 01" : "ENV",
+           "A / 00:00:00", "120.0 BPM");
+    constexpr std::string_view synthTabs[4] = {"ENGINE", "ENV", "FX", "LFO"};
+    constexpr std::string_view drumTabs[4] = {"KIT", "ENV", "FX", "LFO"};
+    tabs(c, 1, drum ? drumTabs : synthTabs);
 
-    const float a = engine.actual(4);
-    const float d = engine.actual(5);
-    const float s = engine.actual(6);
-    const float r = engine.actual(7);
+    const float a = pActual(engine, drum, 4);
+    const float d = pActual(engine, drum, 5);
+    const float s = pActual(engine, drum, 6);
+    const float r = pActual(engine, drum, 7);
     const int sx = 24;
     const int sy = 78;
     const int sw = kW - 48;
@@ -225,17 +236,19 @@ void drawEnvPage(Canvas& c, const Engine& engine) {
     std::snprintf(shown[2], sizeof(shown[2]), "%d%%", int(s * 100.0f + 0.5f));
     formatMs(shown[3], sizeof(shown[3]), r * 1000.0f);
     const char* shownPtr[4] = {shown[0], shown[1], shown[2], shown[3]};
-    paramRow(c, engine, 1, names, colors, shownPtr);
-    pageFooter(c, engine, "ENV");
+    paramRow(c, engine, drum, 1, names, colors, shownPtr);
+    pageFooter(c, engine, drum ? "KIT 01" : "ENV");
 }
 
-void drawFxPage(Canvas& c, const Engine& engine) {
-    header(c, "SYNTH", "FX", "A / 00:00:00", "120.0 BPM");
-    constexpr std::string_view tabNames[4] = {"ENGINE", "ENV", "FX", "LFO"};
-    tabs(c, 2, tabNames);
+void drawFxPage(Canvas& c, const Engine& engine, bool drum) {
+    header(c, drum ? "DRUM" : "SYNTH", drum ? "KIT 01" : "FX",
+           "A / 00:00:00", "120.0 BPM");
+    constexpr std::string_view synthTabs[4] = {"ENGINE", "ENV", "FX", "LFO"};
+    constexpr std::string_view drumTabs[4] = {"KIT", "ENV", "FX", "LFO"};
+    tabs(c, 2, drum ? drumTabs : synthTabs);
 
-    const float time = engine.actual(8);
-    const float feedback = engine.actual(9);
+    const float time = pActual(engine, drum, 8);
+    const float feedback = pActual(engine, drum, 9);
     const int sx = 24;
     const int sy = 78;
     const int sw = kW - 48;
@@ -263,22 +276,25 @@ void drawFxPage(Canvas& c, const Engine& engine) {
     std::snprintf(shown[1], sizeof(shown[1]), "%d%%",
                   int(feedback * 100.0f + 0.5f));
     std::snprintf(shown[2], sizeof(shown[2]), "%.0f HZ",
-                  double(engine.actual(10)));
+                  double(pActual(engine, drum, 10)));
     std::snprintf(shown[3], sizeof(shown[3]), "%d%%",
-                  int(engine.actual(11) * 100.0f + 0.5f));
+                  int(pActual(engine, drum, 11) * 100.0f + 0.5f));
     const char* shownPtr[4] = {shown[0], shown[1], shown[2], shown[3]};
-    paramRow(c, engine, 2, names, colors, shownPtr);
-    pageFooter(c, engine, "FX");
+    paramRow(c, engine, drum, 2, names, colors, shownPtr);
+    pageFooter(c, engine, drum ? "KIT 01" : "FX");
 }
 
-void drawLfoPage(Canvas& c, const Engine& engine) {
-    header(c, "SYNTH", "LFO", "A / 00:00:00", "120.0 BPM");
-    constexpr std::string_view tabNames[4] = {"ENGINE", "ENV", "FX", "LFO"};
-    tabs(c, 3, tabNames);
+void drawLfoPage(Canvas& c, const Engine& engine, bool drum) {
+    header(c, drum ? "DRUM" : "SYNTH", drum ? "KIT 01" : "LFO",
+           "A / 00:00:00", "120.0 BPM");
+    constexpr std::string_view synthTabs[4] = {"ENGINE", "ENV", "FX", "LFO"};
+    constexpr std::string_view drumTabs[4] = {"KIT", "ENV", "FX", "LFO"};
+    tabs(c, 3, drum ? drumTabs : synthTabs);
 
-    const float rate = engine.actual(12);
-    const float depth = engine.actual(13);
-    const int shape = std::clamp(int(std::lround(engine.actual(14))), 0, 3);
+    const float rate = pActual(engine, drum, 12);
+    const float depth = pActual(engine, drum, 13);
+    const int shape = std::clamp(
+        int(std::lround(pActual(engine, drum, 14))), 0, 3);
     const int sx = 24;
     const int sy = 78;
     const int sw = kW - 48;
@@ -313,7 +329,8 @@ void drawLfoPage(Canvas& c, const Engine& engine) {
     constexpr Color colors[4] = {kBlue, kMint, kBone, kAmber};
     constexpr const char* shapes[4] = {"SINE", "TRI", "SAW", "SQR"};
     constexpr const char* dests[4] = {"PITCH", "FM", "AMP", "PAN"};
-    const int dest = std::clamp(int(std::lround(engine.actual(15))), 0, 3);
+    const int dest = std::clamp(
+        int(std::lround(pActual(engine, drum, 15))), 0, 3);
     char shown[4][24] = {};
     std::snprintf(shown[0], sizeof(shown[0]), "%.2f HZ", double(rate));
     std::snprintf(shown[1], sizeof(shown[1]), "%d%%",
@@ -321,8 +338,48 @@ void drawLfoPage(Canvas& c, const Engine& engine) {
     std::snprintf(shown[2], sizeof(shown[2]), "%s", shapes[shape]);
     std::snprintf(shown[3], sizeof(shown[3]), "%s", dests[dest]);
     const char* shownPtr[4] = {shown[0], shown[1], shown[2], shown[3]};
-    paramRow(c, engine, 3, names, colors, shownPtr);
-    pageFooter(c, engine, "LFO");
+    paramRow(c, engine, drum, 3, names, colors, shownPtr);
+    pageFooter(c, engine, drum ? "KIT 01" : "LFO");
+}
+
+void drawDrumKitPage(Canvas& c, const Engine& engine) {
+    header(c, "DRUM", "KIT 01", "A / 00:00:00", "120.0 BPM");
+    constexpr std::string_view tabNames[4] = {"KIT", "ENV", "FX", "LFO"};
+    tabs(c, 0, tabNames);
+    constexpr std::string_view padNames[8] = {
+        "KICK", "SNARE", "HAT", "TOM", "CLAP", "METAL", "RIM", "COW"};
+    constexpr Color colors[4] = {kBlue, kMint, kBone, kAmber};
+    const int mask = engine.drumActiveMask();
+    for (int i = 0; i < 8; ++i) {
+        const int col = i % 4;
+        const int row = i / 4;
+        const int x = 24 + col * 148;
+        const int y = 88 + row * 64;
+        const bool active = (mask & (1 << i)) != 0;
+        c.fillRect(x, y, 136, 52, active ? rgba(0x16, 0x22, 0x28)
+                                         : rgba(0x0d, 0x11, 0x16));
+        c.strokeRect(x, y, 136, 52,
+                     active ? colors[col] : kRuleSoft, 2);
+        c.text(x + 10, y + 10, padNames[i], 13, active ? colors[col] : kDim,
+               active ? FW::Medium : FW::Regular);
+        char number[8] = {};
+        std::snprintf(number, sizeof(number), "%d", i + 1);
+        c.text(x + 126 - c.textWidth(number, 14, FW::Light), y + 30, number,
+               14, active ? kInk : kFaint, FW::Light);
+    }
+
+    constexpr std::string_view names[4] = {"TUNE", "DECAY", "TONE", "NOISE"};
+    char shown[4][24] = {};
+    std::snprintf(shown[0], sizeof(shown[0]), "%.2f X",
+                  double(engine.drumActual(0)));
+    formatMs(shown[1], sizeof(shown[1]), engine.drumActual(1) * 1000.0f);
+    std::snprintf(shown[2], sizeof(shown[2]), "%.0f HZ",
+                  double(engine.drumActual(2)));
+    std::snprintf(shown[3], sizeof(shown[3]), "%d%%",
+                  int(engine.drumActual(3) * 100.0f + 0.5f));
+    const char* shownPtr[4] = {shown[0], shown[1], shown[2], shown[3]};
+    paramRow(c, engine, true, 0, names, colors, shownPtr);
+    pageFooter(c, engine, "KIT 01");
 }
 
 }  // namespace
@@ -346,6 +403,9 @@ void Screen::draw(Canvas& canvas, const Engine& engine, uint64_t nowMs) {
         case Mode::Mixer:
             drawMixer(canvas, engine, nowMs);
             break;
+        case Mode::Drum:
+            drawDrum(canvas, engine, nowMs);
+            break;
         case Mode::Synth:
         default:
             drawSynth(canvas, engine, nowMs);
@@ -358,13 +418,13 @@ void Screen::drawSynth(Canvas& c, const Engine& engine,
     c.clear(kBg);
     switch (m_page) {
         case SynthPage::Env:
-            drawEnvPage(c, engine);
+            drawEnvPage(c, engine, false);
             break;
         case SynthPage::Fx:
-            drawFxPage(c, engine);
+            drawFxPage(c, engine, false);
             break;
         case SynthPage::Lfo:
-            drawLfoPage(c, engine);
+            drawLfoPage(c, engine, false);
             break;
         case SynthPage::Fm:
         default:
@@ -539,6 +599,25 @@ void Screen::drawMixer(Canvas& c, const Engine& engine, uint64_t) const {
         }
         smallFooter(c, engine.trackMute(t) ? kFaint : colors[t],
                     16 + t * 156, label, value);
+    }
+}
+
+void Screen::drawDrum(Canvas& c, const Engine& engine, uint64_t) const {
+    c.clear(kBg);
+    switch (m_page) {
+        case SynthPage::Env:
+            drawEnvPage(c, engine, true);
+            break;
+        case SynthPage::Fx:
+            drawFxPage(c, engine, true);
+            break;
+        case SynthPage::Lfo:
+            drawLfoPage(c, engine, true);
+            break;
+        case SynthPage::Fm:
+        default:
+            drawDrumKitPage(c, engine);
+            break;
     }
 }
 

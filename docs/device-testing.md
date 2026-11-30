@@ -34,6 +34,15 @@ sleep 3
 $ADB shell input motionevent UP 800 650
 ```
 
+## Slice 3 results (2026-11-30)
+
+- DRUM mode selected from the mode key; the screen shows the eight-pad kit
+  with TUNE/DECAY/TONE/NOISE.
+- C3 triggered the KICK pad; RMS ≈ 0.035 on the audio log. The pad grid and
+  the panel key reflect the trigger.
+- Drum parameters are stored in the project JSON; the drum synth records into
+  the same tape.
+
 ## Slice 2.5 results (2026-11-30)
 
 - The TAPE page now renders the recorded PCM as a real waveform.

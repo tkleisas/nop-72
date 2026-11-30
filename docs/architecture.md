@@ -54,7 +54,10 @@ keyboard / MIDI / sequencer
 ```
 
 A preset is the four modules. Engine changes do not reset the envelope, FX or
-LFO; this is the OP-1's modular sound model and it is worth preserving.
+LFO; this is the OP-1's modular sound model and it is worth preserving. The
+instrument is either FM (six voices) or DRUM (eight one-shot pads); switching
+retires the old voices at the next block. Drum parameters are a second
+16-value bank with the same four-page grammar.
 
 The four encoders are the primary edit surface. Their colors are the contract:
 the screen draws each of the four parameters in the matching encoder color.
@@ -169,7 +172,7 @@ reimplementation unless the license decision is explicit.
 3. **Slice 2 — tape machine (done for the phone)**: loop, speed, reverse,
    tape stop, lift/drop/split, pan, mute, real waveform and persistent user
    snapshots are in. The continuous PCM mirror and full VST3 tape remain.
-4. **Slice 3 — sound design**: Pulse/String engines, drum/sampler,
-   sequencers.
+4. **Slice 3 — sound design (in progress)**: DRUM mode is in; Pulse/String,
+   sampler, drum kits and the sequencers remain.
 5. **Slice 4 — platform**: VST3 automation/host sync, MIDI USB/BLE, album
    export, settings, accessibility, performance polish.

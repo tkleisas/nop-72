@@ -60,6 +60,20 @@ class Native : AutoCloseable {
         if (handle != 0L) nativeSetMode(handle, mode)
     }
 
+    fun setInstrument(instrument: Int) {
+        if (handle != 0L) nativeSetInstrument(handle, instrument)
+    }
+
+    fun setDrumParam(index: Int, value: Float) {
+        if (handle != 0L) nativeSetDrumParam(handle, index, value)
+    }
+
+    fun drumParam(index: Int): Float =
+        if (handle != 0L) nativeDrumParam(handle, index) else 0f
+
+    fun drumActual(index: Int): Float =
+        if (handle != 0L) nativeDrumActual(handle, index) else 0f
+
     fun setPage(page: Int) {
         if (handle != 0L) nativeSetPage(handle, page)
     }
@@ -205,6 +219,10 @@ class Native : AutoCloseable {
     private external fun nativeTrackPan(handle: Long, track: Int): Float
     private external fun nativeArmedTrack(handle: Long): Int
     private external fun nativeSetMode(handle: Long, mode: Int)
+    private external fun nativeSetInstrument(handle: Long, instrument: Int)
+    private external fun nativeSetDrumParam(handle: Long, index: Int, value: Float)
+    private external fun nativeDrumParam(handle: Long, index: Int): Float
+    private external fun nativeDrumActual(handle: Long, index: Int): Float
     private external fun nativeSetPage(handle: Long, page: Int)
     private external fun nativeSetTrackLevel(handle: Long, track: Int, value: Float)
     private external fun nativeSetTrackPan(handle: Long, track: Int, value: Float)

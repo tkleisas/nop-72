@@ -26,6 +26,11 @@ internal class NopUiState {
             DefaultPages[page].forEach { add(it) }
         }
     }
+    val drumPages = (0 until 4).map { page ->
+        mutableStateListOf<Float>().apply {
+            DefaultDrumPages[page].forEach { add(it) }
+        }
+    }
     val trackLevels = mutableStateListOf(0.8f, 0.8f, 0.8f, 0.8f)
     val trackPans = mutableStateListOf(0f, 0f, 0f, 0f)
     val trackMutes = mutableStateListOf(false, false, false, false)
@@ -46,6 +51,13 @@ internal class NopUiState {
 internal val DefaultPages = arrayOf(
     floatArrayOf(0.35f, 0.50f, 0.00f, 0.50f), // FM
     floatArrayOf(0.15f, 0.50f, 0.70f, 0.50f), // ENV
+    floatArrayOf(0.30f, 0.30f, 0.60f, 0.20f), // FX
+    floatArrayOf(0.40f, 0.00f, 0.00f, 0.00f), // LFO
+)
+
+internal val DefaultDrumPages = arrayOf(
+    floatArrayOf(0.50f, 0.35f, 0.55f, 0.30f), // TUNE DECAY TONE NOISE
+    floatArrayOf(0.05f, 0.35f, 0.00f, 0.20f), // A D S R
     floatArrayOf(0.30f, 0.30f, 0.60f, 0.20f), // FX
     floatArrayOf(0.40f, 0.00f, 0.00f, 0.00f), // LFO
 )
@@ -104,6 +116,9 @@ private val FactoryPresets: Array<FloatArray> = arrayOf(
 internal fun defaultPageValue(page: Int, index: Int): Float =
     DefaultPages[page.coerceIn(0, 3)][index.coerceIn(0, 3)]
 
+internal fun defaultDrumPageValue(page: Int, index: Int): Float =
+    DefaultDrumPages[page.coerceIn(0, 3)][index.coerceIn(0, 3)]
+
 @Composable
 fun NopApp() {
     val context = LocalContext.current
@@ -131,6 +146,16 @@ fun NopApp() {
         for (i in 0..3) native.setParam(page * 4 + i, ui.pages[page][i])
     }
 
+    fun applyDrumPage(page: Int) {
+        for (i in 0..3) {
+            native.setDrumParam(page * 4 + i, ui.drumPages[page][i])
+        }
+    }
+
+    fun applyAllDrumPages() {
+        for (page in 0..3) applyDrumPage(page)
+    }
+
     fun applyAllPages() {
         for (page in 0..3) applyPage(page)
     }
@@ -145,7 +170,10 @@ fun NopApp() {
 
     fun syncFromEngine() {
         for (page in 0..3) {
-            for (i in 0..3) ui.pages[page][i] = native.param(page * 4 + i)
+            for (i in 0..3) {
+                ui.pages[page][i] = native.param(page * 4 + i)
+                ui.drumPages[page][i] = native.drumParam(page * 4 + i)
+            }
         }
         for (i in 0..3) {
             ui.trackLevels[i] = native.trackLevel(i)
@@ -161,7 +189,12 @@ fun NopApp() {
     }
 
     fun applyPageKnob(index: Int) {
-        native.setParam(ui.page * 4 + index, ui.pages[ui.page][index])
+        if (ui.mode == 3) {
+            native.setDrumParam(ui.page * 4 + index,
+                ui.drumPages[ui.page][index])
+        } else {
+            native.setParam(ui.page * 4 + index, ui.pages[ui.page][index])
+        }
     }
 
     fun tapeTrick(index: Int) {
@@ -215,6 +248,11 @@ fun NopApp() {
             tapeTrick(index)
             return
         }
+        if (ui.mode == 3) {
+            Toast.makeText(context, "DRUM KITS — NEXT SLICE",
+                Toast.LENGTH_SHORT).show()
+            return
+        }
         if (ui.mode != 0) {
             Toast.makeText(context, "Snapshots are synth presets",
                 Toast.LENGTH_SHORT).show()
@@ -248,17 +286,27 @@ fun NopApp() {
     }
 
     fun selectMode(mode: Int) {
-        if (mode !in 0..2) return
+        if (mode !in 0..3) return
         ui.mode = mode
         native.setMode(mode)
-        if (mode == 0) native.setPage(ui.page)
-        if (mode == 1) native.setArmedTrack(ui.armedTrack)
+        when (mode) {
+            0 -> {
+                native.setInstrument(0)
+                native.setPage(ui.page)
+            }
+            3 -> {
+                native.setInstrument(1)
+                native.setPage(ui.page)
+            }
+            1 -> native.setArmedTrack(ui.armedTrack)
+            else -> Unit
+        }
     }
 
     fun selectTab(tab: Int) {
         if (tab !in 0..3) return
         when (ui.mode) {
-            0 -> {
+            0, 3 -> {
                 ui.page = tab
                 native.setPage(tab)
             }
@@ -339,8 +387,10 @@ fun NopApp() {
     LaunchedEffect(Unit) {
         val loaded = native.loadProject(projectDir)
         if (loaded) syncFromEngine() else applyAllPages()
+        applyAllDrumPages()
         applyTrackLevels()
         native.setMode(ui.mode)
+        native.setInstrument(0)
         native.setPage(ui.page)
         native.setArmedTrack(ui.armedTrack)
     }
