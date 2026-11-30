@@ -42,7 +42,14 @@ $ADB shell input motionevent UP 800 650
 - PLAY starts a six-note demo arpeggio; RMS stays above 0.03 while running and returns to 0 after STOP/PLAY-off.
 - Pitch encoder drag: +3.8 st, screen and knob value in agreement.
 - Boot screen → synth screen after 1.6 s.
-- Keyboard press highlights the key and releases cleanly.
+- Keyboard press highlights the key and releases cleanly. White and black
+  keys were tested independently; black keys are centred on the white-key
+  boundaries.
+- The display now uses Barlow Light/Regular/Medium at 2x supersampling, 2–3 px
+  strokes, and a scope whose trace starts at the inner left edge without a
+  vertical seam.
+- Transport and mode keys are vector symbols, not labels; touch targets were
+  enlarged to a 3x4 transport block and a 2x3 mode block.
 - No JNI on the audio callback; the Kotlin frame loop only blits the bitmap.
 
 ## Known gaps

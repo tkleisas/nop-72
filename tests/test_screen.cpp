@@ -34,7 +34,7 @@ TEST_CASE("screen: boot frame is deterministic and has content") {
 
     CHECK(a.hash() == b.hash());
     // Update deliberately when the boot frame changes.
-    CHECK(a.hash() == 0xc4dfc25a79038f6dULL);
+    CHECK(a.hash() == 0x62a512efde708addULL);
     CHECK(litPixels(a) > 1000);
     CHECK(hasColor(a, nop::ui::rgba(0x6f, 0xd3, 0xff)));
 }

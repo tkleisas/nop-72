@@ -2,8 +2,10 @@
 
 ## Screen
 
-The display is **320×160 logical pixels**, rendered by C++ into a **640×320**
-ARGB framebuffer at 2×. Both frontends blit the same bitmap. The screen is a
+The display is **640×320 logical pixels** (2× the original OP-1's 320×160),
+drawn by C++ at **2× internally** and box-filtered down to a 640×320 ARGB
+framebuffer. The supersampling gives the thick line work and Barlow type a
+clean vector edge. Both frontends blit the same bitmap. The screen is a
 display, not a touch surface; the encoders and keys are the instrument.
 
 | Role | Color |
@@ -19,14 +21,16 @@ display, not a touch surface; the encoders and keys are the instrument.
 | Record | `#FF5A5A` |
 | Play / ok | `#7CFFB2` |
 
-The screen uses a 5×7 bitmap font, uppercase, with 1 px tracking. Color is
-meaningful: it links a parameter to an encoder or a transport state. Do not
-use color decoratively.
+The screen uses **Barlow** (Light / Regular / Medium), embedded as a TTF and
+rasterized with `stb_truetype`. Large values are Light, labels are Regular,
+and headings are Medium. There is no pixel font. Color is meaningful: it
+links a parameter to an encoder or a transport state. Do not use color
+decoratively.
 
-The style is cold digital line art: 1 px rules, sparse fills, large negative
-space, tiny technical labels, and simple diagrams of the sound (scope, ADSR,
-FM operators, tape lanes, faders). Reference the mockups in
-`docs/mockups/`.
+The style is cold digital line art: **2–3 px rules with rounded joins**,
+sparse fills, large negative space, and simple diagrams of the sound (scope,
+ADSR, FM operators, tape lanes, faders). Reference the screen images in
+`docs/references.md`; the early layout study is in `docs/mockups/`.
 
 ## Panel
 
@@ -61,10 +65,17 @@ geometry and control IDs from core.
 - T1–T4: module select in synth/drum, track select in tape, page select in
   mixer.
 - 1–8: preset snapshots in synth/drum; tape tricks in tape.
-- Transport: play, stop, record, loop, in/out, arrows, shift.
-- Modes: SYNTH, DRUM, TAPE, MIXER, plus SEQ, ARP, COM.
-- Keyboard: two octaves, multi-touch, octave shift; no velocity on the glass
-  by default, but MIDI velocity is honored.
+- Transport: **symbol keys only** — rewind, play, stop, record, loop, shift,
+  in, out, undo, split, lift. Play/stop/record are filled; the rest are thick
+  line symbols. No text labels.
+- Modes: **symbol keys only** — synth (wave), drum, tape (reels), mixer
+  (faders), sequencer (grid), arp (staircase). Color-coded, active mode has a
+  bright underline.
+- Buttons are large touch targets: the transport is a 3×4 block and the modes
+  a 2×3 block; T1–T4 and 1–8 are enlarged; the keyboard spans the panel.
+- Keyboard: two octaves, 14 white / 10 black keys. Black keys sit exactly on
+  the white-key boundaries. Multi-touch, octave shift; no velocity on the
+  glass by default, but MIDI velocity is honored.
 
 ### Android adaptation
 

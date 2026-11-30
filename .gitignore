@@ -27,3 +27,6 @@ __pycache__/
 
 # Local JUCE symlink
 /third_party/JUCE
+
+# Local-only design references (third-party images)
+/docs/references/

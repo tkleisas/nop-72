@@ -10,10 +10,14 @@ portable C++20 core.
 
 > Status: **slice 0 — walking skeleton, running on a physical Android 15
 > phone.** Six-voice sine engine, shared boot/synth screens, Compose panel with
-> four encoders, snapshots and a two-octave keyboard, Oboe audio, and a
-> green VST3/standalone build. The FM engine and four-track tape are next.
+> four encoders, vector symbol keys, snapshots and a two-octave keyboard, Oboe
+> audio, and a green VST3/standalone build. The FM engine and four-track tape
+> are next.
 
 ![NOP-72 slice 0 on the phone](docs/screenshot-slice0.png)
+
+*Barlow display face, vector symbol keys and larger touch targets after the
+first visual pass.*
 
 ## The instrument
 
@@ -31,8 +35,9 @@ portable C++20 core.
   tape tricks.
 - **Sequencers** generate notes into the instrument; the tape is the
   arrangement. Pattern, endless, arpeggio and tombola are planned.
-- **Screen**: 320×160 logical, drawn from C++ as a 640×320 bitmap and shared
-  by Android and VST3.
+- **Screen**: 640×320 (2× the OP-1 display), drawn by C++ at 2× and resolved
+  for anti-aliased vector strokes. Barlow Light/Regular/Medium is embedded as
+  a TTF; the same bitmap is shared by Android and VST3.
 
 ## Repository shape
 
@@ -100,6 +105,7 @@ asserts that `Engine::render()` never allocates. See
 - [UI specification](docs/ui-spec.md)
 - [Test plan](docs/test-plan.md)
 - [Visual mockups](docs/mockups/index.html)
+- [Reference images and attribution](docs/references.md)
 
 ## License
 

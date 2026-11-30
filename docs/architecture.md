@@ -86,9 +86,11 @@ a preallocated buffer; a writer thread mirrors it to disk.
 
 The screen is the instrument display; the panel is the physical object.
 
-- **Screen**: C++ draws a 320×160 logical UI into a 640×320 ARGB
-  framebuffer. This is blitted to an Android `Bitmap` (`AndroidBitmap_lockPixels`)
-  and to a JUCE `Image`. The screen is not a touch surface; like the
+- **Screen**: C++ draws a 640×320 UI at 2× into a 1280×640 buffer, box-filters
+  it down, and blits the result to an Android `Bitmap`
+  (`AndroidBitmap_lockPixels`) and a JUCE `Image`. Barlow is embedded as a
+  TTF and rasterized with `stb_truetype`; the supersampling keeps the 2–3 px
+  line work and type clean. The screen is not a touch surface; like the
   hardware, editing happens through the encoders and keys.
 - **Panel**: native Compose on Android and JUCE on desktop. Core exposes
   normalized geometry (`PanelLayout`) and stable control IDs; the frontends

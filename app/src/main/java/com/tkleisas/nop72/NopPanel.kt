@@ -27,10 +27,12 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.sp
+import androidx.core.content.res.ResourcesCompat
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.cos
@@ -62,26 +64,39 @@ private object NopColors {
     val keyBlackPressed = Color(0xFF2A5A46)
 }
 
+private enum class NopFontWeight { Light, Regular, Medium }
+
 private class NopTextSizes(density: Density) {
-    val tiny = with(density) { 7.sp.toPx() }
-    val small = with(density) { 8.sp.toPx() }
-    val label = with(density) { 9.sp.toPx() }
-    val value = with(density) { 10.sp.toPx() }
-    val mode = with(density) { 11.sp.toPx() }
-    val brand = with(density) { 19.sp.toPx() }
+    val tiny = with(density) { 7.5.sp.toPx() }
+    val small = with(density) { 8.5.sp.toPx() }
+    val label = with(density) { 9.5.sp.toPx() }
+    val value = with(density) { 11.5.sp.toPx() }
+    val mode = with(density) { 12.5.sp.toPx() }
+    val brand = with(density) { 20.sp.toPx() }
 }
 
-private class NopTextPainter {
-    private val normal = APaint(APaint.ANTI_ALIAS_FLAG).apply {
-        typeface = Typeface.create(Typeface.MONOSPACE, Typeface.NORMAL)
-        letterSpacing = 0.06f
-    }
-    private val bold = APaint(APaint.ANTI_ALIAS_FLAG).apply {
-        typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-        letterSpacing = 0.06f
-    }
+private class NopTextPainter(
+    light: Typeface,
+    regular: Typeface,
+    medium: Typeface,
+) {
+    private val paints = arrayOf(
+        APaint(APaint.ANTI_ALIAS_FLAG).apply {
+            typeface = light
+            letterSpacing = 0.03f
+        },
+        APaint(APaint.ANTI_ALIAS_FLAG).apply {
+            typeface = regular
+            letterSpacing = 0.03f
+        },
+        APaint(APaint.ANTI_ALIAS_FLAG).apply {
+            typeface = medium
+            letterSpacing = 0.03f
+        },
+    )
 
-    private fun paint(isBold: Boolean): APaint = if (isBold) bold else normal
+    private fun paint(weight: NopFontWeight): APaint =
+        paints[weight.ordinal]
 
     fun draw(
         scope: DrawScope,
@@ -91,10 +106,10 @@ private class NopTextPainter {
         size: Float,
         color: Color,
         align: APaint.Align = APaint.Align.LEFT,
-        isBold: Boolean = false,
-        spacing: Float = 0.06f,
+        weight: NopFontWeight = NopFontWeight.Regular,
+        spacing: Float = 0.03f,
     ) {
-        val p = paint(isBold)
+        val p = paint(weight)
         p.textSize = size
         p.color = color.toArgb()
         p.textAlign = align
@@ -102,9 +117,10 @@ private class NopTextPainter {
         scope.drawContext.canvas.nativeCanvas.drawText(text, x, y, p)
     }
 
-    fun measure(text: String, size: Float, isBold: Boolean = false,
-                spacing: Float = 0.06f): Float {
-        val p = paint(isBold)
+    fun measure(text: String, size: Float,
+                weight: NopFontWeight = NopFontWeight.Regular,
+                spacing: Float = 0.03f): Float {
+        val p = paint(weight)
         p.textSize = size
         p.letterSpacing = spacing
         return p.measureText(text)
@@ -118,8 +134,8 @@ private class NopTextPainter {
 private val WhiteNotes = intArrayOf(48, 50, 52, 53, 55, 57, 59, 60, 62, 64,
     65, 67, 69, 71)
 private val BlackNotes = intArrayOf(49, 51, 54, 56, 58, 61, 63, 66, 68, 70)
-private val BlackPositions = floatArrayOf(0.7f, 1.7f, 3.7f, 4.7f, 5.7f,
-    7.7f, 8.7f, 10.7f, 11.7f, 12.7f)
+private val BlackPositions = floatArrayOf(1f, 2f, 4f, 5f, 6f,
+    8f, 9f, 11f, 12f, 13f)
 
 private class PanelGeometry(val w: Float, val h: Float) {
     val body: RectF
@@ -148,22 +164,23 @@ private class PanelGeometry(val w: Float, val h: Float) {
             (w + screenW) / 2f, screenY + screenH)
 
         val tY = screen.bottom + h * 0.014f
-        val tH = h * 0.036f
+        val tH = h * 0.050f
         val tGap = screenW * 0.012f
         tKeys = (0 until 4).map { i ->
             val left = screen.left + i * screenW / 4f
-            RectF(left + tGap / 2f, tY, left + screenW / 4f - tGap / 2f, tY + tH)
+            RectF(left + tGap / 2f, tY, left + screenW / 4f - tGap / 2f,
+                tY + tH)
         }
 
         encoderR = min(h * 0.048f, screenW * 0.06f)
-        val encoderCy = tY + tH + h * 0.075f
+        val encoderCy = tY + tH + h * 0.060f
         encoders = (0 until 4).map { i ->
             Offset(screen.left + screenW * (i + 0.5f) / 4f, encoderCy)
         }
         labelY = encoderCy + encoderR + h * 0.022f
 
         presetY = labelY + h * 0.07f
-        val presetH = h * 0.033f
+        val presetH = h * 0.045f
         val presetGap = screenW * 0.01f
         presets = (0 until 8).map { i ->
             val left = screen.left + i * screenW / 8f
@@ -171,40 +188,52 @@ private class PanelGeometry(val w: Float, val h: Float) {
                 left + screenW / 8f - presetGap / 2f, presetY + presetH)
         }
 
-        val keyboardY = presetY + presetH + h * 0.018f
+        val keyboardY = presetY + presetH + h * 0.015f
         keyboard = RectF(body.left + w * 0.035f, keyboardY,
             body.right - w * 0.035f, body.bottom - h * 0.01f)
 
-        val transportX = body.left + w * 0.018f
-        val transportW = min(w * 0.06f, h * 0.15f)
-        val rowH = h * 0.05f
+        // A three-column transport block, four rows. Big enough for a thumb.
+        val leftSpace = screen.left - body.left
+        val sideMargin = w * 0.012f
+        val gap = w * 0.006f
         val rowGap = h * 0.012f
-        val colGap = w * 0.006f
-        val top = screen.top + h * 0.09f
+        val transportW = min(h * 0.22f,
+            (leftSpace - 2f * sideMargin - 2f * gap) / 3f)
+        val transportH = h * 0.075f
+        val transportBlockW = 3f * transportW + 2f * gap
+        val transportX = body.left + (leftSpace - transportBlockW) / 2f
+        val transportY = screen.top + h * 0.09f
+        val rows = listOf(3, 3, 3, 2)
         val rects = mutableListOf<RectF>()
-        for (row in 0 until 3) {
-            val count = if (row < 2) 4 else 3
-            val y = top + row * (rowH + rowGap)
+        for (row in rows.indices) {
+            val count = rows[row]
+            val y = transportY + row * (transportH + rowGap)
+            val blockW = count * transportW + (count - 1) * gap
+            val x0 = transportX + (transportBlockW - blockW) / 2f
             for (col in 0 until count) {
-                val x = transportX + col * (transportW + colGap)
-                rects += RectF(x, y, x + transportW, y + rowH)
+                val x = x0 + col * (transportW + gap)
+                rects += RectF(x, y, x + transportW, y + transportH)
             }
         }
         transport = rects
         playRect = transport[1]
         stopRect = transport[2]
-        shiftRect = transport[7]
+        shiftRect = transport[5]
 
-        val modeX = screen.right + w * 0.018f
-        val modeW = min(w * 0.062f, h * 0.15f)
-        val modeGap = w * 0.006f
-        val modeH = h * 0.05f
-        val modeTop = screen.top + h * 0.09f
+        // Two-column mode block, centered in the right-hand space.
+        val rightSpace = body.right - screen.right
+        val modeGap = w * 0.007f
+        val modeW = min(h * 0.26f,
+            (rightSpace - 2f * sideMargin - modeGap) / 2f)
+        val modeH = h * 0.075f
+        val modeBlockW = 2f * modeW + modeGap
+        val modeX = screen.right + (rightSpace - modeBlockW) / 2f
+        val modeY = screen.top + h * 0.09f
         modes = (0 until 6).map { i ->
             val col = i % 2
             val row = i / 2
             val x = modeX + col * (modeW + modeGap)
-            val y = modeTop + row * (modeH + rowGap)
+            val y = modeY + row * (modeH + rowGap)
             RectF(x, y, x + modeW, y + modeH)
         }
     }
@@ -289,11 +318,26 @@ internal fun NopPanel(
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
         val density = LocalDensity.current
+        val context = LocalContext.current
         val w = constraints.maxWidth.toFloat()
         val h = constraints.maxHeight.toFloat()
         val geometry = remember(w, h) { PanelGeometry(w, h) }
         val texts = remember(density) { NopTextSizes(density) }
-        val painter = remember { NopTextPainter() }
+        val lightFace = remember(context) {
+            ResourcesCompat.getFont(context, R.font.barlow_light)
+                ?: Typeface.MONOSPACE
+        }
+        val regularFace = remember(context) {
+            ResourcesCompat.getFont(context, R.font.barlow_regular)
+                ?: Typeface.MONOSPACE
+        }
+        val mediumFace = remember(context) {
+            ResourcesCompat.getFont(context, R.font.barlow_medium)
+                ?: Typeface.MONOSPACE
+        }
+        val painter = remember(lightFace, regularFace, mediumFace) {
+            NopTextPainter(lightFace, regularFace, mediumFace)
+        }
         val screenPaint = remember {
             APaint().apply {
                 isFilterBitmap = true
@@ -307,7 +351,7 @@ internal fun NopPanel(
         val haptics = LocalHapticFeedback.current
         val detentPx = h * 0.026f
         val transportLabels = arrayOf("REW", "PLAY", "STOP", "REC", "LOOP",
-            "IN", "OUT", "SHIFT", "UNDO", "SPLIT", "LIFT")
+            "SHIFT", "IN", "OUT", "UNDO", "SPLIT", "LIFT")
         val modeLabels = arrayOf("SYNTH", "DRUM", "TAPE", "MIXER", "SEQ",
             "ARP")
 
@@ -545,29 +589,30 @@ private fun DrawScope.label(
     size: Float,
     color: Color,
     align: APaint.Align = APaint.Align.LEFT,
-    bold: Boolean = false,
-    spacing: Float = 0.06f,
+    weight: NopFontWeight = NopFontWeight.Regular,
+    spacing: Float = 0.03f,
 ) {
-    r.painter.draw(this, text, x, y, size, color, align, bold, spacing)
+    r.painter.draw(this, text, x, y, size, color, align, weight, spacing)
 }
 
-private fun DrawScope.drawButton(
+private fun DrawScope.drawIconButton(
     r: NopRender,
     rect: RectF,
-    text: String,
+    icon: NopIcon,
     active: Boolean,
     accent: Color,
-    textColor: Color = if (active) accent else NopColors.dim,
+    tint: Color,
+    stroke: Float,
 ) {
-    fillRound(if (active) Color(0xFF1B232B) else Color(0xFF0F1318), rect, 5f)
-    strokeRound(rect, 5f, 1f)
+    fillRound(if (active) Color(0xFF1B232B) else Color(0xFF0F1318), rect, 6f)
+    strokeRound(rect, 6f, stroke)
     if (active) {
-        fillRound(accent, RectF(rect.left + 2f, rect.bottom - 3f,
-            rect.right - 2f, rect.bottom - 1f), 1f)
+        fillRound(accent, RectF(rect.left + 3f, rect.bottom - 4f,
+            rect.right - 3f, rect.bottom - 1.5f), 1.5f)
     }
-    val size = r.texts.label
-    label(r, text, rect.centerX(), rect.centerY() + size * 0.34f, size,
-        textColor, APaint.Align.CENTER, spacing = 0.08f)
+    drawNopIcon(icon,
+        RectF(rect.left + 4f, rect.top + 3f, rect.right - 4f,
+            rect.bottom - 3f), tint)
 }
 
 private fun formatMs(ms: Float): String =
@@ -602,13 +647,13 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
         size = Size(body.width(), body.height()),
         cornerRadius = CornerRadius(24f),
     )
-    strokeRound(body, 24f, 1.4f)
+    strokeRound(body, 24f, 2.4f)
     drawRoundRect(
         color = NopColors.lineSoft,
         topLeft = Offset(body.left + 8f, body.top + 8f),
         size = Size(body.width() - 16f, body.height() - 16f),
         cornerRadius = CornerRadius(18f),
-        style = Stroke(1f),
+        style = Stroke(1.4f),
     )
 
     // Identity.
@@ -619,21 +664,21 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
     )
     val brandX = body.left + 44f
     val brandY = body.top + 38f
-    label(r, "NOP", brandX, brandY, t.brand, NopColors.ink, bold = true,
-        spacing = 0.16f)
-    val nopW = r.painter.measure("NOP", t.brand, true, 0.16f)
+    label(r, "NOP", brandX, brandY, t.brand, NopColors.ink,
+        weight = NopFontWeight.Medium, spacing = 0.10f)
+    val nopW = r.painter.measure("NOP", t.brand, NopFontWeight.Medium, 0.10f)
     label(r, "72", brandX + nopW + 6f, brandY, t.brand, NopColors.amber,
-        bold = true, spacing = 0.16f)
+        weight = NopFontWeight.Medium, spacing = 0.10f)
     label(r, "DIGITAL TAPE INSTRUMENT", brandX, brandY + t.tiny * 1.7f,
-        t.tiny, NopColors.dim, spacing = 0.16f)
+        t.tiny, NopColors.dim, spacing = 0.10f)
     label(r, "6 VOICE / 4 TRACK / 48K", body.right - 24f, body.top + 38f,
-        t.small, NopColors.dim, APaint.Align.RIGHT, spacing = 0.12f)
+        t.small, NopColors.dim, APaint.Align.RIGHT, spacing = 0.06f)
 
     // Screen.
     val s = g.screen
     val bezel = RectF(s.left - 10f, s.top - 10f, s.right + 10f, s.bottom + 10f)
     fillRound(Color(0xFF0A0D11), bezel, 10f)
-    strokeRound(bezel, 10f, 1.2f, NopColors.lineSoft)
+    strokeRound(bezel, 10f, 2.2f, NopColors.lineSoft)
     fillRound(Color.Black,
         RectF(s.left - 3f, s.top - 3f, s.right + 3f, s.bottom + 3f), 4f)
     drawIntoCanvas { canvas ->
@@ -648,15 +693,17 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
         val active = i == 0
         fillRound(if (active) Color(0xFF171C22) else Color(0xFF0F1318), rect,
             5f)
-        strokeRound(rect, 5f, 1f)
+        strokeRound(rect, 5f, 1.8f)
         if (active) {
             fillRound(colors[i],
-                RectF(rect.left + 2f, rect.bottom - 3f, rect.right - 2f,
-                    rect.bottom - 1f), 1f)
+                RectF(rect.left + 2f, rect.bottom - 3.5f, rect.right - 2f,
+                    rect.bottom - 0.5f), 1.5f)
         }
         label(r, "T${i + 1}", rect.centerX(), rect.centerY() + t.label * 0.34f,
             t.label, if (active) NopColors.ink else NopColors.dim,
-            APaint.Align.CENTER, spacing = 0.08f)
+            APaint.Align.CENTER,
+            weight = if (active) NopFontWeight.Medium else NopFontWeight.Regular,
+            spacing = 0.04f)
     }
 
     // Encoders.
@@ -667,8 +714,8 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
         drawCircle(Color.Black.copy(alpha = 0.50f), rad + 7f,
             Offset(c.x, c.y + 5f))
         drawCircle(Color(0xFF12171D), rad + 5f, c)
-        drawCircle(NopColors.line, rad + 5f, c, style = Stroke(1.2f))
-        drawCircle(colors[i], rad + 2f, c, style = Stroke(2.2f))
+        drawCircle(NopColors.line, rad + 5f, c, style = Stroke(2.0f))
+        drawCircle(colors[i], rad + 2f, c, style = Stroke(3.2f))
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(Color(0xFF3A424C), Color(0xFF20262E),
@@ -685,18 +732,19 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
             val y1 = c.y - (cos(a) * (rad + 8f)).toFloat()
             val x2 = c.x + (sin(a) * (rad + 12f)).toFloat()
             val y2 = c.y - (cos(a) * (rad + 12f)).toFloat()
-            drawLine(NopColors.line, Offset(x1, y1), Offset(x2, y2), 1f)
+            drawLine(NopColors.line, Offset(x1, y1), Offset(x2, y2), 1.5f)
         }
         val angle = Math.toRadians(-135.0 + ui.knobs[i] * 270.0)
         val tip = Offset(
             c.x + (sin(angle) * (rad - 10f)).toFloat(),
             c.y - (cos(angle) * (rad - 10f)).toFloat(),
         )
-        drawLine(colors[i], c, tip, 2.4f, StrokeCap.Round)
-        drawCircle(colors[i], 3f, c)
+        drawLine(colors[i], c, tip, 3.2f, StrokeCap.Round)
+        drawCircle(colors[i], 3.5f, c)
 
         label(r, paramNames[i], c.x, g.labelY, t.label, colors[i],
-            APaint.Align.CENTER, spacing = 0.08f)
+            APaint.Align.CENTER,
+            weight = NopFontWeight.Regular, spacing = 0.04f)
         val shown = when (i) {
             0 -> String.format(Locale.US, "%+.1f ST", -24f + 48f * ui.knobs[0])
             1 -> "${(ui.knobs[1] * 100f).roundToInt()}%"
@@ -704,57 +752,64 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
             else -> formatMs(NopParams.releaseMs(ui.knobs[3]))
         }
         label(r, shown, c.x, g.labelY + t.value * 1.35f, t.value,
-            NopColors.ink, APaint.Align.CENTER, spacing = 0.04f)
+            NopColors.ink, APaint.Align.CENTER,
+            weight = NopFontWeight.Light, spacing = 0.02f)
     }
 
     // Presets.
     label(r, "SNAPSHOTS", g.presets[0].left, g.presetY - t.tiny * 0.6f,
-        t.tiny, NopColors.faint, spacing = 0.14f)
+        t.tiny, NopColors.faint, spacing = 0.08f)
     for (i in 0 until 8) {
         val rect = g.presets[i]
         val active = i == ui.activePreset
         fillRound(if (active) Color(0xFF1C242C) else Color(0xFF0F1318), rect,
             4f)
-        strokeRound(rect, 4f, 1f)
+        strokeRound(rect, 4f, 1.8f)
         if (active) {
             fillRound(NopColors.bone,
-                RectF(rect.left + 2f, rect.bottom - 3f, rect.right - 2f,
-                    rect.bottom - 1f), 1f)
+                RectF(rect.left + 2f, rect.bottom - 3.5f, rect.right - 2f,
+                    rect.bottom - 0.5f), 1.5f)
         }
         label(r, "${i + 1}", rect.centerX(), rect.centerY() + t.label * 0.34f,
             t.label, if (active) NopColors.ink else NopColors.dim,
-            APaint.Align.CENTER, spacing = 0.04f)
+            APaint.Align.CENTER,
+            weight = if (active) NopFontWeight.Medium else NopFontWeight.Regular,
+            spacing = 0.02f)
     }
 
-    // Transport.
-    val transportLabels = arrayOf("REW", "PLAY", "STOP", "REC", "LOOP", "IN",
-        "OUT", "SHIFT", "UNDO", "SPLIT", "LIFT")
+    // Transport: symbols only.
+    val transportIcons = listOf(NopIcon.Rewind, NopIcon.Play, NopIcon.Stop,
+        NopIcon.Record, NopIcon.Loop, NopIcon.Shift, NopIcon.In, NopIcon.Out,
+        NopIcon.Undo, NopIcon.Split, NopIcon.Lift)
+    val transportTints = listOf(NopColors.ink, NopColors.mint, NopColors.ink,
+        NopColors.red, NopColors.amber, NopColors.bone, NopColors.blue,
+        NopColors.blue, NopColors.dim, NopColors.dim, NopColors.dim)
     label(r, "TRANSPORT", g.transport[0].left, g.transport[0].top - 10f,
-        t.tiny, NopColors.dim, spacing = 0.14f)
-    for (i in transportLabels.indices) {
-        val active = (i == 1 && ui.playing) || (i == 7 && ui.shift)
+        t.tiny, NopColors.dim, spacing = 0.08f)
+    for (i in transportIcons.indices) {
+        val active = (i == 1 && ui.playing) || (i == 5 && ui.shift)
         val accent = when (i) {
             1 -> NopColors.mint
             3 -> NopColors.red
-            7 -> NopColors.bone
+            5 -> NopColors.bone
             else -> NopColors.blue
         }
-        val textColor = when {
-            i == 3 && !active -> NopColors.red
-            active -> accent
-            else -> NopColors.dim
-        }
-        drawButton(r, g.transport[i], transportLabels[i], active, accent,
-            textColor)
+        val tint = if (active) accent else transportTints[i]
+        drawIconButton(r, g.transport[i], transportIcons[i], active, accent,
+            tint, maxOf(1.6f, g.h * 0.0023f))
     }
 
-    // Modes.
-    val modeLabels = arrayOf("SYNTH", "DRUM", "TAPE", "MIXER", "SEQ", "ARP")
+    // Modes: symbols only.
+    val modeIcons = listOf(NopIcon.Synth, NopIcon.Drum, NopIcon.Tape,
+        NopIcon.Mixer, NopIcon.Seq, NopIcon.Arp)
+    val modeTints = listOf(NopColors.blue, NopColors.mint, NopColors.red,
+        NopColors.bone, NopColors.blue, NopColors.amber)
     label(r, "MODES", g.modes[0].left, g.modes[0].top - 10f, t.tiny,
-        NopColors.dim, spacing = 0.14f)
-    for (i in modeLabels.indices) {
-        drawButton(r, g.modes[i], modeLabels[i], i == 0, NopColors.amber,
-            if (i == 0) NopColors.ink else NopColors.dim)
+        NopColors.dim, spacing = 0.08f)
+    for (i in modeIcons.indices) {
+        drawIconButton(r, g.modes[i], modeIcons[i], i == 0, NopColors.amber,
+            if (i == 0) modeTints[i] else modeTints[i].copy(alpha = 0.62f),
+            maxOf(1.6f, g.h * 0.0023f))
     }
 
     // Keyboard.
@@ -772,10 +827,10 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
             ui.demoNote == WhiteNotes[i]
         fillRound(if (down) NopColors.keyPressed else NopColors.keyWhite,
             rect, 3f)
-        strokeRound(rect, 3f, 0.8f, Color(0xFF7A817C))
+        strokeRound(rect, 3f, 1.2f, Color(0xFF7A817C))
         drawLine(Color.White.copy(alpha = 0.35f),
             Offset(rect.left + 2f, rect.top + 2f),
-            Offset(rect.right - 2f, rect.top + 2f), 1f)
+            Offset(rect.right - 2f, rect.top + 2f), 1.2f)
     }
     val blackW = ww * 0.58f
     val blackH = keys.height() * 0.62f
@@ -787,15 +842,15 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
             ui.demoNote == BlackNotes[i]
         fillRound(if (down) NopColors.keyBlackPressed else NopColors.keyBlack,
             rect, 2f)
-        strokeRound(rect, 2f, 0.8f, Color.Black)
+        strokeRound(rect, 2f, 1.2f, Color.Black)
         drawLine(Color(0xFF2A3038),
             Offset(rect.left + 3f, rect.top + 3f),
-            Offset(rect.right - 3f, rect.top + 3f), 1f)
+            Offset(rect.right - 3f, rect.top + 3f), 1.2f)
     }
     label(r, "C3", keys.left + ww * 0.5f, keys.bottom - 6f, t.tiny,
-        Color(0xFF6B716C), APaint.Align.CENTER)
+        Color(0xFF6B716C), APaint.Align.CENTER, NopFontWeight.Regular)
     label(r, "C4", keys.left + ww * 7.5f, keys.bottom - 6f, t.tiny,
-        Color(0xFF6B716C), APaint.Align.CENTER)
+        Color(0xFF6B716C), APaint.Align.CENTER, NopFontWeight.Regular)
 
     // A tiny live marker so the screen's boot-to-synth transition reads.
     if (ui.screenTick == 0L) {

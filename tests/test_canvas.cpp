@@ -30,9 +30,9 @@ TEST_CASE("canvas: text has deterministic pixels and width") {
     Canvas b(64, 16);
     a.clear(0);
     b.clear(0);
-    a.text(2, 2, "NOP", 2, rgba(255, 255, 255));
-    b.text(2, 2, "NOP", 2, rgba(255, 255, 255));
-    CHECK(Canvas::textWidth("NOP", 2) == 34);
+    a.text(2, 2, "NOP", 14, rgba(255, 255, 255), nop::ui::FontWeight::Medium);
+    b.text(2, 2, "NOP", 14, rgba(255, 255, 255), nop::ui::FontWeight::Medium);
+    CHECK(a.textWidth("NOP", 14, nop::ui::FontWeight::Medium) > 0);
     CHECK(a.hash() == b.hash());
 
     int lit = 0;

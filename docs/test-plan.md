@@ -44,10 +44,12 @@ Golden fixtures store hashes/fingerprints in the repo, not large audio files.
 
 ## Screen assertions
 
-The screen renderer is deterministic: integer framebuffer, bitmap font, fixed
-time. Tests draw a page at a fixed logical size and hash the pixels (FNV-1a).
+The screen renderer is deterministic: integer framebuffer, embedded Barlow
+TTF rasterized by `stb_truetype` at 2×, box-filtered down, fixed time. Tests
+draw a page at a fixed logical size and hash the resolved pixels (FNV-1a).
 A second test asserts two consecutive draws are identical. `nop_render`
-writes PPM/PNG frames for visual review and can be diffed against the mockups.
+writes PPM/PNG frames for visual review and can be diffed against the
+reference screens.
 
 Do not hash native panel screenshots in core CI; the panel is native. Test
 the shared geometry and hit map in core, and use Compose screenshot tests only
