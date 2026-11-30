@@ -1,0 +1,275 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="660" viewBox="0 0 1200 660">
+<defs>
+<linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1B2027"/><stop offset="1" stop-color="#101318"/></linearGradient>
+<radialGradient id="metal" cx="0.35" cy="0.30" r="0.8"><stop offset="0" stop-color="#3A424C"/><stop offset="0.55" stop-color="#20262E"/><stop offset="1" stop-color="#0B0E12"/></radialGradient>
+<linearGradient id="knob" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232A32"/><stop offset="1" stop-color="#0A0D11"/></linearGradient>
+<linearGradient id="key" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E7E9E4"/><stop offset="1" stop-color="#C9CCC6"/></linearGradient>
+</defs>
+<rect x="0" y="0" width="1200" height="660" rx="0" fill="#06090C" stroke="none" stroke-width="1" opacity="1.0"/>
+<rect x="18" y="14" width="1164" height="632" rx="18" fill="url(#body)" stroke="#2A3038" stroke-width="1" opacity="1.0"/>
+<rect x="26" y="22" width="1148" height="616" rx="14" fill="none" stroke="#252B33" stroke-width="1" opacity="1.0"/>
+<circle cx="46" cy="40" r="4" fill="#6FD3FF" stroke="none" stroke-width="1" opacity="1.0"/>
+<text x="60" y="45" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="16" font-weight="600" fill="#E9F2F3" text-anchor="start" letter-spacing="4.2" opacity="1.0">NOP</text>
+<text x="111" y="45" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="16" font-weight="600" fill="#FFB15C" text-anchor="start" letter-spacing="4.2" opacity="1.0">72</text>
+<text x="60" y="59" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="7" font-weight="400" fill="#7E8B96" text-anchor="start" letter-spacing="1.8" opacity="1.0">DIGITAL TAPE INSTRUMENT</text>
+<text x="1156" y="42" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="8" font-weight="400" fill="#7E8B96" text-anchor="end" letter-spacing="1.2" opacity="1.0">6 VOICE  /  4 TRACK  /  48K</text>
+<rect x="330" y="62" width="540" height="286" rx="8" fill="#0A0D11" stroke="#252B33" stroke-width="1" opacity="1.0"/>
+<rect x="337" y="69" width="526" height="272" rx="4" fill="#000000" stroke="#1B2027" stroke-width="1" opacity="1.0"/>
+<g transform="translate(355 82) scale(0.765625)">
+<rect x="0" y="0" width="640" height="320" rx="0" fill="#06090C" stroke="none" stroke-width="1" opacity="1.0"/>
+<rect x="0" y="0" width="640" height="30" rx="0" fill="#080B0F" stroke="none" stroke-width="1" opacity="1.0"/>
+<line x1="0" y1="30" x2="640" y2="30" stroke="#20252C" stroke-width="1" opacity="1.0"/>
+<text x="16" y="20" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="12" font-weight="600" fill="#E9F2F3" text-anchor="start" letter-spacing="1.4" opacity="1.0">SYNTH</text>
+<text x="82" y="20" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="11" font-weight="400" fill="#7E8B96" text-anchor="start" letter-spacing="0.8" opacity="1.0">FM  /  PRESET 03</text>
+<text x="320.0" y="20" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="11" font-weight="400" fill="#EDE9DC" text-anchor="middle" letter-spacing="0.8" opacity="1.0">A  /  00:42:18</text>
+<text x="624" y="20" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="11" font-weight="400" fill="#7E8B96" text-anchor="end" letter-spacing="0.8" opacity="1.0">120.0 BPM</text>
+<rect x="16" y="38" width="86" height="20" rx="3" fill="#141A20" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<text x="59.0" y="52" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#E9F2F3" text-anchor="middle" letter-spacing="0.5" opacity="1.0">T1 ENGINE</text>
+<rect x="16" y="56" width="86" height="2" rx="0" fill="#6FD3FF" stroke="none" stroke-width="1" opacity="1.0"/>
+<rect x="108" y="38" width="86" height="20" rx="3" fill="#0D1116" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<text x="151.0" y="52" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#7E8B96" text-anchor="middle" letter-spacing="0.5" opacity="1.0">T2 ENV</text>
+<rect x="200" y="38" width="86" height="20" rx="3" fill="#0D1116" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<text x="243.0" y="52" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#7E8B96" text-anchor="middle" letter-spacing="0.5" opacity="1.0">T3 FX</text>
+<rect x="292" y="38" width="86" height="20" rx="3" fill="#0D1116" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<text x="335.0" y="52" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#7E8B96" text-anchor="middle" letter-spacing="0.5" opacity="1.0">T4 LFO</text>
+<line x1="326" y1="108" x2="326" y2="160" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="326" y1="160" x2="250" y2="212" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="326" y1="160" x2="402" y2="212" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<path d="M 296 108 L 311 82 L 341 82 L 356 108 L 341 134 L 311 134 Z" fill="#0C1015" stroke="#6FD3FF" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="1.0"/>
+<text x="326" y="106" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="10" font-weight="600" fill="#6FD3FF" text-anchor="middle" letter-spacing="0.6" opacity="1.0">OP1</text>
+<text x="326" y="119" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#E9F2F3" text-anchor="middle" letter-spacing="0.6" opacity="1.0">1.00</text>
+<path d="M 296 160 L 311 134 L 341 134 L 356 160 L 341 186 L 311 186 Z" fill="#0C1015" stroke="#7CFFB2" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="1.0"/>
+<text x="326" y="158" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="10" font-weight="600" fill="#7CFFB2" text-anchor="middle" letter-spacing="0.6" opacity="1.0">OP2</text>
+<text x="326" y="171" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#E9F2F3" text-anchor="middle" letter-spacing="0.6" opacity="1.0">2.00</text>
+<path d="M 220 212 L 235 186 L 265 186 L 280 212 L 265 238 L 235 238 Z" fill="#0C1015" stroke="#EDE9DC" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="1.0"/>
+<text x="250" y="210" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="10" font-weight="600" fill="#EDE9DC" text-anchor="middle" letter-spacing="0.6" opacity="1.0">OP3</text>
+<text x="250" y="223" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#E9F2F3" text-anchor="middle" letter-spacing="0.6" opacity="1.0">0.50</text>
+<path d="M 372 212 L 387 186 L 417 186 L 432 212 L 417 238 L 387 238 Z" fill="#0C1015" stroke="#FFB15C" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="1.0"/>
+<text x="402" y="210" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="10" font-weight="600" fill="#FFB15C" text-anchor="middle" letter-spacing="0.6" opacity="1.0">OP4</text>
+<text x="402" y="223" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#E9F2F3" text-anchor="middle" letter-spacing="0.6" opacity="1.0">3.01</text>
+<text x="16" y="240" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#6FD3FF" text-anchor="start" letter-spacing="0.7" opacity="1.0">FM AMT</text>
+<rect x="16" y="246" width="136" height="5" rx="0" fill="#121820" stroke="#20252C" stroke-width="1" opacity="1.0"/>
+<rect x="16" y="246" width="84.32" height="5" rx="0" fill="#6FD3FF" stroke="none" stroke-width="1" opacity="1.0"/>
+<text x="152" y="240" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="10" font-weight="400" fill="#E9F2F3" text-anchor="end" letter-spacing="0.6" opacity="1.0">62</text>
+<text x="172" y="240" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#7CFFB2" text-anchor="start" letter-spacing="0.7" opacity="1.0">RATIO</text>
+<rect x="172" y="246" width="136" height="5" rx="0" fill="#121820" stroke="#20252C" stroke-width="1" opacity="1.0"/>
+<rect x="172" y="246" width="51.68" height="5" rx="0" fill="#7CFFB2" stroke="none" stroke-width="1" opacity="1.0"/>
+<text x="308" y="240" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="10" font-weight="400" fill="#E9F2F3" text-anchor="end" letter-spacing="0.6" opacity="1.0">2.00</text>
+<text x="328" y="240" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#EDE9DC" text-anchor="start" letter-spacing="0.7" opacity="1.0">TOPO</text>
+<rect x="328" y="246" width="136" height="5" rx="0" fill="#121820" stroke="#20252C" stroke-width="1" opacity="1.0"/>
+<rect x="328" y="246" width="34.0" height="5" rx="0" fill="#EDE9DC" stroke="none" stroke-width="1" opacity="1.0"/>
+<text x="464" y="240" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="10" font-weight="400" fill="#E9F2F3" text-anchor="end" letter-spacing="0.6" opacity="1.0">03</text>
+<text x="484" y="240" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#FFB15C" text-anchor="start" letter-spacing="0.7" opacity="1.0">DETUNE</text>
+<rect x="484" y="246" width="136" height="5" rx="0" fill="#121820" stroke="#20252C" stroke-width="1" opacity="1.0"/>
+<rect x="484" y="246" width="74.80000000000001" height="5" rx="0" fill="#FFB15C" stroke="none" stroke-width="1" opacity="1.0"/>
+<text x="620" y="240" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="10" font-weight="400" fill="#E9F2F3" text-anchor="end" letter-spacing="0.6" opacity="1.0">0.07</text>
+<line x1="0" y1="274" x2="640" y2="274" stroke="#20252C" stroke-width="1" opacity="1.0"/>
+<circle cx="20.0" cy="292" r="4" fill="#6FD3FF" stroke="none" stroke-width="1" opacity="1.0"/>
+<text x="31.0" y="289" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="10" font-weight="400" fill="#6FD3FF" text-anchor="start" letter-spacing="0.8" opacity="1.0">WAVE</text>
+<text x="31.0" y="305" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="12" font-weight="500" fill="#E9F2F3" text-anchor="start" letter-spacing="0.6" opacity="1.0">SINE</text>
+<circle cx="180.0" cy="292" r="4" fill="#7CFFB2" stroke="none" stroke-width="1" opacity="1.0"/>
+<text x="191.0" y="289" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="10" font-weight="400" fill="#7CFFB2" text-anchor="start" letter-spacing="0.8" opacity="1.0">OUTPUT</text>
+<text x="191.0" y="305" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="12" font-weight="500" fill="#E9F2F3" text-anchor="start" letter-spacing="0.6" opacity="1.0">-8.0 DB</text>
+<circle cx="340.0" cy="292" r="4" fill="#EDE9DC" stroke="none" stroke-width="1" opacity="1.0"/>
+<text x="351.0" y="289" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="10" font-weight="400" fill="#EDE9DC" text-anchor="start" letter-spacing="0.8" opacity="1.0">VOICES</text>
+<text x="351.0" y="305" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="12" font-weight="500" fill="#E9F2F3" text-anchor="start" letter-spacing="0.6" opacity="1.0">6 / 6</text>
+<circle cx="500.0" cy="292" r="4" fill="#FFB15C" stroke="none" stroke-width="1" opacity="1.0"/>
+<text x="511.0" y="289" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="10" font-weight="400" fill="#FFB15C" text-anchor="start" letter-spacing="0.8" opacity="1.0">TEMPO</text>
+<text x="511.0" y="305" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="12" font-weight="500" fill="#E9F2F3" text-anchor="start" letter-spacing="0.6" opacity="1.0">120.0</text>
+</g>
+<rect x="345" y="360" width="116" height="26" rx="4" fill="#1C242C" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<rect x="346" y="383" width="114" height="2" rx="1" fill="#6FD3FF" stroke="none" stroke-width="1" opacity="1.0"/>
+<text x="403.0" y="377.0" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#E9F2F3" text-anchor="middle" letter-spacing="0.7" opacity="1.0">T1</text>
+<rect x="473" y="360" width="116" height="26" rx="4" fill="#171C22" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<text x="531.0" y="377.0" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#7E8B96" text-anchor="middle" letter-spacing="0.7" opacity="1.0">T2</text>
+<rect x="601" y="360" width="116" height="26" rx="4" fill="#171C22" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<text x="659.0" y="377.0" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#7E8B96" text-anchor="middle" letter-spacing="0.7" opacity="1.0">T3</text>
+<rect x="729" y="360" width="116" height="26" rx="4" fill="#171C22" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<text x="787.0" y="377.0" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#7E8B96" text-anchor="middle" letter-spacing="0.7" opacity="1.0">T4</text>
+<circle cx="420" cy="442" r="38" fill="#080A0D" stroke="none" stroke-width="1" opacity="0.55"/>
+<circle cx="420" cy="438" r="35" fill="url(#metal)" stroke="#2A3038" stroke-width="1" opacity="1.0"/>
+<circle cx="420" cy="438" r="28" fill="#0D1014" stroke="#343B44" stroke-width="1" opacity="1.0"/>
+<circle cx="420" cy="438" r="22" fill="url(#knob)" stroke="#1E242B" stroke-width="1" opacity="1.0"/>
+<circle cx="420" cy="438" r="31" fill="none" stroke="#6FD3FF" stroke-width="2.2" opacity="0.95"/>
+<line x1="394.5441558772843" y1="463.4558441227157" x2="391.7157287525381" y2="466.2842712474619" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="385.76196541337447" y1="449.1246117974981" x2="381.95773934819385" y2="450.3606797749979" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="384.44321973857507" y1="432.36835925855166" x2="380.4924663761945" y2="431.7426213983908" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="390.8753882025019" y1="416.83973091747094" x2="387.6393202250021" y2="414.4885899083011" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="403.6563420093763" y1="405.92376512921874" x2="401.84038001041813" y2="402.3597390324653" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="420.0" y1="402.0" x2="420.0" y2="398.0" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="436.3436579906237" y1="405.92376512921874" x2="438.15961998958187" y2="402.3597390324653" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="449.1246117974981" y1="416.83973091747094" x2="452.3606797749979" y2="414.4885899083011" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="455.55678026142493" y1="432.36835925855166" x2="459.5075336238055" y2="431.7426213983908" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="454.23803458662553" y1="449.1246117974981" x2="458.04226065180615" y2="450.3606797749979" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="445.4558441227157" y1="463.4558441227157" x2="448.2842712474619" y2="466.2842712474619" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="420" y1="438" x2="437.21484054007885" y2="427.81917168499257" stroke="#6FD3FF" stroke-width="2.2" opacity="1.0"/>
+<circle cx="420" cy="438" r="3" fill="#6FD3FF" stroke="none" stroke-width="1" opacity="1.0"/>
+<text x="420" y="504" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="10" font-weight="400" fill="#6FD3FF" text-anchor="middle" letter-spacing="0.8" opacity="1.0">FM AMT</text>
+<text x="420" y="521" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="12" font-weight="500" fill="#E9F2F3" text-anchor="middle" letter-spacing="0.6" opacity="1.0">62</text>
+<circle cx="540" cy="442" r="38" fill="#080A0D" stroke="none" stroke-width="1" opacity="0.55"/>
+<circle cx="540" cy="438" r="35" fill="url(#metal)" stroke="#2A3038" stroke-width="1" opacity="1.0"/>
+<circle cx="540" cy="438" r="28" fill="#0D1014" stroke="#343B44" stroke-width="1" opacity="1.0"/>
+<circle cx="540" cy="438" r="22" fill="url(#knob)" stroke="#1E242B" stroke-width="1" opacity="1.0"/>
+<circle cx="540" cy="438" r="31" fill="none" stroke="#7CFFB2" stroke-width="2.2" opacity="0.95"/>
+<line x1="514.5441558772843" y1="463.4558441227157" x2="511.7157287525381" y2="466.2842712474619" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="505.76196541337447" y1="449.1246117974981" x2="501.95773934819385" y2="450.3606797749979" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="504.44321973857507" y1="432.36835925855166" x2="500.4924663761945" y2="431.7426213983908" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="510.8753882025019" y1="416.83973091747094" x2="507.6393202250021" y2="414.4885899083011" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="523.6563420093763" y1="405.92376512921874" x2="521.8403800104181" y2="402.3597390324653" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="540.0" y1="402.0" x2="540.0" y2="398.0" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="556.3436579906237" y1="405.92376512921874" x2="558.1596199895819" y2="402.3597390324653" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="569.1246117974981" y1="416.83973091747094" x2="572.360679774998" y2="414.4885899083011" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="575.5567802614249" y1="432.36835925855166" x2="579.5075336238056" y2="431.7426213983908" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="574.2380345866255" y1="449.1246117974981" x2="578.0422606518061" y2="450.3606797749979" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="565.4558441227157" y1="463.4558441227157" x2="568.2842712474619" y2="466.2842712474619" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="540" y1="438" x2="544.6689072771181" y2="418.55260159204647" stroke="#7CFFB2" stroke-width="2.2" opacity="1.0"/>
+<circle cx="540" cy="438" r="3" fill="#7CFFB2" stroke="none" stroke-width="1" opacity="1.0"/>
+<text x="540" y="504" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="10" font-weight="400" fill="#7CFFB2" text-anchor="middle" letter-spacing="0.8" opacity="1.0">RATIO</text>
+<text x="540" y="521" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="12" font-weight="500" fill="#E9F2F3" text-anchor="middle" letter-spacing="0.6" opacity="1.0">2.00</text>
+<circle cx="660" cy="442" r="38" fill="#080A0D" stroke="none" stroke-width="1" opacity="0.55"/>
+<circle cx="660" cy="438" r="35" fill="url(#metal)" stroke="#2A3038" stroke-width="1" opacity="1.0"/>
+<circle cx="660" cy="438" r="28" fill="#0D1014" stroke="#343B44" stroke-width="1" opacity="1.0"/>
+<circle cx="660" cy="438" r="22" fill="url(#knob)" stroke="#1E242B" stroke-width="1" opacity="1.0"/>
+<circle cx="660" cy="438" r="31" fill="none" stroke="#EDE9DC" stroke-width="2.2" opacity="0.95"/>
+<line x1="634.5441558772843" y1="463.4558441227157" x2="631.7157287525381" y2="466.2842712474619" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="625.7619654133745" y1="449.1246117974981" x2="621.9577393481939" y2="450.3606797749979" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="624.4432197385751" y1="432.36835925855166" x2="620.4924663761944" y2="431.7426213983908" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="630.8753882025019" y1="416.83973091747094" x2="627.639320225002" y2="414.4885899083011" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="643.6563420093763" y1="405.92376512921874" x2="641.8403800104181" y2="402.3597390324653" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="660.0" y1="402.0" x2="660.0" y2="398.0" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="676.3436579906237" y1="405.92376512921874" x2="678.1596199895819" y2="402.3597390324653" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="689.1246117974981" y1="416.83973091747094" x2="692.360679774998" y2="414.4885899083011" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="695.5567802614249" y1="432.36835925855166" x2="699.5075336238056" y2="431.7426213983908" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="694.2380345866255" y1="449.1246117974981" x2="698.0422606518061" y2="450.3606797749979" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="685.4558441227157" y1="463.4558441227157" x2="688.2842712474619" y2="466.2842712474619" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="660" y1="438" x2="649.28346410042" y2="421.1134414899597" stroke="#EDE9DC" stroke-width="2.2" opacity="1.0"/>
+<circle cx="660" cy="438" r="3" fill="#EDE9DC" stroke="none" stroke-width="1" opacity="1.0"/>
+<text x="660" y="504" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="10" font-weight="400" fill="#EDE9DC" text-anchor="middle" letter-spacing="0.8" opacity="1.0">TOPO</text>
+<text x="660" y="521" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="12" font-weight="500" fill="#E9F2F3" text-anchor="middle" letter-spacing="0.6" opacity="1.0">03</text>
+<circle cx="780" cy="442" r="38" fill="#080A0D" stroke="none" stroke-width="1" opacity="0.55"/>
+<circle cx="780" cy="438" r="35" fill="url(#metal)" stroke="#2A3038" stroke-width="1" opacity="1.0"/>
+<circle cx="780" cy="438" r="28" fill="#0D1014" stroke="#343B44" stroke-width="1" opacity="1.0"/>
+<circle cx="780" cy="438" r="22" fill="url(#knob)" stroke="#1E242B" stroke-width="1" opacity="1.0"/>
+<circle cx="780" cy="438" r="31" fill="none" stroke="#FFB15C" stroke-width="2.2" opacity="0.95"/>
+<line x1="754.5441558772843" y1="463.4558441227157" x2="751.7157287525381" y2="466.2842712474619" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="745.7619654133745" y1="449.1246117974981" x2="741.9577393481939" y2="450.3606797749979" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="744.4432197385751" y1="432.36835925855166" x2="740.4924663761944" y2="431.7426213983908" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="750.8753882025019" y1="416.83973091747094" x2="747.639320225002" y2="414.4885899083011" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="763.6563420093763" y1="405.92376512921874" x2="761.8403800104181" y2="402.3597390324653" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="780.0" y1="402.0" x2="780.0" y2="398.0" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="796.3436579906237" y1="405.92376512921874" x2="798.1596199895819" y2="402.3597390324653" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="809.1246117974981" y1="416.83973091747094" x2="812.360679774998" y2="414.4885899083011" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="815.5567802614249" y1="432.36835925855166" x2="819.5075336238056" y2="431.7426213983908" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="814.2380345866255" y1="449.1246117974981" x2="818.0422606518061" y2="450.3606797749979" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="805.4558441227157" y1="463.4558441227157" x2="808.2842712474619" y2="466.2842712474619" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<line x1="780" y1="438" x2="790.71653589958" y2="421.1134414899597" stroke="#FFB15C" stroke-width="2.2" opacity="1.0"/>
+<circle cx="780" cy="438" r="3" fill="#FFB15C" stroke="none" stroke-width="1" opacity="1.0"/>
+<text x="780" y="504" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="10" font-weight="400" fill="#FFB15C" text-anchor="middle" letter-spacing="0.8" opacity="1.0">DETUNE</text>
+<text x="780" y="521" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="12" font-weight="500" fill="#E9F2F3" text-anchor="middle" letter-spacing="0.6" opacity="1.0">0.07</text>
+<rect x="345" y="536" width="56" height="24" rx="4" fill="#171C22" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<text x="373.0" y="552.0" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#7E8B96" text-anchor="middle" letter-spacing="0.7" opacity="1.0">1</text>
+<rect x="409" y="536" width="56" height="24" rx="4" fill="#171C22" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<text x="437.0" y="552.0" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#7E8B96" text-anchor="middle" letter-spacing="0.7" opacity="1.0">2</text>
+<rect x="473" y="536" width="56" height="24" rx="4" fill="#1C242C" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<rect x="474" y="557" width="54" height="2" rx="1" fill="#EDE9DC" stroke="none" stroke-width="1" opacity="1.0"/>
+<text x="501.0" y="552.0" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#E9F2F3" text-anchor="middle" letter-spacing="0.7" opacity="1.0">3</text>
+<rect x="537" y="536" width="56" height="24" rx="4" fill="#171C22" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<text x="565.0" y="552.0" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#7E8B96" text-anchor="middle" letter-spacing="0.7" opacity="1.0">4</text>
+<rect x="601" y="536" width="56" height="24" rx="4" fill="#171C22" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<text x="629.0" y="552.0" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#7E8B96" text-anchor="middle" letter-spacing="0.7" opacity="1.0">5</text>
+<rect x="665" y="536" width="56" height="24" rx="4" fill="#171C22" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<text x="693.0" y="552.0" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#7E8B96" text-anchor="middle" letter-spacing="0.7" opacity="1.0">6</text>
+<rect x="729" y="536" width="56" height="24" rx="4" fill="#171C22" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<text x="757.0" y="552.0" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#7E8B96" text-anchor="middle" letter-spacing="0.7" opacity="1.0">7</text>
+<rect x="793" y="536" width="56" height="24" rx="4" fill="#171C22" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<text x="821.0" y="552.0" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#7E8B96" text-anchor="middle" letter-spacing="0.7" opacity="1.0">8</text>
+<text x="52" y="100" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="8" font-weight="400" fill="#7E8B96" text-anchor="start" letter-spacing="1.4" opacity="1.0">TRANSPORT</text>
+<rect x="52" y="112" width="62" height="32" rx="4" fill="#0F1318" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<text x="83.0" y="133" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#7E8B96" text-anchor="middle" letter-spacing="0.8" opacity="1.0">REW</text>
+<rect x="120" y="112" width="62" height="32" rx="4" fill="#0F1318" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<text x="151.0" y="133" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#7CFFB2" text-anchor="middle" letter-spacing="0.8" opacity="1.0">PLAY</text>
+<rect x="188" y="112" width="62" height="32" rx="4" fill="#0F1318" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<text x="219.0" y="133" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#7E8B96" text-anchor="middle" letter-spacing="0.8" opacity="1.0">STOP</text>
+<rect x="256" y="112" width="62" height="32" rx="4" fill="#0F1318" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<text x="287.0" y="133" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#7E8B96" text-anchor="middle" letter-spacing="0.8" opacity="1.0">REC</text>
+<rect x="52" y="154" width="84" height="32" rx="4" fill="#0F1318" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<text x="94.0" y="175" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#FFB15C" text-anchor="middle" letter-spacing="0.8" opacity="1.0">LOOP</text>
+<rect x="142" y="154" width="56" height="32" rx="4" fill="#0F1318" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<text x="170.0" y="175" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#7E8B96" text-anchor="middle" letter-spacing="0.8" opacity="1.0">IN</text>
+<rect x="204" y="154" width="56" height="32" rx="4" fill="#0F1318" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<text x="232.0" y="175" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#7E8B96" text-anchor="middle" letter-spacing="0.8" opacity="1.0">OUT</text>
+<rect x="266" y="154" width="52" height="32" rx="4" fill="#0F1318" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<text x="292.0" y="175" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#7E8B96" text-anchor="middle" letter-spacing="0.8" opacity="1.0">SHIFT</text>
+<rect x="52" y="196" width="84" height="32" rx="4" fill="#0F1318" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<text x="94.0" y="217" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#7E8B96" text-anchor="middle" letter-spacing="0.8" opacity="1.0">UNDO</text>
+<rect x="142" y="196" width="84" height="32" rx="4" fill="#0F1318" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<text x="184.0" y="217" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#7E8B96" text-anchor="middle" letter-spacing="0.8" opacity="1.0">SPLIT</text>
+<rect x="232" y="196" width="86" height="32" rx="4" fill="#0F1318" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<text x="275.0" y="217" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="9" font-weight="400" fill="#7E8B96" text-anchor="middle" letter-spacing="0.8" opacity="1.0">LIFT</text>
+<text x="902" y="100" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="8" font-weight="400" fill="#7E8B96" text-anchor="start" letter-spacing="1.4" opacity="1.0">MODES</text>
+<rect x="902" y="112" width="118" height="38" rx="4" fill="#1C242C" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<rect x="903" y="147" width="116" height="2" rx="1" fill="#FFB15C" stroke="none" stroke-width="1" opacity="1.0"/>
+<text x="961.0" y="135.0" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="10" font-weight="400" fill="#E9F2F3" text-anchor="middle" letter-spacing="0.7" opacity="1.0">SYNTH</text>
+<rect x="1026" y="112" width="118" height="38" rx="4" fill="#171C22" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<text x="1085.0" y="135.0" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="10" font-weight="400" fill="#7E8B96" text-anchor="middle" letter-spacing="0.7" opacity="1.0">DRUM</text>
+<rect x="902" y="156" width="118" height="38" rx="4" fill="#171C22" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<text x="961.0" y="179.0" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="10" font-weight="400" fill="#7E8B96" text-anchor="middle" letter-spacing="0.7" opacity="1.0">TAPE</text>
+<rect x="1026" y="156" width="118" height="38" rx="4" fill="#171C22" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<text x="1085.0" y="179.0" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="10" font-weight="400" fill="#7E8B96" text-anchor="middle" letter-spacing="0.7" opacity="1.0">MIXER</text>
+<rect x="902" y="200" width="118" height="38" rx="4" fill="#171C22" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<text x="961.0" y="223.0" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="10" font-weight="400" fill="#7E8B96" text-anchor="middle" letter-spacing="0.7" opacity="1.0">SEQ</text>
+<rect x="1026" y="200" width="118" height="38" rx="4" fill="#171C22" stroke="#2C323B" stroke-width="1" opacity="1.0"/>
+<text x="1085.0" y="223.0" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="10" font-weight="400" fill="#7E8B96" text-anchor="middle" letter-spacing="0.7" opacity="1.0">ARP</text>
+<rect x="81.0" y="574" width="72.28571428571429" height="70" rx="2" fill="#D9DCD8" stroke="#8B918C" stroke-width="0.8" opacity="1.0"/>
+<rect x="83.0" y="578" width="68.28571428571429" height="62" rx="1" fill="#E7E9E4" stroke="none" stroke-width="1" opacity="0.5"/>
+<rect x="155.28571428571428" y="574" width="72.28571428571429" height="70" rx="2" fill="#D9DCD8" stroke="#8B918C" stroke-width="0.8" opacity="1.0"/>
+<rect x="157.28571428571428" y="578" width="68.28571428571429" height="62" rx="1" fill="#E7E9E4" stroke="none" stroke-width="1" opacity="0.5"/>
+<rect x="229.57142857142858" y="574" width="72.28571428571429" height="70" rx="2" fill="#D9DCD8" stroke="#8B918C" stroke-width="0.8" opacity="1.0"/>
+<rect x="231.57142857142858" y="578" width="68.28571428571429" height="62" rx="1" fill="#E7E9E4" stroke="none" stroke-width="1" opacity="0.5"/>
+<rect x="303.8571428571429" y="574" width="72.28571428571429" height="70" rx="2" fill="#D9DCD8" stroke="#8B918C" stroke-width="0.8" opacity="1.0"/>
+<rect x="305.8571428571429" y="578" width="68.28571428571429" height="62" rx="1" fill="#E7E9E4" stroke="none" stroke-width="1" opacity="0.5"/>
+<rect x="378.14285714285717" y="574" width="72.28571428571429" height="70" rx="2" fill="#D9DCD8" stroke="#8B918C" stroke-width="0.8" opacity="1.0"/>
+<rect x="380.14285714285717" y="578" width="68.28571428571429" height="62" rx="1" fill="#E7E9E4" stroke="none" stroke-width="1" opacity="0.5"/>
+<rect x="452.42857142857144" y="574" width="72.28571428571429" height="70" rx="2" fill="#D9DCD8" stroke="#8B918C" stroke-width="0.8" opacity="1.0"/>
+<rect x="454.42857142857144" y="578" width="68.28571428571429" height="62" rx="1" fill="#E7E9E4" stroke="none" stroke-width="1" opacity="0.5"/>
+<rect x="526.7142857142858" y="574" width="72.28571428571429" height="70" rx="2" fill="#D9DCD8" stroke="#8B918C" stroke-width="0.8" opacity="1.0"/>
+<rect x="528.7142857142858" y="578" width="68.28571428571429" height="62" rx="1" fill="#E7E9E4" stroke="none" stroke-width="1" opacity="0.5"/>
+<rect x="601.0" y="574" width="72.28571428571429" height="70" rx="2" fill="#D9DCD8" stroke="#8B918C" stroke-width="0.8" opacity="1.0"/>
+<rect x="603.0" y="578" width="68.28571428571429" height="62" rx="1" fill="#E7E9E4" stroke="none" stroke-width="1" opacity="0.5"/>
+<rect x="675.2857142857143" y="574" width="72.28571428571429" height="70" rx="2" fill="#D9DCD8" stroke="#8B918C" stroke-width="0.8" opacity="1.0"/>
+<rect x="677.2857142857143" y="578" width="68.28571428571429" height="62" rx="1" fill="#E7E9E4" stroke="none" stroke-width="1" opacity="0.5"/>
+<rect x="749.5714285714287" y="574" width="72.28571428571429" height="70" rx="2" fill="#D9DCD8" stroke="#8B918C" stroke-width="0.8" opacity="1.0"/>
+<rect x="751.5714285714287" y="578" width="68.28571428571429" height="62" rx="1" fill="#E7E9E4" stroke="none" stroke-width="1" opacity="0.5"/>
+<rect x="823.8571428571429" y="574" width="72.28571428571429" height="70" rx="2" fill="#D9DCD8" stroke="#8B918C" stroke-width="0.8" opacity="1.0"/>
+<rect x="825.8571428571429" y="578" width="68.28571428571429" height="62" rx="1" fill="#E7E9E4" stroke="none" stroke-width="1" opacity="0.5"/>
+<rect x="898.1428571428572" y="574" width="72.28571428571429" height="70" rx="2" fill="#D9DCD8" stroke="#8B918C" stroke-width="0.8" opacity="1.0"/>
+<rect x="900.1428571428572" y="578" width="68.28571428571429" height="62" rx="1" fill="#E7E9E4" stroke="none" stroke-width="1" opacity="0.5"/>
+<rect x="972.4285714285716" y="574" width="72.28571428571429" height="70" rx="2" fill="#D9DCD8" stroke="#8B918C" stroke-width="0.8" opacity="1.0"/>
+<rect x="974.4285714285716" y="578" width="68.28571428571429" height="62" rx="1" fill="#E7E9E4" stroke="none" stroke-width="1" opacity="0.5"/>
+<rect x="1046.7142857142858" y="574" width="72.28571428571429" height="70" rx="2" fill="#D9DCD8" stroke="#8B918C" stroke-width="0.8" opacity="1.0"/>
+<rect x="1048.7142857142858" y="578" width="68.28571428571429" height="62" rx="1" fill="#E7E9E4" stroke="none" stroke-width="1" opacity="0.5"/>
+<rect x="110.45714285714286" y="574" width="43.08571428571429" height="43.4" rx="2" fill="#0B0D10" stroke="#000000" stroke-width="0.8" opacity="1.0"/>
+<rect x="112.45714285714286" y="577" width="39.08571428571429" height="35.0" rx="1" fill="#14171A" stroke="none" stroke-width="1" opacity="1.0"/>
+<rect x="184.74285714285713" y="574" width="43.08571428571429" height="43.4" rx="2" fill="#0B0D10" stroke="#000000" stroke-width="0.8" opacity="1.0"/>
+<rect x="186.74285714285713" y="577" width="39.08571428571429" height="35.0" rx="1" fill="#14171A" stroke="none" stroke-width="1" opacity="1.0"/>
+<rect x="333.31428571428575" y="574" width="43.08571428571429" height="43.4" rx="2" fill="#0B0D10" stroke="#000000" stroke-width="0.8" opacity="1.0"/>
+<rect x="335.31428571428575" y="577" width="39.08571428571429" height="35.0" rx="1" fill="#14171A" stroke="none" stroke-width="1" opacity="1.0"/>
+<rect x="407.6" y="574" width="43.08571428571429" height="43.4" rx="2" fill="#0B0D10" stroke="#000000" stroke-width="0.8" opacity="1.0"/>
+<rect x="409.6" y="577" width="39.08571428571429" height="35.0" rx="1" fill="#14171A" stroke="none" stroke-width="1" opacity="1.0"/>
+<rect x="481.88571428571436" y="574" width="43.08571428571429" height="43.4" rx="2" fill="#0B0D10" stroke="#000000" stroke-width="0.8" opacity="1.0"/>
+<rect x="483.88571428571436" y="577" width="39.08571428571429" height="35.0" rx="1" fill="#14171A" stroke="none" stroke-width="1" opacity="1.0"/>
+<rect x="630.457142857143" y="574" width="43.08571428571429" height="43.4" rx="2" fill="#0B0D10" stroke="#000000" stroke-width="0.8" opacity="1.0"/>
+<rect x="632.457142857143" y="577" width="39.08571428571429" height="35.0" rx="1" fill="#14171A" stroke="none" stroke-width="1" opacity="1.0"/>
+<rect x="704.7428571428572" y="574" width="43.08571428571429" height="43.4" rx="2" fill="#0B0D10" stroke="#000000" stroke-width="0.8" opacity="1.0"/>
+<rect x="706.7428571428572" y="577" width="39.08571428571429" height="35.0" rx="1" fill="#14171A" stroke="none" stroke-width="1" opacity="1.0"/>
+<rect x="853.3142857142857" y="574" width="43.08571428571429" height="43.4" rx="2" fill="#0B0D10" stroke="#000000" stroke-width="0.8" opacity="1.0"/>
+<rect x="855.3142857142857" y="577" width="39.08571428571429" height="35.0" rx="1" fill="#14171A" stroke="none" stroke-width="1" opacity="1.0"/>
+<rect x="927.5999999999999" y="574" width="43.08571428571429" height="43.4" rx="2" fill="#0B0D10" stroke="#000000" stroke-width="0.8" opacity="1.0"/>
+<rect x="929.5999999999999" y="577" width="39.08571428571429" height="35.0" rx="1" fill="#14171A" stroke="none" stroke-width="1" opacity="1.0"/>
+<rect x="1001.8857142857144" y="574" width="43.08571428571429" height="43.4" rx="2" fill="#0B0D10" stroke="#000000" stroke-width="0.8" opacity="1.0"/>
+<rect x="1003.8857142857144" y="577" width="39.08571428571429" height="35.0" rx="1" fill="#14171A" stroke="none" stroke-width="1" opacity="1.0"/>
+<text x="117.14285714285714" y="639" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="8" font-weight="400" fill="#6B716C" text-anchor="middle" letter-spacing="0.6" opacity="1.0">C3</text>
+<text x="637.1428571428571" y="639" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="8" font-weight="400" fill="#6B716C" text-anchor="middle" letter-spacing="0.6" opacity="1.0">C4</text>
+<text x="80" y="568" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="8" font-weight="400" fill="#7E8B96" text-anchor="start" letter-spacing="0.6" opacity="1.0">C3</text>
+<text x="1120" y="568" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="8" font-weight="400" fill="#7E8B96" text-anchor="end" letter-spacing="0.6" opacity="1.0">C5</text>
+</svg>

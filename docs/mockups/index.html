@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>NOP-72 visual direction</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 40px; background: #06090c; color: #e9f2f3;
+         font: 14px/1.5 "DejaVu Sans Mono", monospace; }
+  h1 { font-weight: 500; letter-spacing: .2em; font-size: 18px; }
+  h2 { font-weight: 400; letter-spacing: .15em; font-size: 11px;
+       color: #7e8b96; margin-top: 40px; }
+  img { max-width: 100%; display: block; border: 1px solid #20252c; }
+  .screens { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .screens img { width: 100%; }
+  a { color: #6fd3ff; }
+</style>
+<h1>NOP-72 / VISUAL DIRECTION</h1>
+<p>Cold digital line art, four colour-coded encoders, 320x160 logical screen.
+Mockup only; the panel is native Compose/JUCE and the screen is a C++ bitmap.</p>
+<h2>PANEL</h2>
+<img src="panel.svg" alt="NOP-72 panel mockup">
+<h2>SCREEN PAGES</h2>
+<div class="screens">
+  <div><img src="screen-tape.svg" alt="Tape screen"><p>TAPE</p></div>
+  <div><img src="screen-synth.svg" alt="Synth screen"><p>SYNTH / T1</p></div>
+  <div><img src="screen-mixer.svg" alt="Mixer screen"><p>MIXER</p></div>
+</div>
+</html>

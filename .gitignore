@@ -1,0 +1,29 @@
+# Builds
+/build/
+/build-*/
+/app/build/
+/app/.cxx/
+.gradle/
+.kotlin/
+.idea/
+*.iml
+
+# Local machine configuration
+local.properties
+
+# Vendored JUCE (fetched or symlinked for local VST3 builds)
+/third_party/JUCE/
+
+# Generated mockup rasters
+docs/mockups/*.png
+docs/mockups/__pycache__/
+
+# OS noise
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+
+# Local JUCE symlink
+/third_party/JUCE

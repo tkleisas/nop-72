@@ -1,0 +1,46 @@
+#pragma once
+
+#include <juce_audio_processors/juce_audio_processors.h>
+
+#include "nop/ui/canvas.hpp"
+#include "PluginProcessor.h"
+
+class Nop72AudioProcessorEditor : public juce::AudioProcessorEditor,
+                                  private juce::Timer {
+public:
+    explicit Nop72AudioProcessorEditor(Nop72AudioProcessor& owner);
+    ~Nop72AudioProcessorEditor() override;
+
+    void paint(juce::Graphics&) override;
+    void resized() override;
+
+private:
+    void timerCallback() override;
+    void refreshScreen();
+
+    Nop72AudioProcessor& m_processor;
+    juce::Image m_screenImage{juce::Image::ARGB, 640, 320, true};
+    nop::ui::Canvas m_canvas{640, 320};
+
+    juce::Slider m_pitch;
+    juce::Slider m_level;
+    juce::Slider m_attack;
+    juce::Slider m_release;
+    juce::Label m_pitchLabel;
+    juce::Label m_levelLabel;
+    juce::Label m_attackLabel;
+    juce::Label m_releaseLabel;
+
+    using Attachment =
+        juce::AudioProcessorValueTreeState::SliderAttachment;
+    std::unique_ptr<Attachment> m_pitchAttachment;
+    std::unique_ptr<Attachment> m_levelAttachment;
+    std::unique_ptr<Attachment> m_attackAttachment;
+    std::unique_ptr<Attachment> m_releaseAttachment;
+
+    juce::MidiKeyboardComponent m_keyboard;
+    juce::Rectangle<int> m_screenArea{300, 34, 600, 300};
+    juce::Rectangle<int> m_keyboardArea{100, 552, 1000, 104};
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(Nop72AudioProcessorEditor)
+};

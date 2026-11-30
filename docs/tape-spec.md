@@ -1,0 +1,111 @@
+# Tape specification
+
+The tape is the arrangement. It is a four-track digital recorder with the
+behavior of a small multitrack machine, not a DAW timeline.
+
+## Format
+
+| Property | Value |
+|---|---|
+| Tracks | 4, mono |
+| Sample format | signed 16-bit PCM |
+| Tape rate | 48 kHz, fixed, independent of engine/host rate |
+| Capacity | 17,280,000 samples per track (6:00 at 1×) |
+| Memory | 4 × 17,280,000 × 2 B = **138.24 MB** |
+| Speed range | 1/4× … 2×, detented; 1/4× lasts 24:00 |
+| Channels | mono per track; pan in the mixer |
+
+The tape rate is fixed at 48 kHz. The engine and FX run at the host/device
+rate. Tape playback and recording resample at the tape boundary. This keeps
+memory constant, keeps tape files portable between Android and a 44.1/96 kHz
+DAW, and makes the speed/capacity relationship exact. Resampling is
+band-limited on the record path and interpolated on playback.
+
+At 1× the playhead advances 1.0 tape samples per output sample. At 1/4× it
+advances 0.25, so 6 minutes of storage lasts 24 minutes. Recording at 1/4×
+writes one tape sample per four output samples; the intentionally lower
+effective rate is part of the sound.
+
+## Transport
+
+- Play, stop, record. Record arms one track; other tracks play back.
+- Playhead in tape samples; UI reads an atomic copy.
+- Loop in/out in tape samples. Playback wraps at out → in. Loop region is
+  movable while playing; no clicks (short crossfade at the seam).
+- Reverse: playhead moves backward. Reverse recording is allowed and writes
+  backward.
+- Tape speed: a smoothed ratio. Normal changes are musical varispeed (pitch
+  follows speed). Tape stop ramps speed to zero over ~120 ms.
+- Locate: jump to a sample position; reset filters/envelopes to avoid clicks.
+
+## Recording
+
+Recording is destructive on the armed track, like tape. The replaced region
+is captured in an undo record before it is overwritten. Other tracks are
+monitored normally.
+
+- Punch-in begins at the playhead when REC+PLAY is engaged.
+- The record bus is the live instrument (post T3 FX), mono-summed.
+- Input level is the orange encoder in tape mode.
+- If the tape is looping, recording wraps at the loop boundaries.
+- Undo restores the exact replaced bytes. The undo stack is bounded (default
+  64 MB) and discards the oldest entries.
+- Recorded regions are mirrored to disk by a writer thread; a crash loses at
+  most the last few seconds of the current punch.
+
+## Edits
+
+- **Lift** copies a region from the current track (or all four) into a
+  clipboard and silences it.
+- **Drop** pastes the clipboard at the playhead, replacing the destination.
+- **Split** cuts the region at the playhead into two edit boundaries.
+- **Join** removes a boundary.
+- All destructive edits push an undo record.
+
+Tape tricks are non-destructive playback modifiers:
+
+| Trick | v1 | Behavior |
+|---|---|---|
+| Reverse | yes | Reverse playback direction |
+| Tape stop | yes | Speed ramp to zero |
+| Break | later | Stutter a short captured region |
+| Bits | later | Bit depth / sample-rate reduction |
+| Memo 1/2 | later | Snapshot FX, EQ, pan/level, speed |
+
+## Persistence
+
+```
+project/
+  project.json
+  tape/track1.pcm
+  tape/track2.pcm
+  tape/track3.pcm
+  tape/track4.pcm
+```
+
+- PCM is raw mono int16 at 48 kHz, length tracked in JSON.
+- Writes are mirrored; on open, files are read into the preallocated memory
+  tape. Missing files load as silence.
+- JSON carries loop points, speed, pan/levels, markers, and the undo-disabled
+  edit state.
+- Export builds a WAV/Ogg from the live engine offline; it never touches the
+  playing tape.
+- VST3 uses the same folder as a sidecar. Plugin state stores the project ID
+  and a relative path; if the folder is missing, an empty tape is created and
+  the plugin reports it in the editor.
+
+## Test contract
+
+The tape is the most testable part of the project. Tests use a short capacity
+(e.g. 10 s) with the same code path and assert:
+
+- record a known ramp, play back sample-identical;
+- punch a region, only that region changes;
+- undo restores every byte;
+- loop wrap is continuous and click-bounded;
+- 1/4× speed lasts 4× as long;
+- reverse reads/writes backward;
+- tape stop reaches zero and is finite;
+- record at 1/4× produces the expected decimation;
+- capacity and memory match the constants;
+- no allocation in `render()` after `prepare()`.

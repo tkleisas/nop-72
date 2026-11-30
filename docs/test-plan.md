@@ -1,0 +1,100 @@
+# Test plan
+
+TDD is the working method. A slice begins with a failing behavior test at the
+core seam; implementation follows; refactor only with green tests. UI tests
+drive the core UI model and golden frames, not Compose internals.
+
+## Harness
+
+- **doctest** single header in `third_party/doctest`, discovered by CTest.
+- `tests/` mirrors `core/`; one executable (`nop_tests`) for fast unit tests.
+- `tools/` holds render, audit and benchmark binaries, not unit tests.
+- ASan/UBSan on the core test build in CI.
+- A counting global allocator guards the realtime render path.
+- Deterministic RNG and fixed sample rates in every audio fixture.
+
+## Pyramid
+
+| Layer | Assertions |
+|---|---|
+| DSP | frequency/tuning, envelope timing, aliasing bounds, NaN/denormal, voice stealing, parameter ranges |
+| Tape | sample-exact record/overwrite/undo, loop continuity, speed capacity, reverse, edit ops, click bounds |
+| FX / mixer | impulse and tail, wet/dry, limiter ceiling, max-feedback stability, gain law |
+| Sequencer | step timing, swing, length, arp/tombola bounds, determinism |
+| State | JSON round-trip, version migration, malformed input, missing tape files |
+| UI core | screen golden-frame hash, page state, encoder acceleration, hit map, layout invariants |
+| Kotlin | gesture math, persistence, MIDI selection, permissions; Compose UI tests |
+| Plugin | host state, automation, MIDI, transport, 44.1/48/96, pluginval |
+| Performance | offline real-time factor, zero allocations in render |
+
+## Audio assertions
+
+Never compare full WAVs bit-exactly across compilers. Assert audible
+properties with tolerances:
+
+- RMS and peak in a window;
+- zero-crossing or autocorrelation frequency (±1 cent for tuned voices);
+- spectral centroid and selected FFT bins (sidebands for FM);
+- envelope attack/decay times (±1 ms);
+- maximum sample-to-sample delta at loop/stop seams;
+- finite output and no denormals for parameter extremes.
+
+Golden fixtures store hashes/fingerprints in the repo, not large audio files.
+`nop_render` can dump a reference WAV for manual review.
+
+## Screen assertions
+
+The screen renderer is deterministic: integer framebuffer, bitmap font, fixed
+time. Tests draw a page at a fixed logical size and hash the pixels (FNV-1a).
+A second test asserts two consecutive draws are identical. `nop_render`
+writes PPM/PNG frames for visual review and can be diffed against the mockups.
+
+Do not hash native panel screenshots in core CI; the panel is native. Test
+the shared geometry and hit map in core, and use Compose screenshot tests only
+when the layout stabilizes.
+
+## Realtime discipline
+
+A test installs a counting allocator, calls `Engine::render()` for several
+blocks after `prepare()`, and asserts zero allocations. This is a first-class
+test from slice 0. Also assert:
+
+- no file I/O or JNI in render;
+- output is finite for every parameter at min/max;
+- the engine survives sample-rate changes and repeated prepare/release;
+- tape capacity math and memory are enforced.
+
+## Slice 0 tests
+
+- `engine: silence before note-on`
+- `engine: A4 note renders 440 Hz ±1 cent`
+- `engine: note-off releases to silence`
+- `engine: gain scales output and clamps safely`
+- `engine: render performs no allocations`
+- `canvas: clear, rect, line and text are deterministic`
+- `screen: boot frame is non-empty and stable`
+- `screen: synth frame is non-empty and stable`
+- Android: app builds, native library loads, audio stream starts; draw and
+  note-on smoke test on the device.
+- Plugin: processor prepares, processes silence, and round-trips state.
+
+## Slice 1 tests
+
+- FM: topology/ratio/frequency produce expected carrier and sidebands.
+- Envelope: A/D/S/R timing and click-free note-off.
+- Polyphony: six voices, last-note priority, deterministic stealing.
+- Tape: record ramp, play back identical; punch region; undo bytes.
+- Mixer: level/pan law, limiter ceiling.
+- Project: save/load JSON + PCM, missing files, version field.
+- UI: T1–T4 page switching, encoder edits, frame hashes.
+- Plugin: automation writes, host transport, state restore.
+- Performance: worst-case six-voice FM + four tape tracks + FX offline.
+
+## CI
+
+- Linux: configure, build, `ctest`, ASan/UBSan job.
+- Android: `assembleDebug`, JVM unit tests.
+- Plugin: JUCE build + headless plugin check (nightly if slow).
+- Cache Gradle, CMake and JUCE. Keep the fast job under ~15 minutes.
+- Instrumented Android smoke test nightly on an emulator; physical-device
+  checks are manual and logged in `docs/device-testing.md`.

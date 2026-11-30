@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Nop72" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#06090C</item>
+        <item name="android:statusBarColor">#06090C</item>
+        <item name="android:navigationBarColor">#06090C</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:fontFamily">monospace</item>
+    </style>
+</resources>

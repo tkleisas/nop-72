@@ -1,0 +1,78 @@
+// Headless VST3 processor check: audio, MIDI, screen and state.
+
+#include "PluginProcessor.h"
+
+#include <juce_audio_processors/juce_audio_processors.h>
+
+#include <cmath>
+#include <cstdio>
+
+namespace {
+
+bool check(bool condition, const char* message) {
+    if (!condition) std::fprintf(stderr, "FAIL: %s\n", message);
+    return condition;
+}
+
+float rms(const juce::AudioBuffer<float>& buffer) {
+    double sum = 0.0;
+    int n = 0;
+    for (int ch = 0; ch < buffer.getNumChannels(); ++ch) {
+        for (int i = 0; i < buffer.getNumSamples(); ++i) {
+            const double s = buffer.getReadPointer(ch)[i];
+            sum += s * s;
+            ++n;
+        }
+    }
+    return n ? float(std::sqrt(sum / n)) : 0.0f;
+}
+
+}  // namespace
+
+int main() {
+    juce::ScopedJuceInitialiser_GUI juceInit;
+
+    Nop72AudioProcessor processor;
+    processor.setPlayConfigDetails(0, 2, 48000, 512);
+    processor.prepareToPlay(48000.0, 512);
+
+    juce::AudioBuffer<float> buffer(2, 512);
+    juce::MidiBuffer midi;
+    buffer.clear();
+    processor.processBlock(buffer, midi);
+    bool ok = check(rms(buffer) < 1e-6f, "silence before note-on");
+
+    midi.addEvent(juce::MidiMessage::noteOn(1, 69, 1.0f), 0);
+    processor.processBlock(buffer, midi);
+    ok &= check(rms(buffer) > 0.01f, "note-on produces audio");
+
+    midi.clear();
+    midi.addEvent(juce::MidiMessage::noteOff(1, 69), 0);
+    processor.processBlock(buffer, midi);
+    for (int i = 0; i < 40; ++i) {
+        midi.clear();
+        processor.processBlock(buffer, midi);
+    }
+    ok &= check(rms(buffer) < 1e-4f, "note-off releases");
+
+    juce::MemoryBlock state;
+    processor.getStateInformation(state);
+    ok &= check(state.getSize() > 16, "state is written");
+
+    Nop72AudioProcessor restored;
+    restored.setPlayConfigDetails(0, 2, 48000, 512);
+    restored.prepareToPlay(48000.0, 512);
+    restored.setStateInformation(state.getData(), int(state.getSize()));
+    ok &= check(std::abs(restored.apvts()
+                             .getRawParameterValue("level")
+                             ->load() -
+                         0.7f) < 0.01f,
+                "state restores level");
+
+    nop::ui::Canvas canvas(640, 320);
+    processor.renderScreen(canvas, 2000);
+    ok &= check(canvas.hash() != 0, "screen renders");
+
+    if (ok) std::printf("NOP-72 plugin check OK\n");
+    return ok ? 0 : 1;
+}

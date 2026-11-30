@@ -1,0 +1,109 @@
+# NOP-72
+
+**A digital tape instrument in the OP-1 tradition — one C++ engine, two frontends.**
+
+NOP-72 is a six-voice, monotimbral synthesizer and drum machine feeding a
+four-track digital tape recorder, with four color-coded encoders and the
+T1–T4 module grammar. The Android app uses Kotlin/Compose and Oboe. The
+desktop build is a JUCE VST3 and standalone. All musical logic lives in a
+portable C++20 core.
+
+> Status: **slice 0 — walking skeleton, running on a physical Android 15
+> phone.** Six-voice sine engine, shared boot/synth screens, Compose panel with
+> four encoders, snapshots and a two-octave keyboard, Oboe audio, and a
+> green VST3/standalone build. The FM engine and four-track tape are next.
+
+![NOP-72 slice 0 on the phone](docs/screenshot-slice0.png)
+
+## The instrument
+
+- **One sound at a time**, six voices. A sound preset is four modules:
+  `T1 ENGINE`, `T2 ENVELOPE`, `T3 FX`, `T4 LFO`.
+- **Four encoders** — ice blue, mint, bone, amber — edit the four parameters
+  of the selected module. `T1–T4` select the module (and the tape track /
+  mixer page in those modes).
+- **Four-track tape**: mono 16-bit at a fixed 48 kHz tape rate, six minutes
+  at 1× speed and twenty-four minutes at 1/4 speed. Punch recording, loop,
+  varispeed, reverse, tape stop, lift/split/drop, undo.
+- **Mixer**: four levels and pans, three-band EQ, master FX, drive and
+  compressor.
+- **Eight preset snapshots** per engine. In tape mode the same keys become
+  tape tricks.
+- **Sequencers** generate notes into the instrument; the tape is the
+  arrangement. Pattern, endless, arpeggio and tombola are planned.
+- **Screen**: 320×160 logical, drawn from C++ as a 640×320 bitmap and shared
+  by Android and VST3.
+
+## Repository shape
+
+```
+core/            pure C++20, no JUCE and no Android
+  include/nop/   engine, tape, synth, dsp, ui
+  src/
+app/             Android: Compose shell, JNI, Oboe
+plugin/          JUCE VST3 + standalone (a wrapper, no musical logic)
+tests/           doctest + CTest
+tools/           headless render / audit / bench tools
+docs/            architecture, tape and UI specs, mockups
+```
+
+Both frontends own only three things: an audio device, an input surface, and
+a way to show a bitmap.
+
+## Build
+
+### Desktop core and tests
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo
+cmake --build build -j
+ctest --test-dir build --output-on-failure
+```
+
+The VST3 build is opt-in and fetches JUCE if it is not present:
+
+```bash
+cmake -S . -B build-vst3 -DNOP_BUILD_VST3=ON
+cmake --build build-vst3 -j
+ctest --test-dir build-vst3 --output-on-failure
+```
+
+The VST3 and standalone artefacts land under
+`build-vst3/plugin/NOP72_artefacts/RelWithDebInfo/`. The headless
+`Nop72PluginCheck` exercises MIDI, audio, screen rendering and state.
+
+### Android
+
+```bash
+export JAVA_HOME=/home/tkleisas/Apps/android-studio/jbr
+./gradlew :app:assembleDebug :app:testDebugUnitTest
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb shell am start -n com.tkleisas.nop72/.MainActivity
+```
+
+`local.properties` points at the local SDK. The app currently targets
+`arm64-v8a`, Android 10+ (`minSdk 29`), NDK `27.2.12479018`, CMake `3.22.1`.
+
+## Testing
+
+TDD is the working method: each slice starts with a failing behavior test at
+the core seam. The core is tested headlessly with doctest and CTest; audio
+tests assert audible properties (tuning, envelope, RMS, spectra) with
+tolerances; screen tests hash deterministic frames; a counting allocator
+asserts that `Engine::render()` never allocates. See
+[docs/test-plan.md](docs/test-plan.md).
+
+## Design documents
+
+- [Architecture](docs/architecture.md)
+- [Tape specification](docs/tape-spec.md)
+- [UI specification](docs/ui-spec.md)
+- [Test plan](docs/test-plan.md)
+- [Visual mockups](docs/mockups/index.html)
+
+## License
+
+TBD. Reusing code from Michanisma (GPL-3.0-only) or shipping JUCE under its
+GPL option means NOP-72 should be GPL-3.0-only. A commercial JUCE license
+would allow a different license, but the Michanisma-derived parts would still
+carry GPL obligations. Decide before the first public release.

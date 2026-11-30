@@ -1,0 +1,170 @@
+# Architecture
+
+## Shape
+
+```
+core/                    pure C++20. The product.
+  engine                 instrument + tape + mixer + master
+  synth/                 FM, Pulse, String, ...
+  dsp/                   filters, envelopes, LFO, FX, limiter
+  tape/                  four-track recorder, undo, loop, speed
+  ui/canvas              RGBA immediate-mode drawing
+  ui/screen              320x160 logical pages, 640x320 framebuffer
+  ui/panel               normalized panel geometry + control IDs
+  project                JSON state + PCM tape files
+app/                     Android: Compose shell, JNI, Oboe
+plugin/                  JUCE VST3 + standalone
+tests/                   doctest + CTest
+tools/                   render, audit, bench
+```
+
+Both frontends own only an audio device, an input surface, and a way to show
+a bitmap. There is no musical logic in Kotlin and no musical logic in JUCE.
+
+## The model
+
+NOP-72 is deliberately not a step-sequencer groovebox. It is a monotimbral
+instrument plus a tape recorder:
+
+```
+keyboard / MIDI / sequencer
+        │
+        ▼
+┌─────────────────────────┐
+│ instrument (6 voices)   │
+│  T1 engine              │
+│  T2 envelope            │
+│  T3 FX                  │
+│  T4 LFO                 │
+└───────────┬─────────────┘
+            │ record bus (mono)
+            ▼
+┌─────────────────────────┐      ┌──────────────────────┐
+│ tape (4 mono tracks)    │─────►│ mixer                │
+│ rec / play / loop /     │      │ level, pan, 3-band EQ│
+│ speed / reverse / undo  │      └──────────┬───────────┘
+└─────────────────────────┘                 │
+                                            ▼
+                                  ┌──────────────────────┐
+                                  │ master FX → drive →  │
+                                  │ compressor → limiter │
+                                  └──────────┬───────────┘
+                                             ▼
+                                          stereo out
+```
+
+A preset is the four modules. Engine changes do not reset the envelope, FX or
+LFO; this is the OP-1's modular sound model and it is worth preserving.
+
+The four encoders are the primary edit surface. Their colors are the contract:
+the screen draws each of the four parameters in the matching encoder color.
+`T1–T4` choose the module; in tape mode they choose the track; in mixer mode
+they choose the mixer page. `1–8` are preset snapshots unless tape mode is
+active, where they are tape tricks.
+
+## Core boundaries
+
+The core exposes a small C ABI-free C++ API:
+
+```cpp
+nop::Engine engine;
+engine.prepare(sampleRate);
+engine.noteOn(note, velocity);
+engine.noteOff(note);
+engine.render(left, right, frames);
+```
+
+All parameter writes are atomics or lock-free commands consumed at the top of
+`render()`. UI reads of playhead, meters and scope data are atomics. No locks,
+no allocation, no JNI, no file I/O on the audio thread.
+
+Structural changes (engine switch, preset load, project load) go through a
+command queue and are applied at a block boundary. Tape recording writes into
+a preallocated buffer; a writer thread mirrors it to disk.
+
+## UI split
+
+The screen is the instrument display; the panel is the physical object.
+
+- **Screen**: C++ draws a 320×160 logical UI into a 640×320 ARGB
+  framebuffer. This is blitted to an Android `Bitmap` (`AndroidBitmap_lockPixels`)
+  and to a JUCE `Image`. The screen is not a touch surface; like the
+  hardware, editing happens through the encoders and keys.
+- **Panel**: native Compose on Android and JUCE on desktop. Core exposes
+  normalized geometry (`PanelLayout`) and stable control IDs; the frontends
+  draw the body, knobs, keys, shadows, and haptics. This keeps touch,
+  accessibility, and native gradients where they belong.
+
+The alternative — a single full-device framebuffer — was rejected for v1:
+it makes touch, haptics, text scaling, and accessibility much harder, and the
+panel is the part that benefits most from native rendering. A display-list
+architecture remains an option if the screen renderer outgrows the bitmap.
+
+## Frontends
+
+### Android
+
+- Compose shell in landscape, edge-to-edge, keep-screen-on.
+- Oboe output in C++; Kotlin never enters the audio callback.
+- 48 kHz, stereo float, low-latency/exclusive first, shared fallback.
+- Haptics on encoder detents and key presses.
+- Multi-touch keyboard: one pointer map, note-on/off, octave shift.
+- JNI surface is deliberately small: create/destroy, start/stop, draw,
+  note on/off, encoder deltas, button events, state snapshots.
+
+### VST3 / standalone
+
+- `plugin/` owns one `Engine`; the editor draws the same screen bitmap and a
+  native JUCE panel with four knobs.
+- Host parameters are a curated flat table with stable IDs, mapped to core
+  atomics. The tape transport follows host play/stop/locate when `SYNC` is on;
+  `FREE` runs the tape independently. Standalone is always free-run.
+- Tape audio is a sidecar project folder (`Documents/NOP-72/<project>/`)
+  referenced by plugin state. Host state cannot reasonably carry 138 MB.
+  “Export project” writes a portable zip of JSON + PCM.
+- A headless plugin check exercises state, automation, MIDI, transport and
+  sample rates.
+
+## Project state
+
+```
+project/
+  project.json      schema version, sound, mixer, master, markers, UI prefs
+  tape/track1.pcm   mono int16, 48 kHz
+  tape/track2.pcm
+  tape/track3.pcm
+  tape/track4.pcm
+  samples/          imported samples
+```
+
+WAV/Ogg are export formats, not the working tape format. Raw PCM avoids
+rewriting headers during punch edits; the app can rebuild a WAV for export or
+recovery. The JSON is versioned from the first commit.
+
+## Reuse map
+
+We reuse Michanisma's *architecture discipline*, not its code:
+
+| Take | Leave |
+|---|---|
+| Pure core with no JUCE/Android dependencies | 128×64 mono screen |
+| Oboe callback in C++, atomics at the seams | 8-track step-sequencer model |
+| Headless render/audit tools and CI shape | 2×4 grid/list page grammar |
+| JUCE wrapper with no musical logic | 450 host parameters |
+| `Canvas` as a testable software framebuffer | its exact font and visual language |
+
+If any code is lifted from Michanisma, NOP-72 becomes GPL-3.0-only. Prefer
+reimplementation unless the license decision is explicit.
+
+## Roadmap
+
+1. **Slice 0 — bench**: build system, tests, sine engine, boot screen,
+   Oboe/Compose shell, JUCE wrapper, CI.
+2. **Slice 1 — play/record**: FM engine, ADSR, six voices, four-track
+   record/play, mixer, save/load.
+3. **Slice 2 — tape machine**: loop, speed, reverse, tape stop, lift/split/
+   drop, undo, tricks, meters.
+4. **Slice 3 — sound design**: Pulse/String, preset FX, LFO, snapshots,
+   drum/sampler, sequencers.
+5. **Slice 4 — platform**: VST3 automation/host sync, MIDI USB/BLE, album
+   export, settings, accessibility, performance polish.

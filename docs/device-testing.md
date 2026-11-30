@@ -1,0 +1,56 @@
+# Device testing
+
+## Slice 0 target
+
+| | |
+|---|---|
+| Device | Realme RMX3760 |
+| OS | Android 15 |
+| Display | 720 × 1600, 320 dpi, used in landscape |
+| Audio API | Oboe low-latency |
+| Build | `:app:assembleDebug`, arm64-v8a |
+
+## Commands
+
+```bash
+export JAVA_HOME=/home/tkleisas/Apps/android-studio/jbr
+./gradlew :app:assembleDebug :app:testDebugUnitTest
+ADB=/home/tkleisas/Android/Sdk/platform-tools/adb
+$ADB install -r app/build/outputs/apk/debug/app-debug.apk
+$ADB shell am start -n com.tkleisas.nop72/.MainActivity
+$ADB exec-out screencap -p > build/phone.png
+$ADB logcat -d -s NOP72:* | tail
+```
+
+Encoder and key smoke tests:
+
+```bash
+# Drag the pitch knob (screen coordinates are landscape pixels).
+$ADB shell input swipe 600 446 600 350 600
+
+# Hold a white key for three seconds and watch the RMS log.
+$ADB shell input motionevent DOWN 800 650
+sleep 3
+$ADB shell input motionevent UP 800 650
+```
+
+## Results (2026-11-30)
+
+- Oboe stream opened at 48 kHz, stereo float.
+- Buffer: 960 frames (20 ms) on this device; xruns 0 after the first callback.
+- Held key: RMS ≈ 0.099, voices 1/6 on the screen.
+- PLAY starts a six-note demo arpeggio; RMS stays above 0.03 while running and returns to 0 after STOP/PLAY-off.
+- Pitch encoder drag: +3.8 st, screen and knob value in agreement.
+- Boot screen → synth screen after 1.6 s.
+- Keyboard press highlights the key and releases cleanly.
+- No JNI on the audio callback; the Kotlin frame loop only blits the bitmap.
+
+## Known gaps
+
+- 960-frame buffer is stable but not yet low-latency. Tune Oboe burst/buffer
+  size per device; measure round-trip latency rather than trusting the log.
+- Audio focus and route changes are not handled yet.
+- Haptics are wired in code but not measured on the device.
+- T2–T4, DRUM, TAPE, MIXER, SEQ and ARP are visual placeholders in slice 0.
+- The screen is a 640×320 bitmap scaled to the panel; the next slice can render
+  at device resolution if the text feels soft on other panels.
