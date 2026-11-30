@@ -39,24 +39,19 @@ geometry and control IDs from core.
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│ NOP-72                                      DIGITAL TAPE     │
-│                                                              │
-│   [transport]        ┌──────────────────────┐   [modes]      │
-│   play stop rec      │       SCREEN         │   synth        │
-│   loop in out        │      320 × 160       │   drum         │
-│   arrows shift       └──────────────────────┘   tape         │
-│                      [T1] [T2] [T3] [T4]        mixer        │
-│                                                              │
-│                    (B)   (G)   (W)   (A)    ← encoders       │
-│                                                              │
-│                    [1][2][3][4][5][6][7][8]  ← presets       │
-│                                                              │
-│  ┌────────────────────────────────────────────────────────┐  │
-│  │                  two-octave keyboard                   │  │
-│  └────────────────────────────────────────────────────────┘  │
+│ NOP-72                                   6 VOICE / 4 TRACK    │
+│ ┌─────────────────────────────┐  TRANSPORT          MODES    │
+│ │                             │  [◀◀][▶][■]        [∿][drum] │
+│ │           SCREEN            │  [●][↻][⇧]        [tape][mix]│
+│ │          ~half width        │  [in][out][undo]   [seq][arp]│
+│ │                             │  [split][lift]               │
+│ └─────────────────────────────┘  (B)  (G)  (W)  (A)  ← knobs │
+│ [T1] [T2] [T3] [T4]              [1][2][3][4][5][6][7][8]    │
+│ ┌──────────────────────────────────────────────────────────┐ │
+│ │                full-width keyboard (taller)              │ │
+│ └──────────────────────────────────────────────────────────┘ │
 └──────────────────────────────────────────────────────────────┘
 ```
-
 - Body: graphite, matte, slightly cool. Recessed screen. No logo or trade
   dress copied from Teenage Engineering.
 - Encoders: knurled cylinders with colored anodized rings and a white
@@ -79,11 +74,13 @@ geometry and control IDs from core.
 
 ### Android adaptation
 
-Landscape, edge-to-edge, keep screen on. On a phone the screen and four
-encoders are always visible; T1–T4 and 1–8 collapse to a single row under the
-screen; the keyboard is one or two octaves depending on width. On tablets and
-desktop the full panel is shown. The VST3 editor is resizable and can collapse
-the keyboard; QWERTY note input is available on desktop.
+Landscape, edge-to-edge, keep screen on. The phone layout puts the screen on
+the left, the transport/mode blocks and the four encoders on the right, and
+the keyboard across the full bottom width. This gives the keyboard roughly
+200 px of height and makes the encoders larger. T1–T4 sit under the screen;
+1–8 sit under the encoders. On tablets and desktop the same proportions
+scale; the VST3 editor is resizable and can collapse the keyboard. QWERTY
+note input is available on desktop.
 
 ## Interaction grammar
 

@@ -72,7 +72,7 @@ private class NopTextSizes(density: Density) {
     val label = with(density) { 9.5.sp.toPx() }
     val value = with(density) { 11.5.sp.toPx() }
     val mode = with(density) { 12.5.sp.toPx() }
-    val brand = with(density) { 20.sp.toPx() }
+    val brand = with(density) { 14.sp.toPx() }
 }
 
 private class NopTextPainter(
@@ -157,13 +157,17 @@ private class PanelGeometry(val w: Float, val h: Float) {
         val margin = min(w, h) * 0.02f
         body = RectF(margin, margin, w - margin, h - margin)
 
-        val screenH = min(h * 0.44f, w * 0.215f)
+        // Screen on the left, control surface on the right, full-width
+        // keyboard along the bottom. This is the layout that buys vertical
+        // space for a taller keyboard and larger encoders.
+        val screenH = h * 0.515f
         val screenW = screenH * 2f
-        val screenY = h * 0.055f
-        screen = RectF((w - screenW) / 2f, screenY,
-            (w + screenW) / 2f, screenY + screenH)
+        val screenX = body.left + w * 0.016f
+        val screenY = h * 0.095f
+        screen = RectF(screenX, screenY, screenX + screenW,
+            screenY + screenH)
 
-        val tY = screen.bottom + h * 0.014f
+        val tY = screen.bottom + h * 0.013f
         val tH = h * 0.050f
         val tGap = screenW * 0.012f
         tKeys = (0 until 4).map { i ->
@@ -172,46 +176,51 @@ private class PanelGeometry(val w: Float, val h: Float) {
                 tY + tH)
         }
 
-        encoderR = min(h * 0.048f, screenW * 0.06f)
-        val encoderCy = tY + tH + h * 0.060f
+        val rightX = screen.right + w * 0.0125f
+        val rightW = body.right - rightX - w * 0.01f
+        encoderR = min(h * 0.056f, rightW * 0.055f)
+        val encoderCy = h * 0.47f
         encoders = (0 until 4).map { i ->
-            Offset(screen.left + screenW * (i + 0.5f) / 4f, encoderCy)
+            Offset(rightX + rightW * (i + 0.5f) / 4f, encoderCy)
         }
-        labelY = encoderCy + encoderR + h * 0.022f
+        labelY = encoderCy + encoderR + h * 0.028f
 
-        presetY = labelY + h * 0.07f
+        presetY = h * 0.62f
         val presetH = h * 0.045f
-        val presetGap = screenW * 0.01f
+        val presetGap = rightW * 0.006f
         presets = (0 until 8).map { i ->
-            val left = screen.left + i * screenW / 8f
+            val left = rightX + i * rightW / 8f
             RectF(left + presetGap / 2f, presetY,
-                left + screenW / 8f - presetGap / 2f, presetY + presetH)
+                left + rightW / 8f - presetGap / 2f, presetY + presetH)
         }
 
-        val keyboardY = presetY + presetH + h * 0.015f
-        keyboard = RectF(body.left + w * 0.035f, keyboardY,
-            body.right - w * 0.035f, body.bottom - h * 0.01f)
+        val keyboardY = h * 0.695f
+        keyboard = RectF(body.left + w * 0.025f, keyboardY,
+            body.right - w * 0.025f, body.bottom - h * 0.01f)
 
-        // A three-column transport block, four rows. Big enough for a thumb.
-        val leftSpace = screen.left - body.left
-        val sideMargin = w * 0.012f
-        val gap = w * 0.006f
-        val rowGap = h * 0.012f
-        val transportW = min(h * 0.22f,
-            (leftSpace - 2f * sideMargin - 2f * gap) / 3f)
-        val transportH = h * 0.075f
-        val transportBlockW = 3f * transportW + 2f * gap
-        val transportX = body.left + (leftSpace - transportBlockW) / 2f
-        val transportY = screen.top + h * 0.09f
+        // Transport block on the upper right: three columns, four rows.
+        val sideGap = w * 0.006f
+        val rowGap = h * 0.009f
+        val transportH = h * 0.070f
+        val modeGap = w * 0.007f
+        val modeW = min(h * 0.195f, rightW * 0.20f)
+        val modeH = h * 0.070f
+        val modeBlockW = 2f * modeW + modeGap
+        val transportAreaW = rightW - modeBlockW - w * 0.012f
+        val transportW = min(h * 0.20f,
+            (transportAreaW - 2f * sideGap) / 3f)
+        val transportBlockW = 3f * transportW + 2f * sideGap
+        val transportX = rightX
+        val transportY = screen.top
         val rows = listOf(3, 3, 3, 2)
         val rects = mutableListOf<RectF>()
         for (row in rows.indices) {
             val count = rows[row]
             val y = transportY + row * (transportH + rowGap)
-            val blockW = count * transportW + (count - 1) * gap
+            val blockW = count * transportW + (count - 1) * sideGap
             val x0 = transportX + (transportBlockW - blockW) / 2f
             for (col in 0 until count) {
-                val x = x0 + col * (transportW + gap)
+                val x = x0 + col * (transportW + sideGap)
                 rects += RectF(x, y, x + transportW, y + transportH)
             }
         }
@@ -220,15 +229,9 @@ private class PanelGeometry(val w: Float, val h: Float) {
         stopRect = transport[2]
         shiftRect = transport[5]
 
-        // Two-column mode block, centered in the right-hand space.
-        val rightSpace = body.right - screen.right
-        val modeGap = w * 0.007f
-        val modeW = min(h * 0.26f,
-            (rightSpace - 2f * sideMargin - modeGap) / 2f)
-        val modeH = h * 0.075f
-        val modeBlockW = 2f * modeW + modeGap
-        val modeX = screen.right + (rightSpace - modeBlockW) / 2f
-        val modeY = screen.top + h * 0.09f
+        // Mode block to the right of the transport.
+        val modeX = transportX + transportBlockW + w * 0.012f
+        val modeY = screen.top
         modes = (0 until 6).map { i ->
             val col = i % 2
             val row = i / 2
@@ -663,16 +666,17 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
         center = Offset(body.left + 30f, body.top + 28f),
     )
     val brandX = body.left + 44f
-    val brandY = body.top + 38f
+    val brandY = body.top + t.brand
     label(r, "NOP", brandX, brandY, t.brand, NopColors.ink,
         weight = NopFontWeight.Medium, spacing = 0.10f)
     val nopW = r.painter.measure("NOP", t.brand, NopFontWeight.Medium, 0.10f)
     label(r, "72", brandX + nopW + 6f, brandY, t.brand, NopColors.amber,
         weight = NopFontWeight.Medium, spacing = 0.10f)
-    label(r, "DIGITAL TAPE INSTRUMENT", brandX, brandY + t.tiny * 1.7f,
-        t.tiny, NopColors.dim, spacing = 0.10f)
-    label(r, "6 VOICE / 4 TRACK / 48K", body.right - 24f, body.top + 38f,
-        t.small, NopColors.dim, APaint.Align.RIGHT, spacing = 0.06f)
+    label(r, "DIGITAL TAPE INSTRUMENT", brandX,
+        brandY + t.tiny * 1.35f, t.tiny, NopColors.dim, spacing = 0.10f)
+    label(r, "6 VOICE / 4 TRACK / 48K", body.right - 24f,
+        body.top + 18f, t.small, NopColors.dim, APaint.Align.RIGHT,
+        spacing = 0.06f)
 
     // Screen.
     val s = g.screen
@@ -757,8 +761,6 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
     }
 
     // Presets.
-    label(r, "SNAPSHOTS", g.presets[0].left, g.presetY - t.tiny * 0.6f,
-        t.tiny, NopColors.faint, spacing = 0.08f)
     for (i in 0 until 8) {
         val rect = g.presets[i]
         val active = i == ui.activePreset

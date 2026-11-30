@@ -48,8 +48,11 @@ $ADB shell input motionevent UP 800 650
 - The display now uses Barlow Light/Regular/Medium at 2x supersampling, 2–3 px
   strokes, and a scope whose trace starts at the inner left edge without a
   vertical seam.
-- Transport and mode keys are vector symbols, not labels; touch targets were
-  enlarged to a 3x4 transport block and a 2x3 mode block.
+- Transport and mode keys are vector symbols, not labels; touch targets are a
+  3x4 transport block and a 2x3 mode block.
+- The phone layout now puts the screen on the left and the control surface on
+  the right, with a full-width ~200 px keyboard along the bottom. The four
+  encoders are larger and sit above the snapshots.
 - No JNI on the audio callback; the Kotlin frame loop only blits the bitmap.
 
 ## Known gaps
