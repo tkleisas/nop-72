@@ -90,8 +90,9 @@ The screen is the instrument display; the panel is the physical object.
   it down, and blits the result to an Android `Bitmap`
   (`AndroidBitmap_lockPixels`) and a JUCE `Image`. Barlow is embedded as a
   TTF and rasterized with `stb_truetype`; the supersampling keeps the 2–3 px
-  line work and type clean. The screen is not a touch surface; like the
-  hardware, editing happens through the encoders and keys.
+  line work and type clean. Slice 1 pages are FM, ENV, FX, LFO, TAPE and
+  MIXER. The screen is not a touch surface; editing happens through the
+  encoders and keys.
 - **Panel**: native Compose on Android and JUCE on desktop. Core exposes
   normalized geometry (`PanelLayout`) and stable control IDs; the frontends
   draw the body, knobs, keys, shadows, and haptics. This keeps touch,
@@ -132,10 +133,10 @@ architecture remains an option if the screen renderer outgrows the bitmap.
 ```
 project/
   project.json      schema version, sound, mixer, master, markers, UI prefs
-  tape/track1.pcm   mono int16, 48 kHz
-  tape/track2.pcm
-  tape/track3.pcm
-  tape/track4.pcm
+  tape1.pcm         mono int16, 48 kHz
+  tape2.pcm
+  tape3.pcm
+  tape4.pcm
   samples/          imported samples
 ```
 
@@ -160,12 +161,13 @@ reimplementation unless the license decision is explicit.
 
 ## Roadmap
 
-1. **Slice 0 — bench**: build system, tests, sine engine, boot screen,
+1. **Slice 0 — bench (done)**: build system, tests, boot screen,
    Oboe/Compose shell, JUCE wrapper, CI.
-2. **Slice 1 — play/record**: FM engine, ADSR, six voices, four-track
-   record/play, mixer, save/load.
+2. **Slice 1 — play/record (done)**: four-operator FM, hard ADSR, delay FX,
+   LFO, six voices, four-track record/play and undo, mixer levels/pans,
+   versioned JSON + PCM project.
 3. **Slice 2 — tape machine**: loop, speed, reverse, tape stop, lift/split/
-   drop, undo, tricks, meters.
+   drop, tricks, meters.
 4. **Slice 3 — sound design**: Pulse/String, preset FX, LFO, snapshots,
    drum/sampler, sequencers.
 5. **Slice 4 — platform**: VST3 automation/host sync, MIDI USB/BLE, album

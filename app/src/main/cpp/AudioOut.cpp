@@ -60,7 +60,7 @@ oboe::Result AudioOut::start(Engine* engine) {
         return result;
     }
 
-    mEngine->prepare(double(mStream->getSampleRate()));
+    mEngine->prepareStream(double(mStream->getSampleRate()));
     LOGI("stream: %d Hz, %d ch, %d frames/burst, sharing %d, api %s, "
          "buffer %d, capacity %d",
          mStream->getSampleRate(), mStream->getChannelCount(),

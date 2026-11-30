@@ -22,6 +22,8 @@ constexpr Color kBlue = rgba(0x6f, 0xd3, 0xff);
 constexpr Color kMint = rgba(0x7c, 0xff, 0xb2);
 constexpr Color kBone = rgba(0xed, 0xe9, 0xdc);
 constexpr Color kAmber = rgba(0xff, 0xb1, 0x5c);
+constexpr Color kRed = rgba(0xff, 0x5a, 0x5a);
+constexpr Color kDimBlue = rgba(0x2c, 0x5b, 0x6d);
 
 constexpr int kW = 640;
 constexpr int kH = 320;
@@ -44,8 +46,7 @@ void header(Canvas& c, std::string_view mode, std::string_view preset,
     c.text(kW - 16 - c.textWidth(bpm, 11), 12, bpm, 11, kDim);
 }
 
-void tabs(Canvas& c, int active) {
-    constexpr std::string_view names[4] = {"ENGINE", "ENV", "FX", "LFO"};
+void tabs(Canvas& c, int active, const std::string_view names[4]) {
     constexpr Color colors[4] = {kBlue, kMint, kBone, kAmber};
     for (int i = 0; i < 4; ++i) {
         const int x = 16 + i * 152;
@@ -65,14 +66,263 @@ void smallFooter(Canvas& c, Color color, int x, std::string_view label,
     c.text(x + 15, 296, value, 13, kInk);
 }
 
-std::string_view engineName() { return "SINE"; }
-
 void formatMs(char* out, size_t size, float ms) {
     if (ms < 10.0f) {
         std::snprintf(out, size, "%.1f MS", double(ms));
     } else {
         std::snprintf(out, size, "%.0f MS", double(ms));
     }
+}
+
+void formatTime(char* out, size_t size, double seconds) {
+    if (seconds < 0.0) seconds = 0.0;
+    const int total = int(seconds + 0.5);
+    std::snprintf(out, size, "%d:%02d", total / 60, total % 60);
+}
+
+void hexagon(Canvas& c, int cx, int cy, int radius, Color color,
+             int thickness) {
+    int px = 0;
+    int py = 0;
+    for (int i = 0; i <= 6; ++i) {
+        const float angle = (float(i) * 60.0f - 90.0f) *
+                            3.14159265358979323846f / 180.0f;
+        const int x = cx + int(std::cos(angle) * float(radius));
+        const int y = cy + int(std::sin(angle) * float(radius));
+        if (i > 0) c.line(px, py, x, y, color, thickness);
+        px = x;
+        py = y;
+    }
+}
+
+void paramRow(Canvas& c, const Engine& engine, int page,
+              const std::string_view names[4], const Color colors[4],
+              const char* const shown[4]) {
+    for (int i = 0; i < 4; ++i) {
+        const int x = 24 + i * 148;
+        c.text(x, 205, names[i], 11, colors[i]);
+        c.text(x, 220, shown[i], 22, kInk, FW::Light);
+        c.fillRect(x, 252, 128, 4, kRuleSoft);
+        c.fillRect(x, 252,
+                   int(std::clamp(engine.param(page * 4 + i), 0.0f, 1.0f) *
+                       128.0f),
+                   4, colors[i]);
+    }
+}
+
+void pageFooter(Canvas& c, const Engine& engine, std::string_view pageName) {
+    c.line(0, 274, kW, 274, kRuleSoft, 2);
+    smallFooter(c, kBlue, 16, "ENGINE", pageName);
+    char voices[16] = {};
+    std::snprintf(voices, sizeof(voices), "%d / 6", engine.activeVoices());
+    smallFooter(c, kMint, 184, "VOICES", voices);
+    smallFooter(c, kBone, 352, "AUDIO", "48.0 KHZ");
+    smallFooter(c, kAmber, 520, "SLICE", "01");
+}
+
+void drawFmPage(Canvas& c, const Engine& engine) {
+    header(c, "SYNTH", "FM", "A / 00:00:00", "120.0 BPM");
+    constexpr std::string_view tabNames[4] = {"ENGINE", "ENV", "FX", "LFO"};
+    tabs(c, 0, tabNames);
+
+    const int sx = 24;
+    const int sy = 78;
+    const int sw = kW - 48;
+    const int sh = 116;
+    c.fillRect(sx, sy, sw, sh, rgba(0x08, 0x0b, 0x0f));
+    c.strokeRect(sx, sy, sw, sh, kRuleSoft, 2);
+    const int cx = kW / 2;
+    const int op1x = cx;
+    const int op1y = sy + 30;
+    const int op2x = cx;
+    const int op2y = sy + 68;
+    const int op3x = cx - 78;
+    const int op3y = sy + 92;
+    const int op4x = cx + 78;
+    const int op4y = sy + 92;
+    c.line(op1x, op1y, op2x, op2y, kRule, 2);
+    c.line(op2x, op2y, op3x, op3y, kRule, 2);
+    c.line(op2x, op2y, op4x, op4y, kRule, 2);
+    hexagon(c, op1x, op1y, 22, kBlue, 2);
+    hexagon(c, op2x, op2y, 22, kMint, 2);
+    hexagon(c, op3x, op3y, 22, kBone, 2);
+    hexagon(c, op4x, op4y, 22, kAmber, 2);
+    centered(c, op1x, op1y - 8, "1", 16, kBlue, FW::Medium);
+    centered(c, op2x, op2y - 8, "2", 16, kMint, FW::Medium);
+    centered(c, op3x, op3y - 8, "3", 16, kBone, FW::Medium);
+    centered(c, op4x, op4y - 8, "4", 16, kAmber, FW::Medium);
+    c.text(sx + 10, sy + 9, "FM", 14, kBlue);
+    c.fillRect(sx + sw - 46, sy + 7, 38, 16, rgba(0x0d, 0x11, 0x16));
+    c.strokeRect(sx + sw - 46, sy + 7, 38, 16, kRule, 2);
+    c.text(sx + sw - 38, sy + 9, "T1", 12, kBone, FW::Medium);
+
+    constexpr std::string_view names[4] = {"FM AMT", "RATIO", "TOPOLOGY",
+                                           "DETUNE"};
+    constexpr Color colors[4] = {kBlue, kMint, kBone, kAmber};
+    constexpr const char* topologies[4] = {"SERIAL", "PARALLEL", "TWIN",
+                                           "STACK"};
+    const float amount = engine.actual(0);
+    const float ratio = engine.actual(1);
+    const int topology = std::clamp(int(std::lround(engine.actual(2))), 0, 3);
+    const float detune = engine.actual(3);
+    char shown[4][24] = {};
+    std::snprintf(shown[0], sizeof(shown[0]), "%d%%",
+                  int(amount * 100.0f + 0.5f));
+    std::snprintf(shown[1], sizeof(shown[1]), "%.2f", double(ratio));
+    std::snprintf(shown[2], sizeof(shown[2]), "%s", topologies[topology]);
+    std::snprintf(shown[3], sizeof(shown[3]), "%+.0f CT",
+                  double(detune * 100.0f));
+    const char* shownPtr[4] = {shown[0], shown[1], shown[2], shown[3]};
+    paramRow(c, engine, 0, names, colors, shownPtr);
+    pageFooter(c, engine, "FM");
+}
+
+void drawEnvPage(Canvas& c, const Engine& engine) {
+    header(c, "SYNTH", "ENV", "A / 00:00:00", "120.0 BPM");
+    constexpr std::string_view tabNames[4] = {"ENGINE", "ENV", "FX", "LFO"};
+    tabs(c, 1, tabNames);
+
+    const float a = engine.actual(4);
+    const float d = engine.actual(5);
+    const float s = engine.actual(6);
+    const float r = engine.actual(7);
+    const int sx = 24;
+    const int sy = 78;
+    const int sw = kW - 48;
+    const int sh = 116;
+    c.fillRect(sx, sy, sw, sh, rgba(0x08, 0x0b, 0x0f));
+    c.strokeRect(sx, sy, sw, sh, kRuleSoft, 2);
+    c.line(sx + 1, sy + sh / 2, sx + sw - 1, sy + sh / 2, kRuleSoft, 1);
+
+    const float hold = 0.25f;
+    const float total = std::max(0.2f, a + d + hold + r);
+    const int x0 = sx + 20;
+    const int x1 = sx + sw - 20;
+    const int span = x1 - x0;
+    const int top = sy + 12;
+    const int bottom = sy + sh - 12;
+    const int sustainY = bottom - int((bottom - top) * s);
+    const int ax = x0 + int(span * a / total);
+    const int dx = ax + int(span * d / total);
+    const int hx = dx + int(span * hold / total);
+    c.line(x0, bottom, ax, top, kMint, 2);
+    c.line(ax, top, dx, sustainY, kMint, 2);
+    c.line(dx, sustainY, hx, sustainY, kMint, 2);
+    c.line(hx, sustainY, x1, bottom, kMint, 2);
+    c.fillCircle(ax, top, 4, kMint);
+    c.fillCircle(dx, sustainY, 4, kAmber);
+    c.fillCircle(hx, sustainY, 4, kBone);
+    c.fillCircle(x1, bottom, 4, kRed);
+    c.text(sx + sw - 10 - c.textWidth("ADSR", 14), sy + 9, "ADSR", 14,
+           kMint);
+
+    constexpr std::string_view names[4] = {"ATTACK", "DECAY", "SUSTAIN",
+                                           "RELEASE"};
+    constexpr Color colors[4] = {kBlue, kMint, kBone, kAmber};
+    char shown[4][24] = {};
+    formatMs(shown[0], sizeof(shown[0]), a * 1000.0f);
+    formatMs(shown[1], sizeof(shown[1]), d * 1000.0f);
+    std::snprintf(shown[2], sizeof(shown[2]), "%d%%", int(s * 100.0f + 0.5f));
+    formatMs(shown[3], sizeof(shown[3]), r * 1000.0f);
+    const char* shownPtr[4] = {shown[0], shown[1], shown[2], shown[3]};
+    paramRow(c, engine, 1, names, colors, shownPtr);
+    pageFooter(c, engine, "ENV");
+}
+
+void drawFxPage(Canvas& c, const Engine& engine) {
+    header(c, "SYNTH", "FX", "A / 00:00:00", "120.0 BPM");
+    constexpr std::string_view tabNames[4] = {"ENGINE", "ENV", "FX", "LFO"};
+    tabs(c, 2, tabNames);
+
+    const float time = engine.actual(8);
+    const float feedback = engine.actual(9);
+    const int sx = 24;
+    const int sy = 78;
+    const int sw = kW - 48;
+    const int sh = 116;
+    c.fillRect(sx, sy, sw, sh, rgba(0x08, 0x0b, 0x0f));
+    c.strokeRect(sx, sy, sw, sh, kRuleSoft, 2);
+    const int mid = sy + sh / 2;
+    c.line(sx + 12, mid, sx + sw - 12, mid, kRule, 1);
+    const int spacing = std::clamp(int(30.0f + time * 100.0f), 34, 92);
+    for (int i = 0; i < 7; ++i) {
+        const int x = sx + 45 + i * spacing;
+        if (x > sx + sw - 20) break;
+        const float level = std::pow(0.55f + 0.35f * feedback, float(i));
+        const int h = int(8.0f + 40.0f * level);
+        c.fillRect(x, mid - h, 5, h * 2, i == 0 ? kAmber : kDimBlue);
+        c.fillCircle(x + 2, mid, 3, i == 0 ? kAmber : kBone);
+    }
+    c.text(sx + sw - 10 - c.textWidth("DELAY", 14), sy + 9, "DELAY", 14,
+           kAmber);
+
+    constexpr std::string_view names[4] = {"TIME", "FEEDBACK", "TONE", "MIX"};
+    constexpr Color colors[4] = {kBlue, kMint, kBone, kAmber};
+    char shown[4][24] = {};
+    formatMs(shown[0], sizeof(shown[0]), time * 1000.0f);
+    std::snprintf(shown[1], sizeof(shown[1]), "%d%%",
+                  int(feedback * 100.0f + 0.5f));
+    std::snprintf(shown[2], sizeof(shown[2]), "%.0f HZ",
+                  double(engine.actual(10)));
+    std::snprintf(shown[3], sizeof(shown[3]), "%d%%",
+                  int(engine.actual(11) * 100.0f + 0.5f));
+    const char* shownPtr[4] = {shown[0], shown[1], shown[2], shown[3]};
+    paramRow(c, engine, 2, names, colors, shownPtr);
+    pageFooter(c, engine, "FX");
+}
+
+void drawLfoPage(Canvas& c, const Engine& engine) {
+    header(c, "SYNTH", "LFO", "A / 00:00:00", "120.0 BPM");
+    constexpr std::string_view tabNames[4] = {"ENGINE", "ENV", "FX", "LFO"};
+    tabs(c, 3, tabNames);
+
+    const float rate = engine.actual(12);
+    const float depth = engine.actual(13);
+    const int shape = std::clamp(int(std::lround(engine.actual(14))), 0, 3);
+    const int sx = 24;
+    const int sy = 78;
+    const int sw = kW - 48;
+    const int sh = 116;
+    c.fillRect(sx, sy, sw, sh, rgba(0x08, 0x0b, 0x0f));
+    c.strokeRect(sx, sy, sw, sh, kRuleSoft, 2);
+    const int mid = sy + sh / 2;
+    c.line(sx + 1, mid, sx + sw - 1, mid, kRuleSoft, 1);
+    const float amp = 10.0f + 38.0f * depth;
+    int prevX = sx + 8;
+    int prevY = mid;
+    const int samples = 400;
+    for (int i = 0; i <= samples; ++i) {
+        const float u = float(i) / float(samples);
+        const float phase = std::fmod(u * (1.0f + rate / 4.0f), 1.0f);
+        float v = 0.0f;
+        switch (shape) {
+            case 1: v = 1.0f - 4.0f * std::abs(phase - 0.5f); break;
+            case 2: v = 2.0f * phase - 1.0f; break;
+            case 3: v = phase < 0.5f ? 1.0f : -1.0f; break;
+            default: v = std::sin(6.2831853f * phase); break;
+        }
+        const int x = sx + 8 + int(u * float(sw - 16));
+        const int y = mid - int(v * amp);
+        c.line(prevX, prevY, x, y, kBone, 2);
+        prevX = x;
+        prevY = y;
+    }
+    c.text(sx + 10, sy + 9, "LFO", 14, kBone);
+
+    constexpr std::string_view names[4] = {"RATE", "DEPTH", "SHAPE", "DEST"};
+    constexpr Color colors[4] = {kBlue, kMint, kBone, kAmber};
+    constexpr const char* shapes[4] = {"SINE", "TRI", "SAW", "SQR"};
+    constexpr const char* dests[4] = {"PITCH", "FM", "AMP", "PAN"};
+    const int dest = std::clamp(int(std::lround(engine.actual(15))), 0, 3);
+    char shown[4][24] = {};
+    std::snprintf(shown[0], sizeof(shown[0]), "%.2f HZ", double(rate));
+    std::snprintf(shown[1], sizeof(shown[1]), "%d%%",
+                  int(depth * 100.0f + 0.5f));
+    std::snprintf(shown[2], sizeof(shown[2]), "%s", shapes[shape]);
+    std::snprintf(shown[3], sizeof(shown[3]), "%s", dests[dest]);
+    const char* shownPtr[4] = {shown[0], shown[1], shown[2], shown[3]};
+    paramRow(c, engine, 3, names, colors, shownPtr);
+    pageFooter(c, engine, "LFO");
 }
 
 }  // namespace
@@ -87,8 +337,161 @@ void Screen::draw(Canvas& canvas, const Engine& engine, uint64_t nowMs) {
     const uint64_t elapsed = nowMs >= m_beginMs ? nowMs - m_beginMs : 0;
     if (elapsed < 1600) {
         drawBoot(canvas, nowMs);
-    } else {
-        drawSynth(canvas, engine, nowMs);
+        return;
+    }
+    switch (m_mode) {
+        case Mode::Tape:
+            drawTape(canvas, engine, nowMs);
+            break;
+        case Mode::Mixer:
+            drawMixer(canvas, engine, nowMs);
+            break;
+        case Mode::Synth:
+        default:
+            drawSynth(canvas, engine, nowMs);
+            break;
+    }
+}
+
+void Screen::drawSynth(Canvas& c, const Engine& engine,
+                       uint64_t) const {
+    c.clear(kBg);
+    switch (m_page) {
+        case SynthPage::Env:
+            drawEnvPage(c, engine);
+            break;
+        case SynthPage::Fx:
+            drawFxPage(c, engine);
+            break;
+        case SynthPage::Lfo:
+            drawLfoPage(c, engine);
+            break;
+        case SynthPage::Fm:
+        default:
+            drawFmPage(c, engine);
+            break;
+    }
+}
+
+void Screen::drawTape(Canvas& c, const Engine& engine, uint64_t) const {
+    c.clear(kBg);
+    header(c, "TAPE", "PROJECT", "A / 00:00:00", "120.0 BPM");
+    constexpr std::string_view tabNames[4] = {"TRK 1", "TRK 2", "TRK 3",
+                                              "TRK 4"};
+    tabs(c, engine.armedTrack(), tabNames);
+
+    const int sx = 24;
+    const int sy = 92;
+    const int sw = kW - 48;
+    const int laneH = 34;
+    const int gap = 8;
+    int64_t maxUsed = 0;
+    for (int t = 0; t < Engine::kTracks; ++t) {
+        maxUsed = std::max(maxUsed, engine.tapeUsedLength(t));
+    }
+    const double displayFrames =
+        std::max(48000.0 * 10.0, double(maxUsed) + 48000.0);
+    constexpr Color colors[4] = {kBlue, kMint, kBone, kAmber};
+    for (int t = 0; t < Engine::kTracks; ++t) {
+        const int y = sy + t * (laneH + gap);
+        c.fillRect(sx, y, sw, laneH, rgba(0x0a, 0x0d, 0x11));
+        c.strokeRect(sx, y, sw, laneH, t == engine.armedTrack() ? colors[t]
+                                                               : kRuleSoft,
+                     2);
+        c.text(sx + 8, y + 8, (t == 0 ? "T1" : t == 1 ? "T2" : t == 2 ? "T3"
+                                                                     : "T4"),
+               12, colors[t], FW::Medium);
+        const int64_t used = engine.tapeUsedLength(t);
+        if (used > 0) {
+            const int w = std::clamp(int(double(used) / displayFrames *
+                                         double(sw - 44)),
+                                     2, sw - 44);
+            c.fillRect(sx + 38, y + 8, w, laneH - 16, colors[t]);
+            for (int x = sx + 42; x < sx + 38 + w; x += 6) {
+                const int h = 4 + int(6.0f * std::sin(float(x) * 0.27f + t));
+                c.fillRect(x, y + laneH / 2 - h, 3, h * 2, kBg);
+            }
+        }
+        const int64_t pos = engine.tapePosition();
+        const int px = std::clamp(
+            sx + 38 + int(double(pos) / displayFrames * double(sw - 44)),
+            sx + 38, sx + sw - 6);
+        if (!engine.playing() && !engine.recording()) {
+            c.line(px, y + 2, px, y + laneH - 2, kFaint, 1);
+        } else {
+            c.line(px, y + 2, px, y + laneH - 2, kRed, 2);
+        }
+    }
+    char pos[24] = {};
+    char used[24] = {};
+    formatTime(pos, sizeof(pos), double(engine.tapePosition()) /
+                                  engine.sampleRate());
+    formatTime(used, sizeof(used), double(maxUsed) / engine.sampleRate());
+    c.text(sx, sy - 16, engine.recording() ? "REC" : engine.playing() ? "PLAY"
+                                                                     : "STOP",
+           11, engine.recording() ? kRed : engine.playing() ? kMint : kDim,
+           FW::Medium);
+    c.text(sx + sw - c.textWidth(pos, 12), sy - 16, pos, 12, kBone);
+    c.line(0, 274, kW, 274, kRuleSoft, 2);
+    for (int t = 0; t < 4; ++t) {
+        char label[8] = {};
+        char value[12] = {};
+        std::snprintf(label, sizeof(label), "TRK %d", t + 1);
+        std::snprintf(value, sizeof(value), "%d%%",
+                      int(engine.trackLevel(t) * 100.0f + 0.5f));
+        smallFooter(c, colors[t], 16 + t * 156, label, value);
+    }
+}
+
+void Screen::drawMixer(Canvas& c, const Engine& engine, uint64_t) const {
+    c.clear(kBg);
+    header(c, "MIXER", "TRACK LEVELS", "A / 00:00:00", "120.0 BPM");
+    constexpr std::string_view tabNames[4] = {"LEVELS", "PAN", "EQ", "MASTER"};
+    tabs(c, 0, tabNames);
+    constexpr Color colors[4] = {kBlue, kMint, kBone, kAmber};
+    const int top = 96;
+    const int bottom = 232;
+    for (int t = 0; t < 4; ++t) {
+        const int x = 64 + t * 110;
+        c.text(x, 82, "TRK", 10, colors[t]);
+        char number[8] = {};
+        std::snprintf(number, sizeof(number), "%d", t + 1);
+        c.fillRect(x + 28, top, 6, bottom - top, rgba(0x11, 0x16, 0x1c));
+        const float level = engine.trackLevel(t);
+        const int y = bottom - int((bottom - top) * level);
+        c.fillRect(x + 12, y - 5, 38, 11, rgba(0x1a, 0x20, 0x28));
+        c.strokeRect(x + 12, y - 5, 38, 11, colors[t], 2);
+        c.line(x + 18, y, x + 44, y, colors[t], 2);
+        c.text(x + 31 - c.textWidth(number, 28, FW::Light) / 2, 240, number, 28,
+               colors[t], FW::Light);
+        const float pan = engine.trackPan(t);
+        c.line(x + 4, 258, x + 58, 258, kRule, 1);
+        c.fillCircle(x + 31 + int(pan * 22.0f), 258, 3, colors[t]);
+    }
+    c.line(500, 82, 500, 268, kRuleSoft, 2);
+    c.text(516, 82, "MASTER", 10, kInk);
+    const int masterX = 526;
+    c.fillRect(masterX + 20, top, 6, bottom - top, rgba(0x11, 0x16, 0x1c));
+    const float master = engine.masterLevel();
+    const int my = bottom - int((bottom - top) * master);
+    c.fillRect(masterX + 4, my - 5, 38, 11, rgba(0x1a, 0x20, 0x28));
+    c.strokeRect(masterX + 4, my - 5, 38, 11, kMint, 2);
+    for (int i = 0; i < 12; ++i) {
+        const int y = top + i * 11;
+        c.fillRect(584, y, 24, 4, i < int(master * 12) ? kMint : kRuleSoft);
+    }
+    char masterValue[16] = {};
+    std::snprintf(masterValue, sizeof(masterValue), "%d%%",
+                  int(master * 100.0f + 0.5f));
+    c.text(516, 240, masterValue, 16, kInk, FW::Light);
+    c.line(0, 274, kW, 274, kRuleSoft, 2);
+    for (int t = 0; t < 4; ++t) {
+        char label[8] = {};
+        char value[16] = {};
+        std::snprintf(label, sizeof(label), "TRK %d", t + 1);
+        std::snprintf(value, sizeof(value), "%d%%",
+                      int(engine.trackLevel(t) * 100.0f + 0.5f));
+        smallFooter(c, colors[t], 16 + t * 156, label, value);
     }
 }
 
@@ -99,7 +502,6 @@ void Screen::drawBoot(Canvas& c, uint64_t nowMs) const {
     c.text(24, 22, "NOP-72 / SYSTEM", 10, kDim);
     c.text(kW - 24 - c.textWidth("SLICE 0", 10), 22, "SLICE 0", 10, kAmber);
 
-    // Wordmark: NOP- in ink, 72 in amber.
     const int titleW = c.textWidth("NOP-72", 46, FW::Medium);
     const int titleX = (kW - titleW) / 2;
     c.text(titleX, 66, "NOP-", 46, kInk, FW::Medium);
@@ -125,93 +527,6 @@ void Screen::drawBoot(Canvas& c, uint64_t nowMs) const {
 
     if ((nowMs / 500) % 2 == 0) c.fillRect(596, 174, 6, 12, kMint);
     centered(c, kW / 2, 301, "SLICE 0 / BENCH TEST", 11, kFaint);
-}
-
-void Screen::drawSynth(Canvas& c, const Engine& engine,
-                       uint64_t nowMs) const {
-    c.clear(kBg);
-
-    char bpm[16] = {};
-    std::snprintf(bpm, sizeof(bpm), "120.0 BPM");
-    header(c, "SYNTH", "SINE", "A / 00:00:00", bpm);
-    tabs(c, 0);
-
-    // Scope.
-    const int sx = 24;
-    const int sy = 78;
-    const int sw = kW - 48;
-    const int sh = 116;
-    c.fillRect(sx, sy, sw, sh, rgba(0x08, 0x0b, 0x0f));
-    c.strokeRect(sx, sy, sw, sh, kRuleSoft, 2);
-    for (int i = 1; i < 4; ++i) {
-        c.line(sx + sw * i / 4, sy + 1, sx + sw * i / 4, sy + sh - 1,
-               rgba(0x14, 0x1a, 0x20), 1);
-    }
-    c.line(sx + 1, sy + sh / 2, sx + sw - 1, sy + sh / 2,
-           rgba(0x1a, 0x22, 0x2a), 2);
-
-    const float level = engine.param(Engine::ParamLevel);
-    const float pitch = engine.param(Engine::ParamPitch);
-    const float phase = float((nowMs % 2400) / 2400.0);
-    const int mid = sy + sh / 2;
-    const float amp = 14.0f + 24.0f * level;
-    const int x0 = sx + 4;
-    const int x1 = sx + sw - 4;
-    auto sampleY = [&](int px) {
-        const float u = float(px - x0) / float(x1 - x0);
-        const float v = std::sin(6.2831853f * (u * 3.0f + phase) +
-                                 pitch * 0.12f);
-        return mid - int(v * amp);
-    };
-    int prevX = x0;
-    int prevY = sampleY(x0);
-    for (int x = x0 + 1; x <= x1; ++x) {
-        const int y = sampleY(x);
-        c.line(prevX, prevY, x, y, kBlue, 2);
-        prevX = x;
-        prevY = y;
-    }
-    c.text(sx + 10, sy + 9, engineName(), 14, kBlue);
-    c.fillRect(sx + sw - 46, sy + 7, 38, 16, rgba(0x0d, 0x11, 0x16));
-    c.strokeRect(sx + sw - 46, sy + 7, 38, 16, kRule, 2);
-    c.text(sx + sw - 38, sy + 9, "T1", 12, kBone, FW::Medium);
-
-    // Four parameters.
-    constexpr std::string_view names[4] = {"PITCH", "LEVEL", "ATTACK",
-                                           "RELEASE"};
-    constexpr Color colors[4] = {kBlue, kMint, kBone, kAmber};
-    float values[4] = {pitch, level, engine.param(Engine::ParamAttack),
-                       engine.param(Engine::ParamRelease)};
-    float normalized[4] = {
-        (pitch + 24.0f) / 48.0f,
-        level,
-        (values[2] - 0.001f) / 1.999f,
-        (values[3] - 0.005f) / 3.995f,
-    };
-    char shown[4][24] = {};
-    std::snprintf(shown[0], sizeof(shown[0]), "%+.1f ST", double(pitch));
-    std::snprintf(shown[1], sizeof(shown[1]), "%d%%",
-                  int(level * 100.0f + 0.5f));
-    formatMs(shown[2], sizeof(shown[2]), values[2] * 1000.0f);
-    formatMs(shown[3], sizeof(shown[3]), values[3] * 1000.0f);
-
-    for (int i = 0; i < 4; ++i) {
-        const int x = 24 + i * 148;
-        c.text(x, 205, names[i], 11, colors[i]);
-        c.text(x, 220, shown[i], 22, kInk, FW::Light);
-        c.fillRect(x, 252, 128, 4, kRuleSoft);
-        c.fillRect(x, 252,
-                   int(std::clamp(normalized[i], 0.0f, 1.0f) * 128.0f), 4,
-                   colors[i]);
-    }
-
-    c.line(0, 274, kW, 274, kRuleSoft, 2);
-    smallFooter(c, kBlue, 16, "ENGINE", engineName());
-    char voices[16] = {};
-    std::snprintf(voices, sizeof(voices), "%d / 6", engine.activeVoices());
-    smallFooter(c, kMint, 184, "VOICES", voices);
-    smallFooter(c, kBone, 352, "AUDIO", "48.0 KHZ");
-    smallFooter(c, kAmber, 520, "SLICE", "00");
 }
 
 }  // namespace nop::ui

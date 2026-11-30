@@ -5,17 +5,17 @@
 #include <cmath>
 
 namespace {
-constexpr const char* kPitch = "pitch";
-constexpr const char* kLevel = "level";
-constexpr const char* kAttack = "attack";
-constexpr const char* kRelease = "release";
+constexpr const char* kFmAmount = "fmAmount";
+constexpr const char* kFmRatio = "fmRatio";
+constexpr const char* kFmTopology = "fmTopology";
+constexpr const char* kFmDetune = "fmDetune";
 }  // namespace
 
 Nop72AudioProcessor::Nop72AudioProcessor()
     : AudioProcessor(BusesProperties().withOutput(
           "Output", juce::AudioChannelSet::stereo(), true)),
       m_apvts(*this, nullptr, "PARAMETERS", createLayout()) {
-    m_engine.prepare(48000.0);
+    m_engine.prepare(48000.0, 0.0);
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout
@@ -23,22 +23,22 @@ Nop72AudioProcessor::createLayout() {
     using FloatParam = juce::AudioParameterFloat;
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
     layout.add(std::make_unique<FloatParam>(
-        juce::ParameterID{kPitch, 1}, "Pitch",
-        juce::NormalisableRange<float>(-24.0f, 24.0f, 0.01f), 0.0f));
+        juce::ParameterID{kFmAmount, 1}, "FM Amount",
+        juce::NormalisableRange<float>(0.0f, 1.0f, 0.001f), 0.35f));
     layout.add(std::make_unique<FloatParam>(
-        juce::ParameterID{kLevel, 1}, "Level",
-        juce::NormalisableRange<float>(0.0f, 1.0f, 0.001f), 0.7f));
+        juce::ParameterID{kFmRatio, 1}, "FM Ratio",
+        juce::NormalisableRange<float>(0.0f, 1.0f, 0.001f), 0.5f));
     layout.add(std::make_unique<FloatParam>(
-        juce::ParameterID{kAttack, 1}, "Attack",
-        juce::NormalisableRange<float>(0.001f, 2.0f, 0.001f), 0.004f));
+        juce::ParameterID{kFmTopology, 1}, "FM Topology",
+        juce::NormalisableRange<float>(0.0f, 1.0f, 0.001f), 0.0f));
     layout.add(std::make_unique<FloatParam>(
-        juce::ParameterID{kRelease, 1}, "Release",
-        juce::NormalisableRange<float>(0.005f, 4.0f, 0.001f), 0.15f));
+        juce::ParameterID{kFmDetune, 1}, "FM Detune",
+        juce::NormalisableRange<float>(0.0f, 1.0f, 0.001f), 0.5f));
     return layout;
 }
 
 void Nop72AudioProcessor::prepareToPlay(double sampleRate, int) {
-    m_engine.prepare(sampleRate);
+    m_engine.prepare(sampleRate, 0.0);
 }
 
 void Nop72AudioProcessor::releaseResources() { m_engine.allNotesOff(); }
@@ -54,10 +54,10 @@ void Nop72AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
     juce::ScopedNoDenormals noDenormals;
     buffer.clear();
 
-    m_engine.setParam(0, m_apvts.getRawParameterValue(kPitch)->load());
-    m_engine.setParam(1, m_apvts.getRawParameterValue(kLevel)->load());
-    m_engine.setParam(2, m_apvts.getRawParameterValue(kAttack)->load());
-    m_engine.setParam(3, m_apvts.getRawParameterValue(kRelease)->load());
+    m_engine.setParam(0, m_apvts.getRawParameterValue(kFmAmount)->load());
+    m_engine.setParam(1, m_apvts.getRawParameterValue(kFmRatio)->load());
+    m_engine.setParam(2, m_apvts.getRawParameterValue(kFmTopology)->load());
+    m_engine.setParam(3, m_apvts.getRawParameterValue(kFmDetune)->load());
 
     m_keyboardState.processNextMidiBuffer(midi, 0, buffer.getNumSamples(),
                                           true);

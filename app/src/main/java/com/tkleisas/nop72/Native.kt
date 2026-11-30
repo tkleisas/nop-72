@@ -41,6 +41,87 @@ class Native : AutoCloseable {
         if (handle != 0L) nativeSetMasterGain(handle, value)
     }
 
+    fun actualParam(index: Int): Float =
+        if (handle != 0L) nativeActualParam(handle, index) else 0f
+
+    fun param(index: Int): Float =
+        if (handle != 0L) nativeParam(handle, index) else 0f
+
+    fun trackLevel(track: Int): Float =
+        if (handle != 0L) nativeTrackLevel(handle, track) else 0f
+
+    fun trackPan(track: Int): Float =
+        if (handle != 0L) nativeTrackPan(handle, track) else 0f
+
+    fun armedTrack(): Int =
+        if (handle != 0L) nativeArmedTrack(handle) else 0
+
+    fun setMode(mode: Int) {
+        if (handle != 0L) nativeSetMode(handle, mode)
+    }
+
+    fun setPage(page: Int) {
+        if (handle != 0L) nativeSetPage(handle, page)
+    }
+
+    fun setTrackLevel(track: Int, value: Float) {
+        if (handle != 0L) nativeSetTrackLevel(handle, track, value)
+    }
+
+    fun setTrackPan(track: Int, value: Float) {
+        if (handle != 0L) nativeSetTrackPan(handle, track, value)
+    }
+
+    fun setLiveLevel(value: Float) {
+        if (handle != 0L) nativeSetLiveLevel(handle, value)
+    }
+
+    fun setMasterLevel(value: Float) {
+        if (handle != 0L) nativeSetMasterLevel(handle, value)
+    }
+
+    fun setArmedTrack(track: Int) {
+        if (handle != 0L) nativeSetArmedTrack(handle, track)
+    }
+
+    fun play() {
+        if (handle != 0L) nativePlay(handle)
+    }
+
+    fun transportStop() {
+        if (handle != 0L) nativeTransportStop(handle)
+    }
+
+    fun record(on: Boolean) {
+        if (handle != 0L) nativeRecord(handle, on)
+    }
+
+    fun rewind() {
+        if (handle != 0L) nativeRewind(handle)
+    }
+
+    fun undo() {
+        if (handle != 0L) nativeUndo(handle)
+    }
+
+    fun tapePosition(): Long =
+        if (handle != 0L) nativeTapePosition(handle) else 0L
+
+    fun tapeUsed(track: Int): Long =
+        if (handle != 0L) nativeTapeUsed(handle, track) else 0L
+
+    fun tapePlaying(): Boolean =
+        handle != 0L && nativeTapePlaying(handle)
+
+    fun tapeRecording(): Boolean =
+        handle != 0L && nativeTapeRecording(handle)
+
+    fun saveProject(path: String): Boolean =
+        handle != 0L && nativeSaveProject(handle, path)
+
+    fun loadProject(path: String): Boolean =
+        handle != 0L && nativeLoadProject(handle, path)
+
     override fun close() {
         val old = handle
         handle = 0L
@@ -57,6 +138,29 @@ class Native : AutoCloseable {
     private external fun nativeAllNotesOff(handle: Long)
     private external fun nativeSetParam(handle: Long, index: Int, value: Float)
     private external fun nativeSetMasterGain(handle: Long, value: Float)
+    private external fun nativeActualParam(handle: Long, index: Int): Float
+    private external fun nativeParam(handle: Long, index: Int): Float
+    private external fun nativeTrackLevel(handle: Long, track: Int): Float
+    private external fun nativeTrackPan(handle: Long, track: Int): Float
+    private external fun nativeArmedTrack(handle: Long): Int
+    private external fun nativeSetMode(handle: Long, mode: Int)
+    private external fun nativeSetPage(handle: Long, page: Int)
+    private external fun nativeSetTrackLevel(handle: Long, track: Int, value: Float)
+    private external fun nativeSetTrackPan(handle: Long, track: Int, value: Float)
+    private external fun nativeSetLiveLevel(handle: Long, value: Float)
+    private external fun nativeSetMasterLevel(handle: Long, value: Float)
+    private external fun nativeSetArmedTrack(handle: Long, track: Int)
+    private external fun nativePlay(handle: Long)
+    private external fun nativeTransportStop(handle: Long)
+    private external fun nativeRecord(handle: Long, on: Boolean)
+    private external fun nativeRewind(handle: Long)
+    private external fun nativeUndo(handle: Long)
+    private external fun nativeTapePosition(handle: Long): Long
+    private external fun nativeTapeUsed(handle: Long, track: Int): Long
+    private external fun nativeTapePlaying(handle: Long): Boolean
+    private external fun nativeTapeRecording(handle: Long): Boolean
+    private external fun nativeSaveProject(handle: Long, path: String): Boolean
+    private external fun nativeLoadProject(handle: Long, path: String): Boolean
 
     companion object {
         init {

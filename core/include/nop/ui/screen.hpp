@@ -13,17 +13,29 @@ namespace nop::ui {
 
 class Canvas;
 
+enum class Mode : int { Synth = 0, Tape = 1, Mixer = 2 };
+enum class SynthPage : int { Fm = 0, Env = 1, Fx = 2, Lfo = 3 };
+
 class Screen {
 public:
     void begin(uint64_t nowMs);
     void draw(Canvas& canvas, const Engine& engine, uint64_t nowMs);
 
+    void setMode(Mode mode) { m_mode = mode; }
+    void setPage(SynthPage page) { m_page = page; }
+    Mode mode() const { return m_mode; }
+    SynthPage page() const { return m_page; }
+
     void drawBoot(Canvas& canvas, uint64_t nowMs) const;
     void drawSynth(Canvas& canvas, const Engine& engine, uint64_t nowMs) const;
+    void drawTape(Canvas& canvas, const Engine& engine, uint64_t nowMs) const;
+    void drawMixer(Canvas& canvas, const Engine& engine, uint64_t nowMs) const;
 
 private:
     bool m_begun = false;
     uint64_t m_beginMs = 0;
+    Mode m_mode = Mode::Synth;
+    SynthPage m_page = SynthPage::Fm;
 };
 
 }  // namespace nop::ui

@@ -2,6 +2,7 @@ add_executable(nop_tests
     doctest_main.cpp
     alloc_counter.cpp
     test_engine.cpp
+    test_tape.cpp
     test_canvas.cpp
     test_screen.cpp)
 

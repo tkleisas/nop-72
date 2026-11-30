@@ -80,17 +80,18 @@ test from slice 0. Also assert:
   note-on smoke test on the device.
 - Plugin: processor prepares, processes silence, and round-trips state.
 
-## Slice 1 tests
+## Slice 1 tests (implemented)
 
-- FM: topology/ratio/frequency produce expected carrier and sidebands.
-- Envelope: A/D/S/R timing and click-free note-off.
-- Polyphony: six voices, last-note priority, deterministic stealing.
-- Tape: record ramp, play back identical; punch region; undo bytes.
-- Mixer: level/pan law, limiter ceiling.
-- Project: save/load JSON + PCM, missing files, version field.
-- UI: T1–T4 page switching, encoder edits, frame hashes.
-- Plugin: automation writes, host transport, state restore.
-- Performance: worst-case six-voice FM + four tape tracks + FX offline.
+- FM carrier at 440 Hz with zero index; FM index changes the spectrum.
+- ADSR reaches sustain, long attack is observable, release reaches silence.
+- Six voices, voice stealing, all-notes-off.
+- Tape: record ramp/read, undo region, save/load PCM, capacity and clear.
+- Engine: record live FM to tape and play it back; tape undo.
+- Mixer: live/master level control; project JSON + PCM round-trip.
+- Render allocation guard with the FM voice and delay path.
+- UI: FM/ENV/FX/LFO, TAPE and MIXER pages on the phone; T1–T4 page/track
+  switching; snapshots.
+- Plugin: FM parameters, MIDI, audio and state restore.
 
 ## CI
 

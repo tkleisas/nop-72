@@ -64,10 +64,10 @@ int main() {
     restored.prepareToPlay(48000.0, 512);
     restored.setStateInformation(state.getData(), int(state.getSize()));
     ok &= check(std::abs(restored.apvts()
-                             .getRawParameterValue("level")
+                             .getRawParameterValue("fmAmount")
                              ->load() -
-                         0.7f) < 0.01f,
-                "state restores level");
+                         0.35f) < 0.01f,
+                "state restores FM amount");
 
     nop::ui::Canvas canvas(640, 320);
     processor.renderScreen(canvas, 2000);

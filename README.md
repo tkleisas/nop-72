@@ -8,29 +8,30 @@ T1–T4 module grammar. The Android app uses Kotlin/Compose and Oboe. The
 desktop build is a JUCE VST3 and standalone. All musical logic lives in a
 portable C++20 core.
 
-> Status: **slice 0 — walking skeleton, running on a physical Android 15
-> phone.** Six-voice sine engine, shared boot/synth screens, Compose panel with
-> four encoders, vector symbol keys, snapshots and a two-octave keyboard, Oboe
-> audio, and a green VST3/standalone build. The FM engine and four-track tape
-> are next.
+> Status: **slice 1 — running on a physical Android 15 phone.** Six-voice
+> four-operator FM with a hard ADSR, delay FX and LFO; a four-track 6-minute
+> 16-bit tape with record/playback and undo; four-channel mixer; project
+> save/load as JSON + raw PCM. Four encoder pages, TAPE and MIXER screens,
+> vector symbol keys, and a green VST3/standalone build. Loop/speed/reverse
+> and the full VST3 tape are next.
 
-![NOP-72 slice 0 on the phone](docs/screenshot-slice0.png)
+![NOP-72 slice 1 on the phone](docs/screenshot-slice1.png)
 
-*Barlow display face, vector symbol keys and larger touch targets after the
-first visual pass.*
+*TAPE page after recording 2.2 seconds on track 1; the same project
+reloads from disk. Barlow display face and vector symbol keys.*
 
 ## The instrument
 
-- **One sound at a time**, six voices. A sound preset is four modules:
-  `T1 ENGINE`, `T2 ENVELOPE`, `T3 FX`, `T4 LFO`.
+- **One sound at a time**, six FM voices. A sound preset is four modules:
+  `T1 ENGINE` (4-op FM), `T2 ENVELOPE` (ADSR), `T3 FX` (delay), `T4 LFO`.
 - **Four encoders** — ice blue, mint, bone, amber — edit the four parameters
   of the selected module. `T1–T4` select the module (and the tape track /
   mixer page in those modes).
-- **Four-track tape**: mono 16-bit at a fixed 48 kHz tape rate, six minutes
-  at 1× speed and twenty-four minutes at 1/4 speed. Punch recording, loop,
-  varispeed, reverse, tape stop, lift/split/drop, undo.
-- **Mixer**: four levels and pans, three-band EQ, master FX, drive and
-  compressor.
+- **Four-track tape**: mono 16-bit, six minutes. Arm a track, record the live
+  instrument, play back all four, undo the last take. Loop, varispeed, reverse,
+  tape stop and lift/split/drop are the next slice.
+- **Mixer**: four track levels and pans, master level and a soft limiter.
+  EQ, drive and compressor follow.
 - **Eight preset snapshots** per engine. In tape mode the same keys become
   tape tricks.
 - **Sequencers** generate notes into the instrument; the tape is the

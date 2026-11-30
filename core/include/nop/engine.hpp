@@ -2,48 +2,82 @@
 
 // NOP-72 core engine.
 //
-// Slice 0 is a six-voice sine instrument with a hard linear envelope. It
-// exists to prove the realtime seam and the Android/JUCE frontends; the FM
-// engine, tape machine and mixer arrive in later slices with the same
-// interface: atomics in, atomics out, no allocation in render().
+// Six-voice four-operator FM through a hard ADSR, a four-track tape, a mixer
+// and a master limiter. Parameter pages are flat: page*4 + slot, normalized
+// 0..1. The audio thread allocates nothing and never touches file I/O.
 
 #include <atomic>
 #include <cstdint>
+#include <string>
+#include <vector>
+
+#include "nop/tape.hpp"
 
 namespace nop {
+
+enum class Page : int {
+    Fm = 0,
+    Env = 1,
+    Fx = 2,
+    Lfo = 3,
+};
 
 class Engine {
 public:
     static constexpr int kMaxVoices = 6;
-    static constexpr int kParamCount = 4;
-
-    enum Param : int {
-        ParamPitch = 0,    // semitones, -24..+24
-        ParamLevel = 1,    // 0..1
-        ParamAttack = 2,   // seconds, 0.001..2
-        ParamRelease = 3,  // seconds, 0.005..4
-    };
+    static constexpr int kTracks = Tape::kTracks;
+    static constexpr int kPageCount = 4;
+    static constexpr int kSlots = 4;
+    static constexpr int kParamCount = kPageCount * kSlots;
 
     Engine();
-    Engine(const Engine&) = delete;
-    Engine& operator=(const Engine&) = delete;
 
-    void prepare(double sampleRate);
+    void prepare(double sampleRate, double tapeSeconds = 360.0);
+    void prepareStream(double sampleRate);
     void reset();
 
     void noteOn(int midiNote, float velocity = 1.0f);
     void noteOff(int midiNote);
     void allNotesOff();
 
-    void setParam(int index, float value);
+    // Flat page*4 + slot, normalized. actual() returns the mapped value.
+    void setParam(int index, float normalized);
     float param(int index) const;
+    float actual(int index) const;
 
-    void setMasterGain(float gain);
-    float masterGain() const;
+    void setTrackLevel(int track, float normalized);
+    float trackLevel(int track) const;
+    void setTrackPan(int track, float pan);
+    float trackPan(int track) const;
+    void setLiveLevel(float normalized);
+    float liveLevel() const;
+    void setMasterLevel(float normalized);
+    float masterLevel() const;
 
-    // Interleaved output. channels must be 1 or 2.
+    void setPlaying(bool playing);
+    bool playing() const {
+        return m_playing.load(std::memory_order_relaxed);
+    }
+    void setRecording(bool recording);
+    bool recording() const {
+        return m_recording.load(std::memory_order_relaxed);
+    }
+    void setArmedTrack(int track);
+    int armedTrack() const {
+        return m_armedTrack.load(std::memory_order_relaxed);
+    }
+    void setTapePosition(int64_t frame);
+    int64_t tapePosition() const { return m_tape.position(); }
+    int64_t tapeUsedLength(int track) const { return m_tape.usedLength(track); }
+    int64_t tapeCapacity() const { return m_tape.capacity(); }
+    void rewind();
+    void undoTape();
+    bool canUndoTape() const { return m_tape.canUndo(); }
+
+    bool saveProject(const std::string& directory);
+    bool loadProject(const std::string& directory);
+
     void render(float* interleaved, int frames, int channels);
-    // Stereo convenience; both channels receive the same mono signal.
     void render(float* left, float* right, int frames);
 
     double sampleRate() const {
@@ -58,7 +92,7 @@ public:
 
 private:
     struct NoteEvent {
-        int note = -1;  // -1 = all notes off
+        int note = -1;
         float velocity = 0.0f;
         bool on = false;
     };
@@ -67,37 +101,78 @@ private:
 
     struct Voice {
         bool active = false;
-        bool releasing = false;
+        bool gate = false;
         int note = -1;
         float velocity = 0.0f;
-        double phase = 0.0;  // cycles, [0,1)
-        double inc = 0.0;    // cycles per sample
+        double phase[4] = {};
+        double inc[4] = {};
         float env = 0.0f;
-        float envStepUp = 0.0f;
-        float envStepDown = 0.0f;
+        int stage = 0;  // 0 off, 1 attack, 2 decay, 3 sustain, 4 release
+        float attackStep = 0.0f;
+        float decayStep = 0.0f;
+        float releaseStep = 0.0f;
         uint64_t age = 0;
+    };
+
+    struct Block {
+        float fmAmount = 0.3f;
+        float fmRatio = 1.0f;
+        float topology = 0.0f;
+        float detune = 0.0f;
+        float attack = 0.004f;
+        float decay = 0.2f;
+        float sustain = 0.7f;
+        float release = 0.15f;
+        float fxTime = 0.25f;
+        float fxFeedback = 0.3f;
+        float fxTone = 4000.0f;
+        float fxMix = 0.2f;
+        float lfoRate = 1.0f;
+        float lfoDepth = 0.0f;
+        int lfoShape = 0;
+        int lfoDest = 0;
     };
 
     void pushEvent(const NoteEvent& event);
     void drainEvents();
-    void startVoice(int note, float velocity);
-    void releaseVoice(int note);
-    double noteFrequency(int note, float pitchSemitones) const;
-    static float clampParam(int index, float value);
+    void startVoice(int note, float velocity, const Block& block);
+    void releaseVoice(int note, float release);
+    void updateVoiceIncrements(const Block& block, float pitchLfo);
+    void updateEnvelopeSteps(const Block& block);
+    float renderVoice(Voice& voice, const Block& block, float fmAmount);
+    float processFx(float dry, const Block& block);
+    float lfoValue(int shape);
+    Block readBlock() const;
+    static float clamp01(float value);
+    static float mapActual(int index, float normalized);
+    float noteFrequency(int note, float detuneSemitones) const;
 
     std::atomic<double> m_sampleRate{48000.0};
     std::atomic<float> m_params[kParamCount];
-    std::atomic<float> m_masterGain{0.25f};
+    std::atomic<float> m_trackLevel[kTracks];
+    std::atomic<float> m_trackPan[kTracks];
+    std::atomic<float> m_liveLevel{0.8f};
+    std::atomic<float> m_masterLevel{0.8f};
+    std::atomic<bool> m_playing{false};
+    std::atomic<bool> m_recording{false};
+    std::atomic<int> m_armedTrack{0};
     std::atomic<int> m_activeVoices{0};
     std::atomic<int> m_lastNote{69};
 
     Voice m_voices[kMaxVoices];
     uint64_t m_age = 0;
     float m_sr = 48000.0f;
+    double m_tapeSeconds = 0.0;
 
     NoteEvent m_queue[kQueueSize];
     std::atomic<uint32_t> m_queueWrite{0};
     std::atomic<uint32_t> m_queueRead{0};
+
+    Tape m_tape;
+    std::vector<float> m_delay;
+    int m_delayWrite = 0;
+    float m_delayLp = 0.0f;
+    float m_lfoPhase = 0.0f;
 };
 
 }  // namespace nop

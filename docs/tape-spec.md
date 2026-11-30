@@ -72,15 +72,28 @@ Tape tricks are non-destructive playback modifiers:
 | Bits | later | Bit depth / sample-rate reduction |
 | Memo 1/2 | later | Snapshot FX, EQ, pan/level, speed |
 
+## Implemented in slice 1
+
+- Four mono int16 tracks, six minutes, 138 MB, 48 kHz.
+- Destructive punch recording on the armed track, with a whole-track undo
+  snapshot taken before REC.
+- Play/stop, rewind, armed-track selection, tape position readout.
+- Four track levels and pans plus a master level and soft limiter.
+- Raw PCM + versioned JSON project save/load; the Android app saves on pause
+  and restores the tape on a cold launch.
+
+Loop, varispeed, reverse recording, tape stop, lift/split/drop and the
+continuous PCM mirror writer are still slice 2.
+
 ## Persistence
 
 ```
 project/
   project.json
-  tape/track1.pcm
-  tape/track2.pcm
-  tape/track3.pcm
-  tape/track4.pcm
+  tape1.pcm
+  tape2.pcm
+  tape3.pcm
+  tape4.pcm
 ```
 
 - PCM is raw mono int16 at 48 kHz, length tracked in JSON.

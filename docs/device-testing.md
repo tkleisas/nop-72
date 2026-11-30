@@ -34,6 +34,18 @@ sleep 3
 $ADB shell input motionevent UP 800 650
 ```
 
+## Slice 1 results (2026-11-30)
+
+- Four-operator FM page with 35% index, ratio 1.41, serial topology; ENV, FX
+  and LFO pages switch from the T1–T4 keys.
+- Recorded a held FM note to tape track 1 for ~2.2 s, stopped, rewound and
+  played it back; RMS ≈ 0.15 while recording and ≈ 0.15 on playback.
+- TAPE page shows the recorded block, armed track, playhead and status; MIXER
+  page follows the four track levels.
+- HOME (pause) wrote `project.json` + `tape1.pcm` (216,960 bytes); a cold
+  relaunch restored the block and the same project.
+- Project files live under the app's `files/project/` directory.
+
 ## Results (2026-11-30)
 
 - Oboe stream opened at 48 kHz, stereo float.

@@ -5,37 +5,43 @@ import org.junit.Test
 
 class NopParamsTest {
     @Test
-    fun pitchIsCenteredAtZero() {
-        assertEquals(0f, NopParams.pitch(0.5f), 1e-5f)
-        assertEquals(-24f, NopParams.pitch(0f), 1e-5f)
-        assertEquals(24f, NopParams.pitch(1f), 1e-5f)
+    fun fmRangeIsCenteredAndBounded() {
+        assertEquals(0f, NopParams.fmAmount(-1f), 1e-6f)
+        assertEquals(1f, NopParams.fmAmount(2f), 1e-6f)
+        assertEquals(1.4142135f, NopParams.fmRatio(0.5f), 1e-4f)
+        assertEquals(0, NopParams.fmTopology(0.1f))
+        assertEquals(3, NopParams.fmTopology(0.9f))
+        assertEquals(0f, NopParams.fmDetune(0.5f), 1e-6f)
+        assertEquals(-0.25f, NopParams.fmDetune(0f), 1e-6f)
     }
 
     @Test
-    fun levelIsClamped() {
-        assertEquals(0f, NopParams.level(-1f), 1e-6f)
-        assertEquals(1f, NopParams.level(2f), 1e-6f)
-        assertEquals(0.37f, NopParams.level(0.37f), 1e-6f)
-    }
-
-    @Test
-    fun attackCoversTheEngineRange() {
+    fun envelopeCoversTheEngineRange() {
         assertEquals(0.001f, NopParams.attack(0f), 1e-7f)
         assertEquals(2.0f, NopParams.attack(1f), 1e-4f)
-        assertEquals(400f, NopParams.attackMs(0.5f), 420f)
-    }
-
-    @Test
-    fun releaseCoversTheEngineRange() {
-        assertEquals(0.005f, NopParams.release(0f), 1e-7f)
+        assertEquals(0.005f, NopParams.decay(0f), 1e-7f)
+        assertEquals(2.0f, NopParams.decay(1f), 1e-4f)
+        assertEquals(0f, NopParams.sustain(0f), 1e-6f)
+        assertEquals(1f, NopParams.sustain(1f), 1e-6f)
         assertEquals(4.0f, NopParams.release(1f), 1e-3f)
     }
 
     @Test
-    fun engineValueDispatchesAndClamps() {
-        assertEquals(NopParams.pitch(0.5f), NopParams.value(0, 0.5f), 1e-6f)
-        assertEquals(NopParams.attack(0.2f), NopParams.value(2, 0.2f), 1e-6f)
-        assertEquals(0f, NopParams.value(9, 0.5f), 1e-6f)
-        assertEquals(-24f, NopParams.value(0, -10f), 1e-6f)
+    fun fxAndLfoUseTheSameRanges() {
+        assertEquals(0.02f, NopParams.fxTime(0f), 1e-6f)
+        assertEquals(1.0f, NopParams.fxTime(1f), 1e-3f)
+        assertEquals(0.95f, NopParams.fxFeedback(1f), 1e-6f)
+        assertEquals(0.05f, NopParams.lfoRate(0f), 1e-6f)
+        assertEquals(20f, NopParams.lfoRate(1f), 1e-3f)
+        assertEquals(3, NopParams.lfoShape(1f))
+        assertEquals(3, NopParams.lfoDest(1f))
+    }
+
+    @Test
+    fun pageDispatchAndClamping() {
+        assertEquals(NopParams.fmRatio(0.5f), NopParams.value(0, 1, 0.5f), 1e-6f)
+        assertEquals(NopParams.attack(0.2f), NopParams.value(1, 0, 0.2f), 1e-6f)
+        assertEquals(0f, NopParams.value(9, 0, 0.5f), 1e-6f)
+        assertEquals(0f, NopParams.value(0, 0, -10f), 1e-6f)
     }
 }

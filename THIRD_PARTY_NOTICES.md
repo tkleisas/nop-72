@@ -41,3 +41,8 @@ JUCE license.
 `docs/references/` contains local-only design study images, not part of the
 build or release. Sources and attribution are listed in
 [`docs/references.md`](docs/references.md).
+
+## nlohmann/json
+
+`third_party/nlohmann/json.hpp` is **JSON for Modern C++** by Niels Lohmann,
+MIT licensed. It is used only for the versioned project JSON.

@@ -309,9 +309,15 @@ internal fun NopPanel(
     bitmap: Bitmap,
     ui: NopUiState,
     onApplyKnob: (Int) -> Unit,
+    onTrackLevel: (Int) -> Unit,
     onLoadPreset: (Int) -> Unit,
-    onTogglePlay: () -> Unit,
+    onSelectMode: (Int) -> Unit,
+    onSelectTab: (Int) -> Unit,
+    onPlay: () -> Unit,
     onStop: () -> Unit,
+    onRecord: () -> Unit,
+    onRewind: () -> Unit,
+    onUndo: () -> Unit,
     onMessage: (String) -> Unit,
 ) {
     BoxWithConstraints(
@@ -417,20 +423,21 @@ internal fun NopPanel(
                                             }
                                             val encoder = geometry.encoderAt(pos)
                                             if (encoder >= 0) {
+                                                val start = if (ui.mode == 0) {
+                                                    ui.pages[ui.page][encoder]
+                                                } else {
+                                                    ui.trackLevels[encoder]
+                                                }
                                                 active[id] = Touch.Encoder(
-                                                    encoder, pos.y,
-                                                    ui.knobs[encoder])
+                                                    encoder, pos.y, start)
                                                 change.consume()
                                                 continue
                                             }
                                             val tab = geometry.tKeyAt(pos)
                                             if (tab >= 0) {
                                                 active[id] = Touch.Button
-                                                if (tab == 0) {
-                                                    haptic()
-                                                } else {
-                                                    onMessage("T${tab + 1} — SLICE 1")
-                                                }
+                                                onSelectTab(tab)
+                                                haptic()
                                                 change.consume()
                                                 continue
                                             }
@@ -444,7 +451,7 @@ internal fun NopPanel(
                                             }
                                             if (geometry.playRect.contains(pos.x, pos.y)) {
                                                 active[id] = Touch.Button
-                                                onTogglePlay()
+                                                onPlay()
                                                 haptic()
                                                 change.consume()
                                                 continue
@@ -466,24 +473,30 @@ internal fun NopPanel(
                                             val transport = geometry.transportAt(pos)
                                             if (transport >= 0) {
                                                 active[id] = Touch.Button
-                                                onMessage(
-                                                    "${transportLabels[transport]} — SLICE 2")
+                                                when (transport) {
+                                                    0 -> onRewind()
+                                                    3 -> onRecord()
+                                                    5 -> ui.shift = !ui.shift
+                                                    8 -> onUndo()
+                                                    4, 6, 7, 9, 10 ->
+                                                        onMessage(
+                                                            "${transportLabels[transport]} — SLICE 2")
+                                                    else -> Unit
+                                                }
+                                                haptic()
                                                 change.consume()
                                                 continue
                                             }
                                             val mode = geometry.modeAt(pos)
                                             if (mode >= 0) {
                                                 active[id] = Touch.Button
-                                                val message = when (mode) {
-                                                    1 -> "DRUM — SLICE 3"
-                                                    2 -> "TAPE — SLICE 2"
-                                                    3 -> "MIXER — SLICE 1"
-                                                    4 -> "SEQUENCER — SLICE 3"
-                                                    5 -> "ARPEGGIO — SLICE 3"
-                                                    else -> ""
-                                                }
-                                                if (message.isNotEmpty()) {
-                                                    onMessage(message)
+                                                when (mode) {
+                                                    0 -> onSelectMode(0)
+                                                    2 -> onSelectMode(1)
+                                                    3 -> onSelectMode(2)
+                                                    1 -> onMessage("DRUM — SLICE 3")
+                                                    4 -> onMessage("SEQUENCER — SLICE 3")
+                                                    else -> onMessage("ARPEGGIO — SLICE 3")
                                                 }
                                                 haptic()
                                                 change.consume()
@@ -502,10 +515,18 @@ internal fun NopPanel(
                                                         } else {
                                                             1f / 64f
                                                         }
-                                                        ui.knobs[held.index] =
+                                                        val value =
                                                             (held.startValue + detents * step)
                                                                 .coerceIn(0f, 1f)
-                                                        onApplyKnob(held.index)
+                                                        if (ui.mode == 0) {
+                                                            ui.pages[ui.page][held.index] =
+                                                                value
+                                                            onApplyKnob(held.index)
+                                                        } else {
+                                                            ui.trackLevels[held.index] =
+                                                                value
+                                                            onTrackLevel(held.index)
+                                                        }
                                                         held.detents = detents
                                                         haptic()
                                                     }
@@ -536,9 +557,17 @@ internal fun NopPanel(
                                             }
                                             is Touch.Encoder -> {
                                                 if (ended.detents == 0) {
-                                                    ui.knobs[ended.index] =
-                                                        defaultKnob(ended.index)
-                                                    onApplyKnob(ended.index)
+                                                    if (ui.mode == 0) {
+                                                        ui.pages[ui.page][ended.index] =
+                                                            defaultPageValue(
+                                                                ui.page,
+                                                                ended.index)
+                                                        onApplyKnob(ended.index)
+                                                    } else {
+                                                        ui.trackLevels[ended.index] =
+                                                            0.8f
+                                                        onTrackLevel(ended.index)
+                                                    }
                                                     haptic()
                                                 }
                                             }
@@ -694,7 +723,11 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
         NopColors.amber)
     for (i in 0 until 4) {
         val rect = g.tKeys[i]
-        val active = i == 0
+        val active = when (ui.mode) {
+            0 -> i == ui.page
+            1 -> i == ui.armedTrack
+            else -> false
+        }
         fillRound(if (active) Color(0xFF171C22) else Color(0xFF0F1318), rect,
             5f)
         strokeRound(rect, 5f, 1.8f)
@@ -710,11 +743,24 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
             spacing = 0.04f)
     }
 
-    // Encoders.
-    val paramNames = arrayOf("PITCH", "LEVEL", "ATTACK", "RELEASE")
+    // Encoders: synth pages on the left, track levels in tape/mixer modes.
+    val pageNames = arrayOf(
+        arrayOf("FM AMT", "RATIO", "TOPO", "DETUNE"),
+        arrayOf("ATTACK", "DECAY", "SUSTAIN", "RELEASE"),
+        arrayOf("TIME", "FEEDBACK", "TONE", "MIX"),
+        arrayOf("RATE", "DEPTH", "SHAPE", "DEST"),
+    )
+    val topologyNames = arrayOf("SERIAL", "PARALLEL", "TWIN", "STACK")
+    val shapeNames = arrayOf("SINE", "TRI", "SAW", "SQR")
+    val destNames = arrayOf("PITCH", "FM", "AMP", "PAN")
     for (i in 0 until 4) {
         val c = g.encoders[i]
         val rad = g.encoderR
+        val normalized = if (ui.mode == 0) {
+            ui.pages[ui.page][i]
+        } else {
+            ui.trackLevels[i]
+        }
         drawCircle(Color.Black.copy(alpha = 0.50f), rad + 7f,
             Offset(c.x, c.y + 5f))
         drawCircle(Color(0xFF12171D), rad + 5f, c)
@@ -738,7 +784,7 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
             val y2 = c.y - (cos(a) * (rad + 12f)).toFloat()
             drawLine(NopColors.line, Offset(x1, y1), Offset(x2, y2), 1.5f)
         }
-        val angle = Math.toRadians(-135.0 + ui.knobs[i] * 270.0)
+        val angle = Math.toRadians(-135.0 + normalized * 270.0)
         val tip = Offset(
             c.x + (sin(angle) * (rad - 10f)).toFloat(),
             c.y - (cos(angle) * (rad - 10f)).toFloat(),
@@ -746,15 +792,42 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
         drawLine(colors[i], c, tip, 3.2f, StrokeCap.Round)
         drawCircle(colors[i], 3.5f, c)
 
-        label(r, paramNames[i], c.x, g.labelY, t.label, colors[i],
+        val name = if (ui.mode == 0) pageNames[ui.page][i]
+                   else "TRK ${i + 1}"
+        val shown = if (ui.mode != 0) {
+            "${(normalized * 100f).roundToInt()}%"
+        } else when (ui.page) {
+            0 -> when (i) {
+                0 -> "${(NopParams.fmAmount(normalized) * 100f).roundToInt()}%"
+                1 -> String.format(Locale.US, "%.2f",
+                    NopParams.fmRatio(normalized))
+                2 -> topologyNames[NopParams.fmTopology(normalized)]
+                else -> String.format(Locale.US, "%+.0f CT",
+                    NopParams.fmDetune(normalized) * 100f)
+            }
+            1 -> when (i) {
+                0 -> formatMs(NopParams.attackMs(normalized))
+                1 -> formatMs(NopParams.decayMs(normalized))
+                2 -> "${(NopParams.sustain(normalized) * 100f).roundToInt()}%"
+                else -> formatMs(NopParams.releaseMs(normalized))
+            }
+            2 -> when (i) {
+                0 -> formatMs(NopParams.fxTimeMs(normalized))
+                1 -> "${(NopParams.fxFeedback(normalized) * 100f).roundToInt()}%"
+                2 -> "${NopParams.fxTone(normalized).roundToInt()} HZ"
+                else -> "${(NopParams.fxMix(normalized) * 100f).roundToInt()}%"
+            }
+            else -> when (i) {
+                0 -> String.format(Locale.US, "%.2f HZ",
+                    NopParams.lfoRate(normalized))
+                1 -> "${(NopParams.lfoDepth(normalized) * 100f).roundToInt()}%"
+                2 -> shapeNames[NopParams.lfoShape(normalized)]
+                else -> destNames[NopParams.lfoDest(normalized)]
+            }
+        }
+        label(r, name, c.x, g.labelY, t.label, colors[i],
             APaint.Align.CENTER,
             weight = NopFontWeight.Regular, spacing = 0.04f)
-        val shown = when (i) {
-            0 -> String.format(Locale.US, "%+.1f ST", -24f + 48f * ui.knobs[0])
-            1 -> "${(ui.knobs[1] * 100f).roundToInt()}%"
-            2 -> formatMs(NopParams.attackMs(ui.knobs[2]))
-            else -> formatMs(NopParams.releaseMs(ui.knobs[3]))
-        }
         label(r, shown, c.x, g.labelY + t.value * 1.35f, t.value,
             NopColors.ink, APaint.Align.CENTER,
             weight = NopFontWeight.Light, spacing = 0.02f)
@@ -763,7 +836,7 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
     // Presets.
     for (i in 0 until 8) {
         val rect = g.presets[i]
-        val active = i == ui.activePreset
+        val active = ui.mode == 0 && i == ui.activePreset
         fillRound(if (active) Color(0xFF1C242C) else Color(0xFF0F1318), rect,
             4f)
         strokeRound(rect, 4f, 1.8f)
@@ -789,7 +862,8 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
     label(r, "TRANSPORT", g.transport[0].left, g.transport[0].top - 10f,
         t.tiny, NopColors.dim, spacing = 0.08f)
     for (i in transportIcons.indices) {
-        val active = (i == 1 && ui.playing) || (i == 5 && ui.shift)
+        val active = (i == 1 && ui.playing) ||
+            (i == 3 && ui.recording) || (i == 5 && ui.shift)
         val accent = when (i) {
             1 -> NopColors.mint
             3 -> NopColors.red
@@ -809,8 +883,14 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
     label(r, "MODES", g.modes[0].left, g.modes[0].top - 10f, t.tiny,
         NopColors.dim, spacing = 0.08f)
     for (i in modeIcons.indices) {
-        drawIconButton(r, g.modes[i], modeIcons[i], i == 0, NopColors.amber,
-            if (i == 0) modeTints[i] else modeTints[i].copy(alpha = 0.62f),
+        val active = when (i) {
+            0 -> ui.mode == 0
+            2 -> ui.mode == 1
+            3 -> ui.mode == 2
+            else -> false
+        }
+        drawIconButton(r, g.modes[i], modeIcons[i], active, NopColors.amber,
+            if (active) modeTints[i] else modeTints[i].copy(alpha = 0.62f),
             maxOf(1.6f, g.h * 0.0023f))
     }
 
@@ -825,8 +905,7 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
         val x = keys.left + i * ww
         val rect = RectF(x + gap / 2f, keys.top, x + ww - gap / 2f,
             keys.bottom)
-        val down = ui.pressedNotes.contains(WhiteNotes[i]) ||
-            ui.demoNote == WhiteNotes[i]
+        val down = ui.pressedNotes.contains(WhiteNotes[i])
         fillRound(if (down) NopColors.keyPressed else NopColors.keyWhite,
             rect, 3f)
         strokeRound(rect, 3f, 1.2f, Color(0xFF7A817C))
@@ -840,8 +919,7 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
         val cx = keys.left + BlackPositions[i] * ww
         val rect = RectF(cx - blackW / 2f, keys.top, cx + blackW / 2f,
             keys.top + blackH)
-        val down = ui.pressedNotes.contains(BlackNotes[i]) ||
-            ui.demoNote == BlackNotes[i]
+        val down = ui.pressedNotes.contains(BlackNotes[i])
         fillRound(if (down) NopColors.keyBlackPressed else NopColors.keyBlack,
             rect, 2f)
         strokeRound(rect, 2f, 1.2f, Color.Black)

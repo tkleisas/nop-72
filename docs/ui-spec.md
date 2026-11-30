@@ -115,8 +115,10 @@ note input is available on desktop.
 | COM | MIDI, sync, storage, settings |
 | Help | contextual control map |
 
-Slice 0 implements Boot and SYNTH T1 (a sine “engine” placeholder). The rest
-follow in slices 1–3.
+Slice 1 implements Boot, SYNTH T1 (FM hexagons), T2 (ADSR graph), T3
+(delay), T4 (LFO), TAPE (four lanes, playhead, recorded blocks) and MIXER
+(four faders, pans, master). T1–T4 select the module in SYNTH, the armed
+track in TAPE, and the mixer page in MIXER.
 
 ## Visual rules
 

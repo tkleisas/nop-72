@@ -5,7 +5,9 @@
 #include <android/bitmap.h>
 #include <jni.h>
 
+#include <algorithm>
 #include <chrono>
+#include <string>
 
 #include "AudioOut.h"
 #include "nop/engine.hpp"
@@ -33,6 +35,14 @@ NativeState* state(jlong handle) {
     return reinterpret_cast<NativeState*>(handle);
 }
 
+std::string jstringToStd(JNIEnv* env, jstring value) {
+    if (!value) return {};
+    const char* chars = env->GetStringUTFChars(value, nullptr);
+    std::string out = chars ? chars : "";
+    if (chars) env->ReleaseStringUTFChars(value, chars);
+    return out;
+}
+
 }  // namespace
 
 extern "C" {
@@ -40,7 +50,7 @@ extern "C" {
 JNIEXPORT jlong JNICALL
 Java_com_tkleisas_nop72_Native_nativeCreate(JNIEnv*, jobject) {
     auto* s = new NativeState();
-    s->engine.prepare(48000.0);
+    s->engine.prepare(48000.0, 360.0);
     s->screen.begin(nowMs());
     return reinterpret_cast<jlong>(s);
 }
@@ -115,11 +125,166 @@ Java_com_tkleisas_nop72_Native_nativeSetParam(JNIEnv*, jobject, jlong handle,
     if (auto* s = state(handle)) s->engine.setParam(index, value);
 }
 
+JNIEXPORT jfloat JNICALL
+Java_com_tkleisas_nop72_Native_nativeActualParam(JNIEnv*, jobject, jlong handle,
+                                                 jint index) {
+    auto* s = state(handle);
+    return s ? s->engine.actual(index) : 0.0f;
+}
+
+JNIEXPORT jfloat JNICALL
+Java_com_tkleisas_nop72_Native_nativeParam(JNIEnv*, jobject, jlong handle,
+                                           jint index) {
+    auto* s = state(handle);
+    return s ? s->engine.param(index) : 0.0f;
+}
+
+JNIEXPORT jfloat JNICALL
+Java_com_tkleisas_nop72_Native_nativeTrackLevel(JNIEnv*, jobject, jlong handle,
+                                                jint track) {
+    auto* s = state(handle);
+    return s ? s->engine.trackLevel(track) : 0.0f;
+}
+
+JNIEXPORT jfloat JNICALL
+Java_com_tkleisas_nop72_Native_nativeTrackPan(JNIEnv*, jobject, jlong handle,
+                                              jint track) {
+    auto* s = state(handle);
+    return s ? s->engine.trackPan(track) : 0.0f;
+}
+
+JNIEXPORT jint JNICALL
+Java_com_tkleisas_nop72_Native_nativeArmedTrack(JNIEnv*, jobject, jlong handle) {
+    auto* s = state(handle);
+    return s ? s->engine.armedTrack() : 0;
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSetMode(JNIEnv*, jobject, jlong handle,
+                                             jint mode) {
+    if (auto* s = state(handle)) {
+        s->screen.setMode(nop::ui::Mode(std::clamp(mode, 0, 2)));
+    }
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSetPage(JNIEnv*, jobject, jlong handle,
+                                             jint page) {
+    if (auto* s = state(handle)) {
+        s->screen.setPage(nop::ui::SynthPage(std::clamp(page, 0, 3)));
+    }
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSetTrackLevel(JNIEnv*, jobject,
+                                                   jlong handle, jint track,
+                                                   jfloat value) {
+    if (auto* s = state(handle)) s->engine.setTrackLevel(track, value);
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSetTrackPan(JNIEnv*, jobject, jlong handle,
+                                                 jint track, jfloat value) {
+    if (auto* s = state(handle)) s->engine.setTrackPan(track, value);
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSetLiveLevel(JNIEnv*, jobject, jlong handle,
+                                                  jfloat value) {
+    if (auto* s = state(handle)) s->engine.setLiveLevel(value);
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSetMasterLevel(JNIEnv*, jobject,
+                                                    jlong handle,
+                                                    jfloat value) {
+    if (auto* s = state(handle)) s->engine.setMasterLevel(value);
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSetArmedTrack(JNIEnv*, jobject,
+                                                   jlong handle, jint track) {
+    if (auto* s = state(handle)) s->engine.setArmedTrack(track);
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativePlay(JNIEnv*, jobject, jlong handle) {
+    if (auto* s = state(handle)) s->engine.setPlaying(true);
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeTransportStop(JNIEnv*, jobject,
+                                                   jlong handle) {
+    if (auto* s = state(handle)) s->engine.setPlaying(false);
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeRecord(JNIEnv*, jobject, jlong handle,
+                                            jboolean on) {
+    if (auto* s = state(handle)) s->engine.setRecording(on == JNI_TRUE);
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeRewind(JNIEnv*, jobject, jlong handle) {
+    if (auto* s = state(handle)) s->engine.rewind();
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeUndo(JNIEnv*, jobject, jlong handle) {
+    if (auto* s = state(handle)) s->engine.undoTape();
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_tkleisas_nop72_Native_nativeTapePosition(JNIEnv*, jobject,
+                                                  jlong handle) {
+    auto* s = state(handle);
+    return s ? jlong(s->engine.tapePosition()) : 0;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_tkleisas_nop72_Native_nativeTapeUsed(JNIEnv*, jobject, jlong handle,
+                                              jint track) {
+    auto* s = state(handle);
+    return s ? jlong(s->engine.tapeUsedLength(track)) : 0;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_tkleisas_nop72_Native_nativeTapePlaying(JNIEnv*, jobject,
+                                                 jlong handle) {
+    auto* s = state(handle);
+    return (s && s->engine.playing()) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_tkleisas_nop72_Native_nativeTapeRecording(JNIEnv*, jobject,
+                                                   jlong handle) {
+    auto* s = state(handle);
+    return (s && s->engine.recording()) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_tkleisas_nop72_Native_nativeSaveProject(JNIEnv* env, jobject,
+                                                 jlong handle, jstring path) {
+    auto* s = state(handle);
+    if (!s) return JNI_FALSE;
+    const std::string dir = jstringToStd(env, path);
+    return s->engine.saveProject(dir) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_tkleisas_nop72_Native_nativeLoadProject(JNIEnv* env, jobject,
+                                                 jlong handle, jstring path) {
+    auto* s = state(handle);
+    if (!s) return JNI_FALSE;
+    const std::string dir = jstringToStd(env, path);
+    return s->engine.loadProject(dir) ? JNI_TRUE : JNI_FALSE;
+}
+
 JNIEXPORT void JNICALL
 Java_com_tkleisas_nop72_Native_nativeSetMasterGain(JNIEnv*, jobject,
                                                    jlong handle,
                                                    jfloat value) {
-    if (auto* s = state(handle)) s->engine.setMasterGain(value);
+    if (auto* s = state(handle)) s->engine.setMasterLevel(value);
 }
 
 }  // extern "C"

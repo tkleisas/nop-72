@@ -48,10 +48,10 @@ Nop72AudioProcessorEditor::Nop72AudioProcessorEditor(
     styleKnob(m_level, kMint);
     styleKnob(m_attack, kBone);
     styleKnob(m_release, kAmber);
-    styleLabel(m_pitchLabel, "PITCH", kBlue);
-    styleLabel(m_levelLabel, "LEVEL", kMint);
-    styleLabel(m_attackLabel, "ATTACK", kBone);
-    styleLabel(m_releaseLabel, "RELEASE", kAmber);
+    styleLabel(m_pitchLabel, "FM AMT", kBlue);
+    styleLabel(m_levelLabel, "RATIO", kMint);
+    styleLabel(m_attackLabel, "TOPO", kBone);
+    styleLabel(m_releaseLabel, "DETUNE", kAmber);
 
     addAndMakeVisible(m_pitch);
     addAndMakeVisible(m_level);
@@ -62,21 +62,20 @@ Nop72AudioProcessorEditor::Nop72AudioProcessorEditor(
     addAndMakeVisible(m_attackLabel);
     addAndMakeVisible(m_releaseLabel);
 
-    m_pitch.setRange(-24.0, 24.0, 0.01);
+    m_pitch.setRange(0.0, 1.0, 0.001);
     m_level.setRange(0.0, 1.0, 0.001);
-    m_attack.setRange(0.001, 2.0, 0.001);
-    m_release.setRange(0.005, 4.0, 0.001);
-    m_pitch.setTextValueSuffix(" st");
-    m_attack.setTextValueSuffix(" s");
-    m_release.setTextValueSuffix(" s");
+    m_attack.setRange(0.0, 1.0, 0.001);
+    m_release.setRange(0.0, 1.0, 0.001);
 
     auto& state = owner.apvts();
-    m_pitchAttachment = std::make_unique<Attachment>(state, "pitch", m_pitch);
-    m_levelAttachment = std::make_unique<Attachment>(state, "level", m_level);
+    m_pitchAttachment =
+        std::make_unique<Attachment>(state, "fmAmount", m_pitch);
+    m_levelAttachment =
+        std::make_unique<Attachment>(state, "fmRatio", m_level);
     m_attackAttachment =
-        std::make_unique<Attachment>(state, "attack", m_attack);
+        std::make_unique<Attachment>(state, "fmTopology", m_attack);
     m_releaseAttachment =
-        std::make_unique<Attachment>(state, "release", m_release);
+        std::make_unique<Attachment>(state, "fmDetune", m_release);
 
     m_keyboard.setAvailableRange(36, 84);
     m_keyboard.setLowestVisibleKey(48);
@@ -129,7 +128,7 @@ void Nop72AudioProcessorEditor::paint(juce::Graphics& g) {
 
     g.setColour(kDim);
     g.setFont(juce::Font(9.0f, juce::Font::plain));
-    g.drawText("T1 ENGINE / SINE", 302, 346, 300, 18,
+    g.drawText("T1 ENGINE / FM", 302, 346, 300, 18,
                juce::Justification::centredLeft);
     g.drawText("CLICK A KNOB OR PLAY THE KEYBOARD", 700, 346, 300, 18,
                juce::Justification::centredRight);
