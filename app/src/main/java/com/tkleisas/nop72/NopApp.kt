@@ -609,6 +609,14 @@ fun NopApp() {
             pendingSamplePad = pad
             samplePicker.launch(arrayOf("audio/*", "application/octet-stream"))
         },
+        onSelectSeqCell = { step, track ->
+            ui.selectedStep = step
+            native.selectSeqStep(step)
+            if (track != ui.armedTrack) {
+                ui.armedTrack = track
+                native.setArmedTrack(track)
+            }
+        },
         onLoop = { toggleLoop() },
         onLoopIn = { setLoopIn() },
         onLoopOut = { setLoopOut() },

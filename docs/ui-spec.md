@@ -126,9 +126,10 @@ MIXER. In DRUM/KIT, tap a pad or press 1–8 to select it; Shift + pad or
 Shift + 1–8 imports a WAV.
 
 SEQ mode is on mode key 5; the ARP key is a shortcut to the same mode on page
-3. T1–T4 select the four sequencer pages. In PATTERN, 1–8 (Shift for 9–16)
-select a step, the keyboard writes its note, and pressing the selected step
-again clears it. In ENDLESS, REC starts a four-bar capture. The ARP and TOMBO
+3. T1–T4 select the four sequencer pages. In PATTERN, tap any of the sixteen
+step cells to select it and its track; the 1–8 keys mirror 1–8, and Shift
+relabels them 9–16. The keyboard writes the note, and pressing the selected
+step again clears it. In ENDLESS, REC starts a four-bar capture. The ARP and TOMBO
 pages follow held keyboard notes. Arp and tombola run free from the BPM
 clock as soon as keys are held, with or without the tape transport; pattern
 and endless need transport. The sequencer remains active after leaving SEQ;

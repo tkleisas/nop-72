@@ -57,9 +57,10 @@ reloads from disk. Barlow display face and vector symbol keys.*
   project. TUNE pitches the sample and the pad plays to the end.
 - **Sequencers** generate notes into the instrument; the tape is the
   arrangement. `SEQ` opens the four pages:
-  - **PATTERN** — four tracks of sixteen steps. Keys 1–8 (Shift for 9–16)
-    select a step; the keyboard writes the note; tapping the selected step
-    again clears it. VELOCITY/GATE/SWING/BPM.
+  - **PATTERN** — four tracks of sixteen steps. Tap any step cell to select
+    it (tapping a row also selects that track), or use keys 1–8; Shift
+    relabels them 9–16. The keyboard writes the note; tapping the selected
+    step again clears it. VELOCITY/GATE/SWING/BPM.
   - **ENDLESS** — press REC and play for a four-bar loop; notes quantize to
     the sixteenth grid and replay while the tape runs. VELOCITY/GATE/BARS/BPM.
   - **ARP** — hold keys; RATE/MODE/OCTAVES/GATE. Up, down, up-down or random

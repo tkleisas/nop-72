@@ -499,7 +499,9 @@ int seqNoteCount(const Engine& engine, bool endless) {
 
 void drawSeqPattern(Canvas& c, const Engine& engine) {
     const auto& seq = engine.sequencer();
-    header(c, "SEQ", "PATTERN", "STEP " + std::to_string(seq.currentStep() + 1),
+    header(c, "SEQ", "PATTERN",
+           "EDIT " + std::to_string(seq.selectedStep() + 1) + " / PLAY " +
+               std::to_string(seq.currentStep() + 1),
            bpmText(engine));
     constexpr std::string_view tabNames[4] = {"PATTERN", "ENDLESS", "ARP",
                                               "TOMBO"};
@@ -538,6 +540,8 @@ void drawSeqPattern(Canvas& c, const Engine& engine) {
         }
     }
 
+    c.text(24, 69, "TAP STEP  /  SHIFT = 9-16", 10, kDim);
+
     constexpr std::string_view names[4] = {"VELOCITY", "GATE", "SWING", "BPM"};
     char shown[4][24] = {};
     std::snprintf(shown[0], sizeof(shown[0]), "%d%%",
@@ -568,7 +572,8 @@ void drawSeqPattern(Canvas& c, const Engine& engine) {
 
 void drawSeqEndless(Canvas& c, const Engine& engine) {
     const auto& seq = engine.sequencer();
-    header(c, "SEQ", "ENDLESS", "STEP " + std::to_string(seq.currentStep() + 1),
+    header(c, "SEQ", "ENDLESS",
+           "PLAY " + std::to_string(seq.currentStep() + 1),
            bpmText(engine));
     constexpr std::string_view tabNames[4] = {"PATTERN", "ENDLESS", "ARP",
                                               "TOMBO"};

@@ -50,6 +50,9 @@ $ADB shell input motionevent UP 800 650
 - PATTERN: wrote C4 into step 2 with the keyboard, played the tape and watched
   the current-step highlight move across the grid. Notes and selected step
   survived a cold relaunch.
+- PATTERN step bank: tapping the sixteenth grid cell selected step 16 and the
+  footer read `16 / 16`; Shift relabelled the eight keys `9`–`16` and key 8
+  selected step 16. A C4 was entered into step 16.
 - ARP: held C4 with the transport running; the ARP page showed HELD 1 and the
   audio log held RMS 0.12–0.16 with 0 xruns.
 - ARP regression fix: with the transport stopped, holding C4 still

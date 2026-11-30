@@ -258,6 +258,19 @@ private class PanelGeometry(val w: Float, val h: Float) {
     fun transportAt(p: Offset): Int =
         transport.indexOfFirst { it.contains(p.x, p.y) }
 
+    fun seqCellAt(p: Offset, mode: Int, page: Int): Pair<Int, Int>? {
+        if (mode != 4 || page != 0) return null
+        if (!screen.contains(p.x, p.y)) return null
+        val sx = (p.x - screen.left) / screen.width() * 640f
+        val sy = (p.y - screen.top) / screen.height() * 320f
+        val step = ((sx - 38f) / 36f).toInt()
+        val track = ((sy - 84f) / 28f).toInt()
+        if (step !in 0..15 || track !in 0..3) return null
+        val x = 38f + step * 36f
+        val y = 84f + track * 28f
+        return if (sx < x + 32f && sy < y + 24f) Pair(step, track) else null
+    }
+
     fun drumPadAt(p: Offset, mode: Int, page: Int): Int {
         if (mode != 3 || page != 0) return -1
         if (!screen.contains(p.x, p.y)) return -1
@@ -330,6 +343,7 @@ internal fun NopPanel(
     onSavePreset: (Int) -> Unit,
     onSelectPad: (Int) -> Unit,
     onImportSample: (Int) -> Unit,
+    onSelectSeqCell: (Int, Int) -> Unit,
     onSelectMode: (Int) -> Unit,
     onSelectTab: (Int) -> Unit,
     onLoop: () -> Unit,
@@ -447,6 +461,17 @@ internal fun NopPanel(
                                             if (note != null) {
                                                 active[id] = Touch.Key(note)
                                                 pressNote(note)
+                                                haptic()
+                                                change.consume()
+                                                continue
+                                            }
+                                            val seqCell = geometry.seqCellAt(
+                                                pos, ui.mode, ui.page)
+                                            if (seqCell != null) {
+                                                active[id] = Touch.Button
+                                                onSelectSeqCell(
+                                                    seqCell.first,
+                                                    seqCell.second)
                                                 haptic()
                                                 change.consume()
                                                 continue
@@ -1011,10 +1036,14 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
             weight = NopFontWeight.Light, spacing = 0.02f)
     }
 
-    // Presets.
+    // Presets. In the pattern page the same keys become the 9-16 bank
+    // while Shift is held, so all sixteen steps are visible on the panel.
+    val seqPattern = ui.mode == 4 && ui.page == 0
+    val stepBank = if (seqPattern && ui.shift) 8 else 0
     for (i in 0 until 8) {
         val rect = g.presets[i]
-        val active = ui.mode == 0 && i == ui.activePreset
+        val active = (ui.mode == 0 && i == ui.activePreset) ||
+            (seqPattern && stepBank + i == ui.selectedStep)
         fillRound(if (active) Color(0xFF1C242C) else Color(0xFF0F1318), rect,
             4f)
         strokeRound(rect, 4f, 1.8f)
@@ -1023,7 +1052,8 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
                 RectF(rect.left + 2f, rect.bottom - 3.5f, rect.right - 2f,
                     rect.bottom - 0.5f), 1.5f)
         }
-        label(r, "${i + 1}", rect.centerX(), rect.centerY() + t.label * 0.34f,
+        label(r, "${stepBank + i + 1}", rect.centerX(),
+            rect.centerY() + t.label * 0.34f,
             t.label, if (active) NopColors.ink else NopColors.dim,
             APaint.Align.CENTER,
             weight = if (active) NopFontWeight.Medium else NopFontWeight.Regular,
