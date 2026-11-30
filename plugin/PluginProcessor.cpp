@@ -118,7 +118,6 @@ void Nop72AudioProcessor::syncTransport(int numSamples) {
     const bool manualPlay = raw(kTapePlay) > 0.5f;
     const bool playing = hostPlaying || manualPlay;
     const float speed = m_engine.tapeSpeed();
-    const bool loop = m_engine.tapeLoop();
     const int64_t capacity = m_engine.tapeCapacity();
 
     if (hostPlaying && hostFrame >= 0.0 && capacity > 0) {
