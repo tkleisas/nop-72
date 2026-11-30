@@ -262,6 +262,80 @@ Java_com_tkleisas_nop72_Native_nativeTapeRecording(JNIEnv*, jobject,
     return (s && s->engine.recording()) ? JNI_TRUE : JNI_FALSE;
 }
 
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSetTapeSpeed(JNIEnv*, jobject,
+                                                  jlong handle, jfloat value) {
+    if (auto* s = state(handle)) s->engine.setTapeSpeed(value);
+}
+
+JNIEXPORT jfloat JNICALL
+Java_com_tkleisas_nop72_Native_nativeTapeSpeed(JNIEnv*, jobject, jlong handle) {
+    auto* s = state(handle);
+    return s ? s->engine.tapeSpeed() : 1.0f;
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSetTapeReverse(JNIEnv*, jobject,
+                                                    jlong handle,
+                                                    jboolean value) {
+    if (auto* s = state(handle)) {
+        s->engine.setTapeReverse(value == JNI_TRUE);
+    }
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_tkleisas_nop72_Native_nativeTapeReverse(JNIEnv*, jobject,
+                                                 jlong handle) {
+    auto* s = state(handle);
+    return (s && s->engine.tapeReverse()) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSetTapeLoop(JNIEnv*, jobject,
+                                                 jlong handle,
+                                                 jboolean value) {
+    if (auto* s = state(handle)) s->engine.setTapeLoop(value == JNI_TRUE);
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_tkleisas_nop72_Native_nativeTapeLoop(JNIEnv*, jobject, jlong handle) {
+    auto* s = state(handle);
+    return (s && s->engine.tapeLoop()) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSetTapeLoopIn(JNIEnv*, jobject,
+                                                   jlong handle,
+                                                   jlong value) {
+    if (auto* s = state(handle)) s->engine.setTapeLoopIn(value);
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSetTapeLoopOut(JNIEnv*, jobject,
+                                                    jlong handle,
+                                                    jlong value) {
+    if (auto* s = state(handle)) s->engine.setTapeLoopOut(value);
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_tkleisas_nop72_Native_nativeTapeLoopIn(JNIEnv*, jobject,
+                                                jlong handle) {
+    auto* s = state(handle);
+    return s ? jlong(s->engine.tapeLoopIn()) : 0;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_tkleisas_nop72_Native_nativeTapeLoopOut(JNIEnv*, jobject,
+                                                 jlong handle) {
+    auto* s = state(handle);
+    return s ? jlong(s->engine.tapeLoopOut()) : 0;
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeTapeStop(JNIEnv*, jobject, jlong handle) {
+    if (auto* s = state(handle)) s->engine.tapeStop();
+}
+
 JNIEXPORT jboolean JNICALL
 Java_com_tkleisas_nop72_Native_nativeSaveProject(JNIEnv* env, jobject,
                                                  jlong handle, jstring path) {

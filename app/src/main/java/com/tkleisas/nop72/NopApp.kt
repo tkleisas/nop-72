@@ -34,6 +34,9 @@ internal class NopUiState {
     var playing by mutableStateOf(false)
     var recording by mutableStateOf(false)
     var armedTrack by mutableIntStateOf(0)
+    var loop by mutableStateOf(false)
+    var reverse by mutableStateOf(false)
+    var tapeSpeed by mutableStateOf(1f)
     var shift by mutableStateOf(false)
     var screenTick by mutableLongStateOf(0L)
 }
@@ -140,13 +143,66 @@ fun NopApp() {
         ui.armedTrack = native.armedTrack()
         ui.playing = native.tapePlaying()
         ui.recording = native.tapeRecording()
+        ui.loop = native.tapeLoop()
+        ui.reverse = native.tapeReverse()
+        ui.tapeSpeed = native.tapeSpeed()
     }
 
     fun applyPageKnob(index: Int) {
         native.setParam(ui.page * 4 + index, ui.pages[ui.page][index])
     }
 
+    fun tapeTrick(index: Int) {
+        when (index) {
+            0 -> {
+                ui.reverse = !native.tapeReverse()
+                native.setTapeReverse(ui.reverse)
+                Toast.makeText(context,
+                    if (ui.reverse) "REVERSE ON" else "REVERSE OFF",
+                    Toast.LENGTH_SHORT).show()
+            }
+            1 -> {
+                native.tapeStop()
+                Toast.makeText(context, "TAPE STOP", Toast.LENGTH_SHORT).show()
+            }
+            2 -> {
+                ui.tapeSpeed = when {
+                    ui.tapeSpeed > 1.5f -> 0.5f
+                    ui.tapeSpeed < 0.75f -> 1.0f
+                    else -> 2.0f
+                }
+                native.setTapeSpeed(ui.tapeSpeed)
+                Toast.makeText(context,
+                    String.format(java.util.Locale.US, "SPEED %.2fX",
+                        ui.tapeSpeed), Toast.LENGTH_SHORT).show()
+            }
+            3 -> {
+                ui.loop = !native.tapeLoop()
+                native.setTapeLoop(ui.loop)
+                Toast.makeText(context,
+                    if (ui.loop) "LOOP ON" else "LOOP OFF",
+                    Toast.LENGTH_SHORT).show()
+            }
+            4 -> {
+                native.rewind()
+                ui.playing = false
+                ui.recording = false
+            }
+            5 -> {
+                native.undo()
+                ui.playing = false
+                ui.recording = false
+            }
+            else -> Toast.makeText(context, "TRICK — SLICE 3",
+                Toast.LENGTH_SHORT).show()
+        }
+    }
+
     fun loadPreset(index: Int) {
+        if (ui.mode == 1) {
+            tapeTrick(index)
+            return
+        }
         if (ui.mode != 0) {
             Toast.makeText(context, "Snapshots are synth presets",
                 Toast.LENGTH_SHORT).show()
@@ -201,6 +257,19 @@ fun NopApp() {
         native.transportStop()
         ui.playing = false
         ui.recording = false
+    }
+
+    fun toggleLoop() {
+        ui.loop = !native.tapeLoop()
+        native.setTapeLoop(ui.loop)
+    }
+
+    fun setLoopIn() {
+        native.setTapeLoopIn(native.tapePosition())
+    }
+
+    fun setLoopOut() {
+        native.setTapeLoopOut(native.tapePosition())
     }
 
     LaunchedEffect(Unit) {
@@ -267,7 +336,13 @@ fun NopApp() {
         onTrackLevel = { index ->
             native.setTrackLevel(index, ui.trackLevels[index])
         },
+        onTrackPan = { index ->
+            native.setTrackPan(index, ui.trackPans[index])
+        },
         onLoadPreset = { loadPreset(it) },
+        onLoop = { toggleLoop() },
+        onLoopIn = { setLoopIn() },
+        onLoopOut = { setLoopOut() },
         onSelectMode = { selectMode(it) },
         onSelectTab = { selectTab(it) },
         onPlay = {

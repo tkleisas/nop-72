@@ -34,6 +34,19 @@ sleep 3
 $ADB shell input motionevent UP 800 650
 ```
 
+## Slice 2 results (2026-11-30)
+
+- TAPE footer shows speed, loop state, armed track and used length.
+- Speed trick cycled to 2.00× and the footer updated.
+- Reverse was enabled from tape trick 1; the TAPE status reads `REV` when
+  playing backward.
+- LOOP toggled from the transport key and from trick 4; loop markers are
+  visible on the lanes.
+- Mixer pan: Shift + encoder changed Track 1 to `R13`; the engine pan is
+  persisted with the project.
+- Loop wrap, varispeed interpolation and tape-stop ramp are covered by the
+  headless tape tests.
+
 ## Slice 1 results (2026-11-30)
 
 - Four-operator FM page with 35% index, ratio 1.41, serial topology; ENV, FX
@@ -73,6 +86,7 @@ $ADB shell input motionevent UP 800 650
   size per device; measure round-trip latency rather than trusting the log.
 - Audio focus and route changes are not handled yet.
 - Haptics are wired in code but not measured on the device.
-- T2–T4, DRUM, TAPE, MIXER, SEQ and ARP are visual placeholders in slice 0.
+- DRUM, SEQ and ARP are still visual placeholders; lift/split/drop, mute/solo,
+  snapshot persistence and the full VST3 tape are next.
 - The screen is a 640×320 bitmap scaled to the panel; the next slice can render
   at device resolution if the text feels soft on other panels.

@@ -24,7 +24,16 @@ void Tape::prepare(int sampleRate, int seconds) {
         for (auto& track : m_tracks) std::fill(track.begin(), track.end(), 0);
     }
     for (auto& used : m_used) used.store(0, std::memory_order_relaxed);
-    m_position.store(0, std::memory_order_relaxed);
+    m_position.store(0.0, std::memory_order_relaxed);
+    m_speed.store(1.0f, std::memory_order_relaxed);
+    m_reverse.store(false, std::memory_order_relaxed);
+    m_loop.store(false, std::memory_order_relaxed);
+    m_loopIn.store(0, std::memory_order_relaxed);
+    m_loopOut.store(m_capacity, std::memory_order_relaxed);
+    m_stopRequested.store(false, std::memory_order_relaxed);
+    m_finished.store(false, std::memory_order_relaxed);
+    m_stopping = false;
+    m_stopRamp = 1.0f;
     m_undo.clear();
     m_undoTrack = -1;
     m_undoUsed = 0;
@@ -34,7 +43,13 @@ void Tape::prepare(int sampleRate, int seconds) {
 void Tape::clear() {
     for (auto& track : m_tracks) std::fill(track.begin(), track.end(), 0);
     for (auto& used : m_used) used.store(0, std::memory_order_relaxed);
-    m_position.store(0, std::memory_order_relaxed);
+    m_position.store(0.0, std::memory_order_relaxed);
+    m_stopRequested.store(false, std::memory_order_relaxed);
+    m_finished.store(false, std::memory_order_relaxed);
+    m_stopping = false;
+    m_stopRamp = 1.0f;
+    m_loopIn.store(0, std::memory_order_relaxed);
+    m_loopOut.store(m_capacity, std::memory_order_relaxed);
     m_undo.clear();
     m_undoTrack = -1;
     m_undoUsed = 0;
@@ -42,8 +57,50 @@ void Tape::clear() {
 }
 
 void Tape::setPosition(int64_t frame) {
-    m_position.store(std::clamp<int64_t>(frame, 0, m_capacity),
+    setPositionExact(double(frame));
+}
+
+void Tape::setPositionExact(double frame) {
+    m_position.store(std::clamp(frame, 0.0, double(m_capacity)),
                      std::memory_order_relaxed);
+    m_finished.store(false, std::memory_order_relaxed);
+    m_stopping = false;
+    m_stopRamp = 1.0f;
+    m_stopRequested.store(false, std::memory_order_relaxed);
+}
+
+void Tape::setSpeed(float speed) {
+    m_speed.store(std::clamp(speed, 0.25f, 2.0f),
+                  std::memory_order_relaxed);
+}
+
+void Tape::beginPlay() {
+    m_finished.store(false, std::memory_order_relaxed);
+    m_stopping = false;
+    m_stopRamp = 1.0f;
+    m_stopRequested.store(false, std::memory_order_relaxed);
+}
+
+void Tape::setReverse(bool reverse) {
+    m_reverse.store(reverse, std::memory_order_relaxed);
+}
+
+void Tape::setLoop(bool loop) {
+    m_loop.store(loop, std::memory_order_relaxed);
+}
+
+void Tape::setLoopIn(int64_t frame) {
+    m_loopIn.store(std::clamp<int64_t>(frame, 0, m_capacity),
+                   std::memory_order_relaxed);
+}
+
+void Tape::setLoopOut(int64_t frame) {
+    m_loopOut.store(std::clamp<int64_t>(frame, 0, m_capacity),
+                    std::memory_order_relaxed);
+}
+
+void Tape::startStop() {
+    m_stopRequested.store(true, std::memory_order_relaxed);
 }
 
 int64_t Tape::usedLength(int track) const {
@@ -53,14 +110,21 @@ int64_t Tape::usedLength(int track) const {
 
 int16_t Tape::read(int track) const {
     if (track < 0 || track >= kTracks || m_capacity <= 0) return 0;
-    const int64_t pos = m_position.load(std::memory_order_relaxed);
-    if (pos < 0 || pos >= m_capacity) return 0;
-    return m_tracks[track][size_t(pos)];
+    const double exact = m_position.load(std::memory_order_relaxed);
+    if (exact < 0.0 || exact >= double(m_capacity)) return 0;
+    const int64_t p0 = int64_t(std::floor(exact));
+    const float frac = float(exact - double(p0));
+    const int16_t a = m_tracks[track][size_t(p0)];
+    if (frac <= 0.0f || p0 + 1 >= m_capacity) return a;
+    const int16_t b = m_tracks[track][size_t(p0 + 1)];
+    const float mixed = float(a) + (float(b) - float(a)) * frac;
+    return int16_t(std::lround(mixed));
 }
 
 void Tape::write(int track, float sample) {
     if (track < 0 || track >= kTracks || m_capacity <= 0) return;
-    const int64_t pos = m_position.load(std::memory_order_relaxed);
+    const double exact = m_position.load(std::memory_order_relaxed);
+    const int64_t pos = int64_t(std::llround(exact));
     if (pos < 0 || pos >= m_capacity) return;
     const float clamped = std::clamp(sample, -1.0f, 1.0f);
     m_tracks[track][size_t(pos)] =
@@ -74,8 +138,47 @@ void Tape::write(int track, float sample) {
 }
 
 void Tape::advance() {
-    int64_t pos = m_position.load(std::memory_order_relaxed);
-    if (pos < m_capacity) ++pos;
+    if (m_capacity <= 0) {
+        m_finished.store(true, std::memory_order_relaxed);
+        return;
+    }
+    if (m_stopRequested.exchange(false, std::memory_order_relaxed)) {
+        m_stopping = true;
+        m_stopRamp = 1.0f;
+    }
+    double delta = double(m_speed.load(std::memory_order_relaxed));
+    if (m_reverse.load(std::memory_order_relaxed)) delta = -delta;
+    if (m_stopping) {
+        delta *= double(m_stopRamp);
+        m_stopRamp -= 1.0f / (0.12f * float(m_sampleRate));
+        if (m_stopRamp <= 0.0f) {
+            m_stopping = false;
+            m_finished.store(true, std::memory_order_relaxed);
+            return;
+        }
+    }
+
+    const double length =
+        double(std::max<int64_t>(1, m_loopOut.load(std::memory_order_relaxed) -
+                                      m_loopIn.load(std::memory_order_relaxed)));
+    const double in = double(m_loopIn.load(std::memory_order_relaxed));
+    const double out = double(m_loopOut.load(std::memory_order_relaxed));
+    const bool loop = m_loop.load(std::memory_order_relaxed) && out > in;
+
+    double pos = m_position.load(std::memory_order_relaxed) + delta;
+    if (loop) {
+        if (delta >= 0.0) {
+            while (pos >= out) pos -= length;
+        } else {
+            while (pos < in) pos += length;
+        }
+    } else if (pos < 0.0) {
+        pos = 0.0;
+        m_finished.store(true, std::memory_order_relaxed);
+    } else if (pos >= double(m_capacity)) {
+        pos = double(m_capacity);
+        m_finished.store(true, std::memory_order_relaxed);
+    }
     m_position.store(pos, std::memory_order_relaxed);
 }
 

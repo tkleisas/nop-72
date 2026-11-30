@@ -59,7 +59,7 @@ when the layout stabilizes.
 
 A test installs a counting allocator, calls `Engine::render()` for several
 blocks after `prepare()`, and asserts zero allocations. This is a first-class
-test from slice 0. Also assert:
+test from day one. Also assert:
 
 - no file I/O or JNI in render;
 - output is finite for every parameter at min/max;
@@ -86,8 +86,11 @@ test from slice 0. Also assert:
 - ADSR reaches sustain, long attack is observable, release reaches silence.
 - Six voices, voice stealing, all-notes-off.
 - Tape: record ramp/read, undo region, save/load PCM, capacity and clear.
+- Tape: varispeed playhead, forward/reverse loop wrap, tape-stop ramp and
+  fractional playback interpolation.
 - Engine: record live FM to tape and play it back; tape undo.
-- Mixer: live/master level control; project JSON + PCM round-trip.
+- Mixer: live/master level control, track pan; project JSON + PCM round-trip
+  including speed, loop points and direction.
 - Render allocation guard with the FM voice and delay path.
 - UI: FM/ENV/FX/LFO, TAPE and MIXER pages on the phone; T1–T4 page/track
   switching; snapshots.

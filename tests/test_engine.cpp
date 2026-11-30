@@ -216,6 +216,11 @@ TEST_CASE("engine: project save/load round-trips parameters and tape") {
     engine.setArmedTrack(2);
     engine.setLiveLevel(0.66f);
     engine.setMasterLevel(0.55f);
+    engine.setTapeSpeed(0.5f);
+    engine.setTapeReverse(true);
+    engine.setTapeLoop(true);
+    engine.setTapeLoopIn(1000);
+    engine.setTapeLoopOut(9000);
     engine.noteOn(64, 1.0f);
     engine.setRecording(true);
     (void)renderInterleaved(engine, 6000);
@@ -233,6 +238,11 @@ TEST_CASE("engine: project save/load round-trips parameters and tape") {
     CHECK(restored.armedTrack() == 2);
     CHECK(restored.liveLevel() == doctest::Approx(0.66f));
     CHECK(restored.masterLevel() == doctest::Approx(0.55f));
+    CHECK(restored.tapeSpeed() == doctest::Approx(0.5f));
+    CHECK(restored.tapeReverse());
+    CHECK(restored.tapeLoop());
+    CHECK(restored.tapeLoopIn() == 1000);
+    CHECK(restored.tapeLoopOut() == 9000);
     CHECK(restored.tapeUsedLength(2) > 0);
 
     std::filesystem::remove_all(dir);

@@ -62,7 +62,7 @@ void Engine::reset() {
     m_delayLp = 0.0f;
     std::fill(m_delay.begin(), m_delay.end(), 0.0f);
     m_lfoPhase = 0.0f;
-    m_tape.setPosition(0);
+    m_tape.setPosition(int64_t(0));
 }
 
 void Engine::noteOn(int midiNote, float velocity) {
@@ -234,6 +234,7 @@ float Engine::masterLevel() const {
 void Engine::setPlaying(bool playing) {
     m_playing.store(playing, std::memory_order_relaxed);
     if (!playing) m_recording.store(false, std::memory_order_relaxed);
+    else m_tape.beginPlay();
 }
 
 void Engine::setRecording(bool recording) {
@@ -244,6 +245,7 @@ void Engine::setRecording(bool recording) {
         m_playing.store(false, std::memory_order_relaxed);
         m_recording.store(false, std::memory_order_relaxed);
         m_tape.beginUndoSnapshot(armedTrack());
+        m_tape.beginPlay();
         m_recording.store(true, std::memory_order_relaxed);
         m_playing.store(true, std::memory_order_relaxed);
     } else {
@@ -265,7 +267,7 @@ void Engine::setTapePosition(int64_t frame) {
 void Engine::rewind() {
     m_playing.store(false, std::memory_order_relaxed);
     m_recording.store(false, std::memory_order_relaxed);
-    m_tape.setPosition(0);
+    m_tape.setPosition(int64_t(0));
 }
 
 void Engine::undoTape() {
@@ -517,7 +519,7 @@ void Engine::render(float* interleaved, int frames, int channels) {
             }
             if (recording) m_tape.write(armed, live);
             m_tape.advance();
-            if (m_tape.position() >= capacity) {
+            if (m_tape.finished() || m_tape.position() >= capacity) {
                 m_playing.store(false, std::memory_order_relaxed);
                 m_recording.store(false, std::memory_order_relaxed);
             }
@@ -583,6 +585,11 @@ bool Engine::saveProject(const std::string& directory) {
     j["mixer"]["master"] = masterLevel();
     j["tape"]["position"] = m_tape.position();
     j["tape"]["armed"] = armedTrack();
+    j["tape"]["speed"] = m_tape.speed();
+    j["tape"]["reverse"] = m_tape.reverse();
+    j["tape"]["loop"] = m_tape.loop();
+    j["tape"]["loopIn"] = m_tape.loopIn();
+    j["tape"]["loopOut"] = m_tape.loopOut();
     j["tape"]["used"] = nlohmann::json::array();
     for (int i = 0; i < kTracks; ++i) {
         j["tape"]["used"].push_back(m_tape.usedLength(i));
@@ -642,6 +649,21 @@ bool Engine::loadProject(const std::string& directory) {
         if (tape.contains("armed")) setArmedTrack(tape["armed"].get<int>());
         if (tape.contains("position")) {
             m_tape.setPosition(tape["position"].get<int64_t>());
+        }
+        if (tape.contains("speed")) {
+            m_tape.setSpeed(tape["speed"].get<float>());
+        }
+        if (tape.contains("reverse")) {
+            m_tape.setReverse(tape["reverse"].get<bool>());
+        }
+        if (tape.contains("loop")) {
+            m_tape.setLoop(tape["loop"].get<bool>());
+        }
+        if (tape.contains("loopIn")) {
+            m_tape.setLoopIn(tape["loopIn"].get<int64_t>());
+        }
+        if (tape.contains("loopOut")) {
+            m_tape.setLoopOut(tape["loopOut"].get<int64_t>());
         }
     }
     return true;

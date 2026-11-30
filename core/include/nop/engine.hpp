@@ -74,6 +74,18 @@ public:
     void undoTape();
     bool canUndoTape() const { return m_tape.canUndo(); }
 
+    void setTapeSpeed(float speed) { m_tape.setSpeed(speed); }
+    float tapeSpeed() const { return m_tape.speed(); }
+    void setTapeReverse(bool reverse) { m_tape.setReverse(reverse); }
+    bool tapeReverse() const { return m_tape.reverse(); }
+    void setTapeLoop(bool loop) { m_tape.setLoop(loop); }
+    bool tapeLoop() const { return m_tape.loop(); }
+    void setTapeLoopIn(int64_t frame) { m_tape.setLoopIn(frame); }
+    int64_t tapeLoopIn() const { return m_tape.loopIn(); }
+    void setTapeLoopOut(int64_t frame) { m_tape.setLoopOut(frame); }
+    int64_t tapeLoopOut() const { return m_tape.loopOut(); }
+    void tapeStop() { m_tape.startStop(); }
+
     bool saveProject(const std::string& directory);
     bool loadProject(const std::string& directory);
 

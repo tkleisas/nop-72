@@ -116,6 +116,45 @@ class Native : AutoCloseable {
     fun tapeRecording(): Boolean =
         handle != 0L && nativeTapeRecording(handle)
 
+    fun setTapeSpeed(value: Float) {
+        if (handle != 0L) nativeSetTapeSpeed(handle, value)
+    }
+
+    fun tapeSpeed(): Float =
+        if (handle != 0L) nativeTapeSpeed(handle) else 1f
+
+    fun setTapeReverse(on: Boolean) {
+        if (handle != 0L) nativeSetTapeReverse(handle, on)
+    }
+
+    fun tapeReverse(): Boolean =
+        handle != 0L && nativeTapeReverse(handle)
+
+    fun setTapeLoop(on: Boolean) {
+        if (handle != 0L) nativeSetTapeLoop(handle, on)
+    }
+
+    fun tapeLoop(): Boolean =
+        handle != 0L && nativeTapeLoop(handle)
+
+    fun setTapeLoopIn(frame: Long) {
+        if (handle != 0L) nativeSetTapeLoopIn(handle, frame)
+    }
+
+    fun setTapeLoopOut(frame: Long) {
+        if (handle != 0L) nativeSetTapeLoopOut(handle, frame)
+    }
+
+    fun tapeLoopIn(): Long =
+        if (handle != 0L) nativeTapeLoopIn(handle) else 0L
+
+    fun tapeLoopOut(): Long =
+        if (handle != 0L) nativeTapeLoopOut(handle) else 0L
+
+    fun tapeStop() {
+        if (handle != 0L) nativeTapeStop(handle)
+    }
+
     fun saveProject(path: String): Boolean =
         handle != 0L && nativeSaveProject(handle, path)
 
@@ -159,6 +198,17 @@ class Native : AutoCloseable {
     private external fun nativeTapeUsed(handle: Long, track: Int): Long
     private external fun nativeTapePlaying(handle: Long): Boolean
     private external fun nativeTapeRecording(handle: Long): Boolean
+    private external fun nativeSetTapeSpeed(handle: Long, value: Float)
+    private external fun nativeTapeSpeed(handle: Long): Float
+    private external fun nativeSetTapeReverse(handle: Long, value: Boolean)
+    private external fun nativeTapeReverse(handle: Long): Boolean
+    private external fun nativeSetTapeLoop(handle: Long, value: Boolean)
+    private external fun nativeTapeLoop(handle: Long): Boolean
+    private external fun nativeSetTapeLoopIn(handle: Long, value: Long)
+    private external fun nativeSetTapeLoopOut(handle: Long, value: Long)
+    private external fun nativeTapeLoopIn(handle: Long): Long
+    private external fun nativeTapeLoopOut(handle: Long): Long
+    private external fun nativeTapeStop(handle: Long)
     private external fun nativeSaveProject(handle: Long, path: String): Boolean
     private external fun nativeLoadProject(handle: Long, path: String): Boolean
 

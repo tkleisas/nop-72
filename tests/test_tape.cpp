@@ -74,10 +74,67 @@ TEST_CASE("tape: capacity and clear") {
     CHECK(tape.position() == 0);
 
     tape.prepare(48000, 1);
-    tape.setPosition(47999);
+    tape.setPosition(int64_t(47999));
     tape.advance();
     CHECK(tape.position() == 48000);
     tape.clear();
     CHECK(tape.position() == 0);
     CHECK(tape.usedLength(0) == 0);
+}
+
+TEST_CASE("tape: varispeed advances the playhead") {
+    nop::Tape tape;
+    tape.prepare(48000, 10);
+    tape.setPosition(0);
+    tape.setSpeed(0.5f);
+    for (int i = 0; i < 100; ++i) tape.advance();
+    CHECK(tape.position() == 50);
+    tape.setSpeed(2.0f);
+    tape.setPosition(0);
+    for (int i = 0; i < 100; ++i) tape.advance();
+    CHECK(tape.position() == 200);
+}
+
+TEST_CASE("tape: loop wraps forward and reverse") {
+    nop::Tape tape;
+    tape.prepare(48000, 1);
+    tape.setLoopIn(100);
+    tape.setLoopOut(200);
+    tape.setLoop(true);
+    tape.setPosition(190);
+    for (int i = 0; i < 20; ++i) tape.advance();
+    CHECK(tape.position() == 110);
+
+    tape.setReverse(true);
+    tape.setPosition(199);
+    for (int i = 0; i < 10; ++i) tape.advance();
+    CHECK(tape.position() == 189);
+    tape.setPosition(100);
+    tape.advance();
+    CHECK(tape.position() == 199);
+}
+
+TEST_CASE("tape: tape stop ramps to a stop") {
+    nop::Tape tape;
+    tape.prepare(48000, 1);
+    tape.setPosition(0);
+    tape.setSpeed(1.0f);
+    tape.startStop();
+    for (int i = 0; i < 10000 && !tape.finished(); ++i) tape.advance();
+    CHECK(tape.finished());
+    CHECK(tape.position() > 0);
+    CHECK(tape.position() < 6000);
+    tape.beginPlay();
+    CHECK(!tape.finished());
+}
+
+TEST_CASE("tape: fractional read interpolates") {
+    nop::Tape tape;
+    tape.prepare(48000, 1);
+    tape.setPosition(0);
+    tape.write(0, 0.0f);
+    tape.advance();
+    tape.write(0, 1.0f);
+    tape.setPositionExact(0.5);
+    CHECK(tape.read(0) == 16384);
 }

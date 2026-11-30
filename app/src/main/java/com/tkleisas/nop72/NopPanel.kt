@@ -310,9 +310,13 @@ internal fun NopPanel(
     ui: NopUiState,
     onApplyKnob: (Int) -> Unit,
     onTrackLevel: (Int) -> Unit,
+    onTrackPan: (Int) -> Unit,
     onLoadPreset: (Int) -> Unit,
     onSelectMode: (Int) -> Unit,
     onSelectTab: (Int) -> Unit,
+    onLoop: () -> Unit,
+    onLoopIn: () -> Unit,
+    onLoopOut: () -> Unit,
     onPlay: () -> Unit,
     onStop: () -> Unit,
     onRecord: () -> Unit,
@@ -423,10 +427,13 @@ internal fun NopPanel(
                                             }
                                             val encoder = geometry.encoderAt(pos)
                                             if (encoder >= 0) {
-                                                val start = if (ui.mode == 0) {
-                                                    ui.pages[ui.page][encoder]
-                                                } else {
-                                                    ui.trackLevels[encoder]
+                                                val start = when {
+                                                    ui.mode == 0 ->
+                                                        ui.pages[ui.page][encoder]
+                                                    ui.mode == 2 && ui.shift ->
+                                                        (ui.trackPans[encoder] + 1f) / 2f
+                                                    else ->
+                                                        ui.trackLevels[encoder]
                                                 }
                                                 active[id] = Touch.Encoder(
                                                     encoder, pos.y, start)
@@ -476,11 +483,14 @@ internal fun NopPanel(
                                                 when (transport) {
                                                     0 -> onRewind()
                                                     3 -> onRecord()
+                                                    4 -> onLoop()
                                                     5 -> ui.shift = !ui.shift
+                                                    6 -> onLoopIn()
+                                                    7 -> onLoopOut()
                                                     8 -> onUndo()
-                                                    4, 6, 7, 9, 10 ->
+                                                    9, 10 ->
                                                         onMessage(
-                                                            "${transportLabels[transport]} — SLICE 2")
+                                                            "${transportLabels[transport]} — SLICE 3")
                                                     else -> Unit
                                                 }
                                                 haptic()
@@ -510,11 +520,12 @@ internal fun NopPanel(
                                                     val detents = ((held.startY - pos.y) / detentPx)
                                                         .toInt()
                                                     if (detents != held.detents) {
-                                                        val step = if (ui.shift) {
-                                                            1f / 256f
-                                                        } else {
-                                                            1f / 64f
-                                                        }
+                                                        val step =
+                                                            if (ui.mode == 0 && ui.shift) {
+                                                                1f / 256f
+                                                            } else {
+                                                                1f / 64f
+                                                            }
                                                         val value =
                                                             (held.startValue + detents * step)
                                                                 .coerceIn(0f, 1f)
@@ -522,6 +533,11 @@ internal fun NopPanel(
                                                             ui.pages[ui.page][held.index] =
                                                                 value
                                                             onApplyKnob(held.index)
+                                                        } else if (ui.mode == 2 &&
+                                                            ui.shift) {
+                                                            ui.trackPans[held.index] =
+                                                                value * 2f - 1f
+                                                            onTrackPan(held.index)
                                                         } else {
                                                             ui.trackLevels[held.index] =
                                                                 value
@@ -563,6 +579,10 @@ internal fun NopPanel(
                                                                 ui.page,
                                                                 ended.index)
                                                         onApplyKnob(ended.index)
+                                                    } else if (ui.mode == 2 &&
+                                                        ui.shift) {
+                                                        ui.trackPans[ended.index] = 0f
+                                                        onTrackPan(ended.index)
                                                     } else {
                                                         ui.trackLevels[ended.index] =
                                                             0.8f
@@ -756,10 +776,11 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
     for (i in 0 until 4) {
         val c = g.encoders[i]
         val rad = g.encoderR
-        val normalized = if (ui.mode == 0) {
-            ui.pages[ui.page][i]
-        } else {
-            ui.trackLevels[i]
+        val isPan = ui.mode == 2 && ui.shift
+        val normalized = when {
+            ui.mode == 0 -> ui.pages[ui.page][i]
+            isPan -> (ui.trackPans[i] + 1f) / 2f
+            else -> ui.trackLevels[i]
         }
         drawCircle(Color.Black.copy(alpha = 0.50f), rad + 7f,
             Offset(c.x, c.y + 5f))
@@ -793,8 +814,13 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
         drawCircle(colors[i], 3.5f, c)
 
         val name = if (ui.mode == 0) pageNames[ui.page][i]
-                   else "TRK ${i + 1}"
-        val shown = if (ui.mode != 0) {
+                   else if (isPan) "PAN ${i + 1}" else "TRK ${i + 1}"
+        val shown = if (isPan) {
+            val pan = ui.trackPans[i]
+            if (abs(pan) < 0.05f) "C" else if (pan < 0f)
+                "L${(-pan * 100f).roundToInt()}"
+            else "R${(pan * 100f).roundToInt()}"
+        } else if (ui.mode != 0) {
             "${(normalized * 100f).roundToInt()}%"
         } else when (ui.page) {
             0 -> when (i) {
@@ -863,7 +889,8 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
         t.tiny, NopColors.dim, spacing = 0.08f)
     for (i in transportIcons.indices) {
         val active = (i == 1 && ui.playing) ||
-            (i == 3 && ui.recording) || (i == 5 && ui.shift)
+            (i == 3 && ui.recording) || (i == 4 && ui.loop) ||
+            (i == 5 && ui.shift)
         val accent = when (i) {
             1 -> NopColors.mint
             3 -> NopColors.red

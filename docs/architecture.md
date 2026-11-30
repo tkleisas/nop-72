@@ -90,7 +90,7 @@ The screen is the instrument display; the panel is the physical object.
   it down, and blits the result to an Android `Bitmap`
   (`AndroidBitmap_lockPixels`) and a JUCE `Image`. Barlow is embedded as a
   TTF and rasterized with `stb_truetype`; the supersampling keeps the 2–3 px
-  line work and type clean. Slice 1 pages are FM, ENV, FX, LFO, TAPE and
+  line work and type clean. Slice 1–2 pages are FM, ENV, FX, LFO, TAPE and
   MIXER. The screen is not a touch surface; editing happens through the
   encoders and keys.
 - **Panel**: native Compose on Android and JUCE on desktop. Core exposes
@@ -166,9 +166,10 @@ reimplementation unless the license decision is explicit.
 2. **Slice 1 — play/record (done)**: four-operator FM, hard ADSR, delay FX,
    LFO, six voices, four-track record/play and undo, mixer levels/pans,
    versioned JSON + PCM project.
-3. **Slice 2 — tape machine**: loop, speed, reverse, tape stop, lift/split/
-   drop, tricks, meters.
-4. **Slice 3 — sound design**: Pulse/String, preset FX, LFO, snapshots,
-   drum/sampler, sequencers.
+3. **Slice 2 — tape machine (in progress)**: loop, speed, reverse, tape
+   stop, pan editing and tape tricks are in; lift/split/drop, mute/solo,
+   metering and snapshot persistence remain.
+4. **Slice 3 — sound design**: Pulse/String engines, drum/sampler,
+   sequencers.
 5. **Slice 4 — platform**: VST3 automation/host sync, MIDI USB/BLE, album
    export, settings, accessibility, performance polish.

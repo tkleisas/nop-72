@@ -422,25 +422,51 @@ void Screen::drawTape(Canvas& c, const Engine& engine, uint64_t) const {
             c.line(px, y + 2, px, y + laneH - 2, kRed, 2);
         }
     }
+    const int64_t loopIn = engine.tapeLoopIn();
+    const int64_t loopOut = engine.tapeLoopOut();
+    const int laneTop = sy - 2;
+    const int laneBottom = sy + 4 * (laneH + gap) - gap + 2;
+    auto markerX = [&](int64_t frame) {
+        return std::clamp(
+            sx + 38 + int(double(frame) / displayFrames * double(sw - 44)),
+            sx + 38, sx + sw - 6);
+    };
+    if (loopOut > loopIn) {
+        const Color markerColor = engine.tapeLoop() ? kAmber : kFaint;
+        c.line(markerX(loopIn), laneTop, markerX(loopIn), laneBottom,
+               markerColor, 2);
+        c.line(markerX(loopOut), laneTop, markerX(loopOut), laneBottom,
+               markerColor, 2);
+    }
+
     char pos[24] = {};
     char used[24] = {};
+    char speed[24] = {};
     formatTime(pos, sizeof(pos), double(engine.tapePosition()) /
                                   engine.sampleRate());
     formatTime(used, sizeof(used), double(maxUsed) / engine.sampleRate());
-    c.text(sx, sy - 16, engine.recording() ? "REC" : engine.playing() ? "PLAY"
-                                                                     : "STOP",
-           11, engine.recording() ? kRed : engine.playing() ? kMint : kDim,
+    std::snprintf(speed, sizeof(speed), "%.2f X", double(engine.tapeSpeed()));
+    const char* status = engine.recording() ? "REC"
+                         : engine.playing() && engine.tapeReverse() ? "REV"
+                         : engine.playing() ? "PLAY"
+                                            : "STOP";
+    c.text(sx, sy - 16, status, 11,
+           engine.recording() ? kRed : engine.playing() ? kMint : kDim,
            FW::Medium);
     c.text(sx + sw - c.textWidth(pos, 12), sy - 16, pos, 12, kBone);
+
+    // Tape tricks legend.
+    c.text(sx, 258,
+           "1 REV   2 STOP   3 SPD   4 LOOP   5 REW   6 UNDO", 9, kFaint);
     c.line(0, 274, kW, 274, kRuleSoft, 2);
-    for (int t = 0; t < 4; ++t) {
-        char label[8] = {};
-        char value[12] = {};
-        std::snprintf(label, sizeof(label), "TRK %d", t + 1);
-        std::snprintf(value, sizeof(value), "%d%%",
-                      int(engine.trackLevel(t) * 100.0f + 0.5f));
-        smallFooter(c, colors[t], 16 + t * 156, label, value);
-    }
+    smallFooter(c, kBlue, 16, "SPEED", speed);
+    smallFooter(c, kMint, 184, "LOOP",
+                engine.tapeLoop() ? "ON" : "OFF");
+    char armed[16] = {};
+    std::snprintf(armed, sizeof(armed), "T%d",
+                  std::clamp(engine.armedTrack(), 0, 3) + 1);
+    smallFooter(c, kBone, 352, "ARMED", armed);
+    smallFooter(c, kAmber, 520, "USED", used);
 }
 
 void Screen::drawMixer(Canvas& c, const Engine& engine, uint64_t) const {
