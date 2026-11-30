@@ -130,7 +130,8 @@ public:
     void setTrackMute(int track, bool mute);
     bool trackMute(int track) const;
 
-    bool saveProject(const std::string& directory);
+    bool saveProject(const std::string& directory,
+                     bool stopTransport = true);
     bool loadProject(const std::string& directory);
 
     void render(float* interleaved, int frames, int channels);

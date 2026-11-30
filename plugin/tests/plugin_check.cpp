@@ -14,6 +14,18 @@ bool check(bool condition, const char* message) {
     return condition;
 }
 
+void setParam(Nop72AudioProcessor& processor, const char* id, float value) {
+    if (auto* parameter = processor.apvts().getParameter(id)) {
+        parameter->setValueNotifyingHost(parameter->convertTo0to1(value));
+    }
+}
+
+class FakePlayHead : public juce::AudioPlayHead {
+public:
+    juce::Optional<PositionInfo> getPosition() const override { return m_position; }
+    PositionInfo m_position;
+};
+
 float rms(const juce::AudioBuffer<float>& buffer) {
     double sum = 0.0;
     int n = 0;
@@ -33,6 +45,11 @@ int main() {
     juce::ScopedJuceInitialiser_GUI juceInit;
 
     Nop72AudioProcessor processor;
+    const auto tapeRoot =
+        juce::File::getSpecialLocation(juce::File::tempDirectory)
+            .getChildFile("nop72-vst3-sidecar-check");
+    tapeRoot.deleteRecursively();
+    processor.setTapeRootForTest(tapeRoot);
     processor.setPlayConfigDetails(0, 2, 48000, 512);
     processor.prepareToPlay(48000.0, 512);
 

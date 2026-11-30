@@ -3,19 +3,33 @@
 
 #include <algorithm>
 #include <cmath>
+#include <string>
 
 namespace {
 constexpr const char* kFmAmount = "fmAmount";
 constexpr const char* kFmRatio = "fmRatio";
 constexpr const char* kFmTopology = "fmTopology";
 constexpr const char* kFmDetune = "fmDetune";
+constexpr const char* kTapePlay = "tapePlay";
+constexpr const char* kTapeRecord = "tapeRecord";
+constexpr const char* kTapeLoop = "tapeLoop";
+constexpr const char* kTapeReverse = "tapeReverse";
+constexpr const char* kTapeTrack = "tapeTrack";
+constexpr const char* kTapeSpeed = "tapeSpeed";
 }  // namespace
 
 Nop72AudioProcessor::Nop72AudioProcessor()
     : AudioProcessor(BusesProperties().withOutput(
           "Output", juce::AudioChannelSet::stereo(), true)),
       m_apvts(*this, nullptr, "PARAMETERS", createLayout()) {
-    m_engine.prepare(48000.0, 0.0);
+    m_tapeRoot =
+        juce::File::getSpecialLocation(
+            juce::File::userApplicationDataDirectory)
+            .getChildFile("NOP-72")
+            .getChildFile("Tape");
+    ensureTapeId();
+    m_engine.prepare(48000.0, 360.0);
+    m_engine.sequencer().setEnabled(false);
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout
@@ -34,14 +48,122 @@ Nop72AudioProcessor::createLayout() {
     layout.add(std::make_unique<FloatParam>(
         juce::ParameterID{kFmDetune, 1}, "FM Detune",
         juce::NormalisableRange<float>(0.0f, 1.0f, 0.001f), 0.5f));
+
+    layout.add(std::make_unique<juce::AudioParameterBool>(
+        juce::ParameterID{kTapePlay, 1}, "Tape Play", false));
+    layout.add(std::make_unique<juce::AudioParameterBool>(
+        juce::ParameterID{kTapeRecord, 1}, "Tape Record", false));
+    layout.add(std::make_unique<juce::AudioParameterBool>(
+        juce::ParameterID{kTapeLoop, 1}, "Tape Loop", false));
+    layout.add(std::make_unique<juce::AudioParameterBool>(
+        juce::ParameterID{kTapeReverse, 1}, "Tape Reverse", false));
+    layout.add(std::make_unique<juce::AudioParameterChoice>(
+        juce::ParameterID{kTapeTrack, 1}, "Tape Track",
+        juce::StringArray{"TRK 1", "TRK 2", "TRK 3", "TRK 4"}, 0));
+    layout.add(std::make_unique<FloatParam>(
+        juce::ParameterID{kTapeSpeed, 1}, "Tape Speed",
+        juce::NormalisableRange<float>(0.25f, 2.0f, 0.01f), 1.0f));
     return layout;
 }
 
-void Nop72AudioProcessor::prepareToPlay(double sampleRate, int) {
-    m_engine.prepare(sampleRate, 0.0);
+void Nop72AudioProcessor::ensureTapeId() {
+    if (m_tapeId.isEmpty()) m_tapeId = juce::Uuid().toString();
 }
 
-void Nop72AudioProcessor::releaseResources() { m_engine.allNotesOff(); }
+void Nop72AudioProcessor::pushParameters() {
+    auto raw = [this](const char* id) {
+        return m_apvts.getRawParameterValue(id)->load();
+    };
+    m_engine.setParam(0, raw(kFmAmount));
+    m_engine.setParam(1, raw(kFmRatio));
+    m_engine.setParam(2, raw(kFmTopology));
+    m_engine.setParam(3, raw(kFmDetune));
+
+    m_engine.setTapeSpeed(raw(kTapeSpeed));
+    m_engine.setTapeReverse(raw(kTapeReverse) > 0.5f);
+    m_engine.setTapeLoop(raw(kTapeLoop) > 0.5f);
+    const int track =
+        std::clamp(int(std::lround(raw(kTapeTrack))), 0, 3);
+    m_engine.setArmedTrack(track);
+    m_engine.setRecording(raw(kTapeRecord) > 0.5f);
+
+    if (m_engine.tapeLoop() &&
+        m_engine.tapeLoopOut() <= m_engine.tapeLoopIn()) {
+        int64_t used = 0;
+        for (int i = 0; i < nop::Engine::kTracks; ++i) {
+            used = std::max(used, m_engine.tapeUsedLength(i));
+        }
+        if (used > 0) {
+            m_engine.setTapeLoopIn(0);
+            m_engine.setTapeLoopOut(used);
+        }
+    }
+}
+
+void Nop72AudioProcessor::syncTransport(int numSamples) {
+    auto raw = [this](const char* id) {
+        return m_apvts.getRawParameterValue(id)->load();
+    };
+    bool hostPlaying = false;
+    double hostFrame = -1.0;
+    if (auto* head = getPlayHead()) {
+        if (auto position = head->getPosition()) {
+            hostPlaying = position->getIsPlaying();
+            if (auto seconds = position->getTimeInSeconds()) {
+                hostFrame = *seconds * m_engine.sampleRate();
+            }
+        }
+    }
+
+    const bool manualPlay = raw(kTapePlay) > 0.5f;
+    const bool playing = hostPlaying || manualPlay;
+    const float speed = m_engine.tapeSpeed();
+    const bool loop = m_engine.tapeLoop();
+    const int64_t capacity = m_engine.tapeCapacity();
+
+    if (hostPlaying && hostFrame >= 0.0 && capacity > 0) {
+        const bool started = !m_hostWasPlaying;
+        bool seek = started;
+        if (!started && m_lastHostFrame >= 0.0 && speed == 1.0f) {
+            const double delta = hostFrame - m_lastHostFrame;
+            if (std::abs(delta - double(numSamples)) >
+                m_engine.sampleRate() * 0.35) {
+                seek = true;
+            }
+        }
+        // Follow the host at 1x. Varispeed and loop playback are allowed to
+        // drift from the host clock once started.
+        if (seek && speed == 1.0f) {
+            const auto frame = int64_t(std::llround(hostFrame));
+            m_engine.setTapePosition(
+                std::clamp<int64_t>(frame, 0, capacity - 1));
+        }
+        m_lastHostFrame = hostFrame;
+    } else {
+        m_lastHostFrame = -1.0;
+    }
+    m_hostWasPlaying = hostPlaying;
+    m_engine.setPlaying(playing);
+}
+
+void Nop72AudioProcessor::prepareToPlay(double sampleRate, int) {
+    m_engine.prepare(sampleRate, 360.0);
+    m_engine.sequencer().setEnabled(false);
+    m_engine.setInstrument(nop::Instrument::Fm);
+    m_engine.setPlaying(false);
+    m_engine.setRecording(false);
+    if (m_pendingTapeLoad) {
+        m_pendingTapeLoad = false;
+        loadTapeSidecar();
+        pushParameters();
+    }
+}
+
+void Nop72AudioProcessor::releaseResources() {
+    m_engine.setPlaying(false);
+    m_engine.setRecording(false);
+    m_engine.allNotesOff();
+}
 
 bool Nop72AudioProcessor::isBusesLayoutSupported(
     const BusesLayout& layouts) const {
@@ -54,17 +176,16 @@ void Nop72AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
     juce::ScopedNoDenormals noDenormals;
     buffer.clear();
 
-    m_engine.setParam(0, m_apvts.getRawParameterValue(kFmAmount)->load());
-    m_engine.setParam(1, m_apvts.getRawParameterValue(kFmRatio)->load());
-    m_engine.setParam(2, m_apvts.getRawParameterValue(kFmTopology)->load());
-    m_engine.setParam(3, m_apvts.getRawParameterValue(kFmDetune)->load());
+    pushParameters();
+    syncTransport(buffer.getNumSamples());
 
     m_keyboardState.processNextMidiBuffer(midi, 0, buffer.getNumSamples(),
                                           true);
     for (const auto metadata : midi) {
         const auto message = metadata.getMessage();
         if (message.isNoteOn()) {
-            m_engine.noteOn(message.getNoteNumber(), message.getFloatVelocity());
+            m_engine.noteOn(message.getNoteNumber(),
+                            message.getFloatVelocity());
         } else if (message.isNoteOff()) {
             m_engine.noteOff(message.getNoteNumber());
         } else if (message.isAllNotesOff()) {
@@ -81,16 +202,61 @@ juce::AudioProcessorEditor* Nop72AudioProcessor::createEditor() {
     return new Nop72AudioProcessorEditor(*this);
 }
 
+bool Nop72AudioProcessor::saveTapeSidecar() {
+    if (m_tapeId.isEmpty() || m_engine.tapeCapacity() <= 0) return false;
+    const auto directory = tapeDirectory();
+    if (!directory.createDirectory()) return false;
+    return m_engine.saveProject(
+        directory.getFullPathName().toStdString(), false);
+}
+
+void Nop72AudioProcessor::loadTapeSidecar() {
+    const auto directory = tapeDirectory();
+    if (!directory.isDirectory()) return;
+    if (!m_engine.loadProject(directory.getFullPathName().toStdString())) {
+        return;
+    }
+    // The plugin is the FM + tape instrument; sequencer and drum data may
+    // travel in the project file but stay dormant here.
+    m_engine.sequencer().setEnabled(false);
+    m_engine.setInstrument(nop::Instrument::Fm);
+    m_engine.setPlaying(false);
+    m_engine.setRecording(false);
+}
+
 void Nop72AudioProcessor::getStateInformation(juce::MemoryBlock& data) {
+    ensureTapeId();
+    pushParameters();
+    {
+        const juce::ScopedLock lock(getCallbackLock());
+        saveTapeSidecar();
+    }
+
     auto state = m_apvts.copyState();
-    state.setProperty("nop72Version", 1, nullptr);
+    state.setProperty("nop72Version", 2, nullptr);
+    state.setProperty("tapeId", m_tapeId, nullptr);
     juce::MemoryOutputStream out(data, false);
     state.writeToStream(out);
 }
 
 void Nop72AudioProcessor::setStateInformation(const void* data, int size) {
     auto state = juce::ValueTree::readFromData(data, size);
-    if (state.isValid()) m_apvts.replaceState(state);
+    if (!state.isValid()) return;
+    m_apvts.replaceState(state);
+    const auto id = state.getProperty("tapeId").toString();
+    if (id.isNotEmpty()) {
+        m_tapeId = id;
+    } else {
+        ensureTapeId();
+    }
+
+    const juce::ScopedLock lock(getCallbackLock());
+    if (m_engine.tapeCapacity() > 0) {
+        loadTapeSidecar();
+        pushParameters();
+    } else {
+        m_pendingTapeLoad = true;
+    }
 }
 
 void Nop72AudioProcessor::renderScreen(nop::ui::Canvas& canvas,

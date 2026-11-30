@@ -34,6 +34,17 @@ sleep 3
 $ADB shell input motionevent UP 800 650
 ```
 
+## Slice 5 results (2026-11-30)
+
+- VST3/standalone editor renders the shared screen plus the tape strip
+  (PLAY/REC/LOOP/REV, SPEED, TRACK) under Xvfb.
+- The headless plugin check verifies host play starts the tape, host time
+  locates it, a 10 s host seek relocates it, host stop stops it, and live FM
+  records into track 1.
+- Plugin state restores the FM amount, tape transport and the recorded PCM
+  from the UUID sidecar. The sidecar contains `project.json` and `tape1.pcm`.
+- The same check still renders the screen and processes MIDI at 48 kHz.
+
 ## Slice 4 results (2026-11-30)
 
 - PATTERN: wrote C4 into step 2 with the keyboard, played the tape and watched

@@ -124,15 +124,17 @@ architecture remains an option if the screen renderer outgrows the bitmap.
 ### VST3 / standalone
 
 - `plugin/` owns one `Engine`; the editor draws the same screen bitmap and a
-  native JUCE panel with four knobs.
+  native JUCE panel with four knobs plus a tape strip.
 - Host parameters are a curated flat table with stable IDs, mapped to core
-  atomics. The tape transport follows host play/stop/locate when `SYNC` is on;
-  `FREE` runs the tape independently. Standalone is always free-run.
-- Tape audio is a sidecar project folder (`Documents/NOP-72/<project>/`)
-  referenced by plugin state. Host state cannot reasonably carry 138 MB.
-  “Export project” writes a portable zip of JSON + PCM.
-- A headless plugin check exercises state, automation, MIDI, transport and
-  sample rates.
+  atomics: four FM parameters plus tape play/record/loop/reverse/track/speed.
+- The tape transport follows host play/stop and seeks at 1×; manual PLAY
+  free-runs it when the host is stopped. LOOP derives 0 → the recorded end.
+- Tape audio is a sidecar project folder
+  (`<user data>/NOP-72/Tape/<tapeId>/`) referenced by plugin state. Host state
+  cannot reasonably carry 138 MB of PCM. The tape UUID keeps projects
+  distinct; missing folders load as an empty tape.
+- A headless plugin check exercises state, automation, MIDI, host transport
+  sync, tape recording, sidecar save/restore and screen rendering.
 
 ## Project state
 
@@ -172,12 +174,12 @@ reimplementation unless the license decision is explicit.
 2. **Slice 1 — play/record (done)**: four-operator FM, hard ADSR, delay FX,
    LFO, six voices, four-track record/play and undo, mixer levels/pans,
    versioned JSON + PCM project.
-3. **Slice 2 — tape machine (done for the phone)**: loop, speed, reverse,
-   tape stop, lift/drop/split, pan, mute, real waveform and persistent user
-   snapshots are in. The continuous PCM mirror and full VST3 tape remain.
-4. **Slice 4 — sequencers (in progress)**: feature-complete PATTERN,
-   ENDLESS, ARP and TOMBO pages are in; Pulse/String engines and the full VST3
-   tape remain.
+3. **Slice 2 — tape machine (done)**: loop, speed, reverse, tape stop,
+   lift/drop/split, pan, mute, real waveform and persistent user snapshots.
+4. **Slice 4 — sequencers (done)**: PATTERN, ENDLESS, ARP and TOMBO.
+5. **Slice 5 — desktop (done)**: VST3/standalone host sync and PCM sidecar.
+   Pulse/String engines, portable project export, MIDI USB/BLE and pluginval
+   remain.
 
 The sequencer is its own `nop::Sequencer` class. Pattern and endless data are
 atomic arrays so the UI can edit while audio reads. The sixteenth clock and

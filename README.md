@@ -8,15 +8,15 @@ T1–T4 module grammar. The Android app uses Kotlin/Compose and Oboe. The
 desktop build is a JUCE VST3 and standalone. All musical logic lives in a
 portable C++20 core.
 
-> Status: **slice 4 — sequencers, running on Android 15.** Six-voice
+> Status: **slice 5 — sequencers and the full VST3 tape.** Six-voice
 > four-operator FM with an animated signal-flow view, and an eight-pad drum
 > instrument with WAV samples; ADSR, delay FX and LFO; four sequencer
 > personalities (pattern, endless, arpeggio, tombola); a four-track six-minute
 > tape with record/playback, loop, varispeed, reverse, tape stop, lift, drop,
 > split and undo; real waveform display; four-channel mixer with pan and mute;
 > persistent user snapshots; project save/load as JSON + raw PCM and sample
-> sidecars. SYNTH, DRUM, SEQ, TAPE and MIXER screens, vector symbol keys, and a
-> green VST3/standalone build. The full VST3 tape is next.
+> sidecars. SYNTH, DRUM, SEQ, TAPE and MIXER screens on Android; a VST3 and
+> standalone build with the same engine, host-synced tape and PCM sidecar.
 
 ![NOP-72 slice 2 on the phone](docs/screenshot-slice2.png)
 
@@ -27,6 +27,8 @@ portable C++20 core.
 ![NOP-72 pattern sequencer](docs/screenshot-seq.png)
 
 ![NOP-72 arpeggiator holding C4](docs/screenshot-arp.png)
+
+![NOP-72 VST3 editor with tape controls](docs/screenshot-vst3.png)
 
 *TAPE page after recording 2.2 seconds on track 1; the same project
 reloads from disk. Barlow display face and vector symbol keys.*
@@ -106,7 +108,22 @@ ctest --test-dir build-vst3 --output-on-failure
 
 The VST3 and standalone artefacts land under
 `build-vst3/plugin/NOP72_artefacts/RelWithDebInfo/`. The headless
-`Nop72PluginCheck` exercises MIDI, audio, screen rendering and state.
+`Nop72PluginCheck` exercises MIDI, audio, screen rendering, host transport
+sync, tape recording and sidecar state.
+
+### VST3 tape
+
+The plugin is the FM instrument plus the full four-track, six-minute tape.
+PLAY/REC/LOOP/REV, SPEED and TRACK sit in the tape strip. When the host is
+running, the tape follows host play/stop and relocates on host seeks (at 1×);
+when the host is stopped, PLAY free-runs the tape. Recording writes the live
+FM signal to the armed track, and loop playback uses 0 → the recorded end.
+
+Host state carries the parameters and a tape UUID, not 138 MB of PCM. The
+project JSON, `tapeN.pcm` and any user samples live in the OS user-data
+folder under `NOP-72/Tape/<uuid>/`. Copying a host project to another machine
+without that folder starts with an empty tape; the editor shows the current
+tape position.
 
 ### Android
 

@@ -33,6 +33,20 @@ void styleLabel(juce::Label& label, const juce::String& text,
     label.setColour(juce::Label::textColourId, colour);
     label.setFont(juce::Font(11.0f, juce::Font::plain));
 }
+
+void styleToggle(juce::ToggleButton& button, juce::Colour colour) {
+    button.setColour(juce::ToggleButton::textColourId, kDim);
+    button.setColour(juce::ToggleButton::tickColourId, colour);
+    button.setColour(juce::ToggleButton::tickDisabledColourId, kLine);
+}
+
+void styleCombo(juce::ComboBox& combo) {
+    combo.setColour(juce::ComboBox::backgroundColourId,
+                    juce::Colour(0xff0f1318));
+    combo.setColour(juce::ComboBox::outlineColourId, kLine);
+    combo.setColour(juce::ComboBox::textColourId, kInk);
+    combo.setColour(juce::ComboBox::arrowColourId, kMint);
+}
 }  // namespace
 
 Nop72AudioProcessorEditor::Nop72AudioProcessorEditor(
@@ -92,6 +106,49 @@ Nop72AudioProcessorEditor::Nop72AudioProcessorEditor(
                          kMint.withAlpha(0.55f));
     addAndMakeVisible(m_keyboard);
 
+    styleToggle(m_tapePlay, kMint);
+    styleToggle(m_tapeRecord, kRed);
+    styleToggle(m_tapeLoop, kAmber);
+    styleToggle(m_tapeReverse, kBlue);
+    addAndMakeVisible(m_tapePlay);
+    addAndMakeVisible(m_tapeRecord);
+    addAndMakeVisible(m_tapeLoop);
+    addAndMakeVisible(m_tapeReverse);
+
+    styleKnob(m_tapeSpeed, kAmber);
+    m_tapeSpeed.setRange(0.25, 2.0, 0.01);
+    m_tapeSpeed.setTextValueSuffix(" X");
+    addAndMakeVisible(m_tapeSpeed);
+
+    styleLabel(m_tapeSpeedLabel, "SPEED", kDim);
+    styleLabel(m_tapeTrackLabel, "TRACK", kDim);
+    styleLabel(m_tapePositionLabel, "0:00", kInk);
+    m_tapePositionLabel.setJustificationType(
+        juce::Justification::centredRight);
+    addAndMakeVisible(m_tapeSpeedLabel);
+    addAndMakeVisible(m_tapeTrackLabel);
+    addAndMakeVisible(m_tapePositionLabel);
+
+    styleCombo(m_tapeTrack);
+    m_tapeTrack.addItemList({"TRK 1", "TRK 2", "TRK 3", "TRK 4"}, 1);
+    addAndMakeVisible(m_tapeTrack);
+
+    auto& tapeState = owner.apvts();
+    m_tapePlayAttachment = std::make_unique<ButtonAttachment>(
+        tapeState, "tapePlay", m_tapePlay);
+    m_tapeRecordAttachment = std::make_unique<ButtonAttachment>(
+        tapeState, "tapeRecord", m_tapeRecord);
+    m_tapeLoopAttachment = std::make_unique<ButtonAttachment>(
+        tapeState, "tapeLoop", m_tapeLoop);
+    m_tapeReverseAttachment = std::make_unique<ButtonAttachment>(
+        tapeState, "tapeReverse", m_tapeReverse);
+    m_tapeSpeedAttachment = std::make_unique<Attachment>(
+        tapeState, "tapeSpeed", m_tapeSpeed);
+    m_tapeTrackAttachment =
+        std::make_unique<juce::AudioProcessorValueTreeState::
+                             ComboBoxAttachment>(
+            tapeState, "tapeTrack", m_tapeTrack);
+
     startTimerHz(30);
 }
 
@@ -126,11 +183,24 @@ void Nop72AudioProcessorEditor::paint(juce::Graphics& g) {
     g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
     g.drawImage(m_screenImage, screen);
 
+    const juce::Rectangle<float> tapePanel(918.0f, 92.0f, 250.0f, 262.0f);
+    g.setColour(kBody.brighter(0.015f));
+    g.fillRoundedRectangle(tapePanel, 10.0f);
+    g.setColour(kLine);
+    g.drawRoundedRectangle(tapePanel, 10.0f, 1.2f);
+    g.setColour(kInk);
+    g.setFont(juce::Font(15.0f, juce::Font::bold));
+    g.drawText("TAPE", 932, 100, 120, 20, juce::Justification::centredLeft);
+    g.setColour(kDim);
+    g.setFont(juce::Font(9.0f, juce::Font::plain));
+    g.drawText("HOST SYNC / PCM SIDECAR", 932, 118, 220, 16,
+               juce::Justification::centredLeft);
+
     g.setColour(kDim);
     g.setFont(juce::Font(9.0f, juce::Font::plain));
     g.drawText("T1 ENGINE / FM", 302, 346, 300, 18,
                juce::Justification::centredLeft);
-    g.drawText("CLICK A KNOB OR PLAY THE KEYBOARD", 700, 346, 300, 18,
+    g.drawText("PLAY THE KEYBOARD", 680, 346, 200, 18,
                juce::Justification::centredRight);
 }
 
@@ -154,9 +224,26 @@ void Nop72AudioProcessorEditor::resized() {
 
     m_keyboard.setBounds(m_keyboardArea);
     m_screenArea = {300, 34, 600, 300};
+
+    m_tapePlay.setBounds(932, 140, 104, 30);
+    m_tapeRecord.setBounds(1044, 140, 104, 30);
+    m_tapeLoop.setBounds(932, 176, 104, 30);
+    m_tapeReverse.setBounds(1044, 176, 104, 30);
+    m_tapeSpeedLabel.setBounds(932, 212, 100, 16);
+    m_tapeSpeed.setBounds(932, 228, 140, 92);
+    m_tapeTrackLabel.setBounds(932, 332, 70, 18);
+    m_tapeTrack.setBounds(1014, 330, 134, 24);
+    m_tapePositionLabel.setBounds(1070, 100, 78, 20);
 }
 
 void Nop72AudioProcessorEditor::timerCallback() {
+    const int64_t frames = m_processor.engine().tapePosition();
+    const double rate = std::max(1.0, m_processor.engine().sampleRate());
+    const int total = int(double(frames) / rate);
+    m_tapePositionLabel.setText(
+        juce::String(total / 60) + ":" +
+            juce::String(total % 60).paddedLeft('0', 2),
+        juce::dontSendNotification);
     refreshScreen();
 }
 

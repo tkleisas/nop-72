@@ -975,9 +975,11 @@ void Engine::render(float* left, float* right, int frames) {
     }
 }
 
-bool Engine::saveProject(const std::string& directory) {
-    m_playing.store(false);
-    m_recording.store(false);
+bool Engine::saveProject(const std::string& directory, bool stopTransport) {
+    if (stopTransport) {
+        m_playing.store(false);
+        m_recording.store(false);
+    }
     std::error_code ec;
     std::filesystem::create_directories(directory, ec);
     if (ec) return false;

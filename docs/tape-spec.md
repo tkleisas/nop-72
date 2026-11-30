@@ -117,9 +117,15 @@ project/
   edit state.
 - Export builds a WAV/Ogg from the live engine offline; it never touches the
   playing tape.
-- VST3 uses the same folder as a sidecar. Plugin state stores the project ID
-  and a relative path; if the folder is missing, an empty tape is created and
-  the plugin reports it in the editor.
+- VST3 and standalone enable the same four-track, six-minute tape. Plugin
+  state stores a `tapeId`; the folder `<user data>/NOP-72/Tape/<tapeId>/`
+  holds `project.json`, `tapeN.pcm` and any sample sidecars. State does not
+  embed the ~138 MB of PCM. Moving a project without the folder starts with
+  an empty tape.
+- The plugin follows host play/stop and relocates on host seeks at 1×. SPEED,
+  LOOP, REV, REC and TRACK are host parameters. With the host stopped, the
+  PLAY parameter free-runs the tape. Enabling LOOP derives 0 → the longest
+  recorded track when no loop points exist.
 
 ## Test contract
 

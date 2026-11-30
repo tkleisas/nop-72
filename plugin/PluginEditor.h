@@ -1,6 +1,7 @@
 #pragma once
 
 #include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_gui_basics/juce_gui_basics.h>
 
 #include "nop/ui/canvas.hpp"
 #include "PluginProcessor.h"
@@ -41,6 +42,26 @@ private:
     juce::MidiKeyboardComponent m_keyboard;
     juce::Rectangle<int> m_screenArea{300, 34, 600, 300};
     juce::Rectangle<int> m_keyboardArea{100, 552, 1000, 104};
+
+    juce::ToggleButton m_tapePlay{"PLAY"};
+    juce::ToggleButton m_tapeRecord{"REC"};
+    juce::ToggleButton m_tapeLoop{"LOOP"};
+    juce::ToggleButton m_tapeReverse{"REV"};
+    juce::ComboBox m_tapeTrack;
+    juce::Slider m_tapeSpeed;
+    juce::Label m_tapeSpeedLabel;
+    juce::Label m_tapeTrackLabel;
+    juce::Label m_tapePositionLabel;
+
+    using ButtonAttachment =
+        juce::AudioProcessorValueTreeState::ButtonAttachment;
+    std::unique_ptr<ButtonAttachment> m_tapePlayAttachment;
+    std::unique_ptr<ButtonAttachment> m_tapeRecordAttachment;
+    std::unique_ptr<ButtonAttachment> m_tapeLoopAttachment;
+    std::unique_ptr<ButtonAttachment> m_tapeReverseAttachment;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment>
+        m_tapeTrackAttachment;
+    std::unique_ptr<Attachment> m_tapeSpeedAttachment;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(Nop72AudioProcessorEditor)
 };

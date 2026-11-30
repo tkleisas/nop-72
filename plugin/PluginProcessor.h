@@ -3,6 +3,8 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_audio_utils/juce_audio_utils.h>
 
+#include <atomic>
+
 #include "nop/engine.hpp"
 #include "nop/ui/canvas.hpp"
 #include "nop/ui/screen.hpp"
@@ -41,13 +43,31 @@ public:
     nop::ui::Screen& screen() { return m_screen; }
     juce::MidiKeyboardState& keyboardState() { return m_keyboardState; }
 
+    // Test hook: redirect the PCM sidecar away from the user data directory.
+    void setTapeRootForTest(const juce::File& root) { m_tapeRoot = root; }
+    juce::File tapeDirectory() const {
+        return m_tapeId.isEmpty() ? juce::File()
+                                  : m_tapeRoot.getChildFile(m_tapeId);
+    }
+
     void renderScreen(nop::ui::Canvas& canvas, uint64_t nowMs);
 
 private:
+    void pushParameters();
+    void syncTransport(int numSamples);
+    void ensureTapeId();
+    void loadTapeSidecar();
+    bool saveTapeSidecar();
+
     nop::Engine m_engine;
     nop::ui::Screen m_screen;
     juce::MidiKeyboardState m_keyboardState;
     juce::AudioProcessorValueTreeState m_apvts;
+    juce::String m_tapeId;
+    juce::File m_tapeRoot;
+    bool m_pendingTapeLoad = false;
+    double m_lastHostFrame = -1.0;
+    bool m_hostWasPlaying = false;
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
 

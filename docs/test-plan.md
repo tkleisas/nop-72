@@ -115,7 +115,8 @@ test from day one. Also assert:
 
 - Linux: configure, build, `ctest`, ASan/UBSan job.
 - Android: `assembleDebug`, JVM unit tests.
-- Plugin: JUCE build + headless plugin check (nightly if slow).
+- Plugin: JUCE build + headless plugin check (nightly if slow): audio, MIDI,
+  screen, FM state, host play/stop/seek, tape recording, sidecar save/restore.
 - Cache Gradle, CMake and JUCE. Keep the fast job under ~15 minutes.
 - Instrumented Android smoke test nightly on an emulator; physical-device
   checks are manual and logged in `docs/device-testing.md`.
