@@ -218,6 +218,7 @@ void drawFmPage(Canvas& c, const Engine& engine, float morph) {
     c.fillRect(sx + sw - 46, sy + 7, 38, 16, rgba(0x0d, 0x11, 0x16));
     c.strokeRect(sx + sw - 46, sy + 7, 38, 16, kRule, 2);
     c.text(sx + sw - 38, sy + 9, "T1", 12, kBone, FW::Medium);
+    c.text(sx + sw - 150, sy + sh - 18, "TAP BADGE = ENGINE", 9, kFaint);
 
     constexpr std::string_view names[4] = {"FM AMT", "RATIO", "TOPOLOGY",
                                            "DETUNE"};
@@ -759,6 +760,133 @@ void drawSeqTombola(Canvas& c, const Engine& engine) {
     smallFooter(c, kAmber, 520, "OCTAVES", octaveText);
 }
 
+void drawPulsePage(Canvas& c, const Engine& engine, float morph) {
+    (void)morph;
+    header(c, "SYNTH", "PULSE", "A / 00:00:00", bpmText(engine));
+    constexpr std::string_view tabNames[4] = {"ENGINE", "ENV", "FX", "LFO"};
+    tabs(c, 0, tabNames);
+    const int sx = 24;
+    const int sy = 78;
+    const int sw = kW - 48;
+    const int sh = 116;
+    c.fillRect(sx, sy, sw, sh, rgba(0x08, 0x0b, 0x0f));
+    c.strokeRect(sx, sy, sw, sh, kRuleSoft, 2);
+
+    c.fillRect(sx + 8, sy + 7, 60, 22, rgba(0x0d, 0x11, 0x16));
+    c.strokeRect(sx + 8, sy + 7, 60, 22, kBlue, 2);
+    c.text(sx + 14, sy + 11, "PULSE", 12, kBlue, FW::Medium);
+    c.text(sx + 78, sy + 9, "TAP BADGE = ENGINE", 9, kFaint);
+    c.fillRect(sx + sw - 46, sy + 7, 38, 16, rgba(0x0d, 0x11, 0x16));
+    c.strokeRect(sx + sw - 46, sy + 7, 38, 16, kRule, 2);
+    c.text(sx + sw - 38, sy + 9, "T1", 12, kBone, FW::Medium);
+
+    const float width = engine.actual(0);
+    const float sub = engine.actual(2);
+    const int center = sy + 62;
+    const int left = sx + 40;
+    const int right = sx + sw - 24;
+    c.line(left, center, right, center, kRuleSoft, 1);
+    int previousY = center;
+    for (int x = left; x <= right; x += 2) {
+        const double t = double(x - left) / double(right - left) * 3.0;
+        const double frac = t - std::floor(t);
+        const float value = frac < double(width) ? 1.0f : -1.0f;
+        const int y = center - int(value * 34.0f);
+        if (x > left) c.line(x - 2, previousY, x, y, kBlue, 2);
+        previousY = y;
+    }
+    if (sub > 0.01f) {
+        int subPrev = center + 34;
+        for (int x = left; x <= right; x += 2) {
+            const double t = double(x - left) / double(right - left) * 1.5;
+            const float value =
+                (t - std::floor(t)) < 0.5 ? 1.0f : -1.0f;
+            const int y = center + 34 - int(value * 10.0f * sub);
+            if (x > left) c.line(x - 2, subPrev, x, y, kMint, 2);
+            subPrev = y;
+        }
+    }
+    char widthText[16] = {};
+    std::snprintf(widthText, sizeof(widthText), "WIDTH %d%%",
+                  int(width * 100.0f + 0.5f));
+    c.text(right - 100, sy + sh - 18, widthText, 10, kBlue);
+    c.text(left, sy + 9, "PULSE / SUB", 10, kFaint);
+
+    constexpr std::string_view names[4] = {"WIDTH", "DETUNE", "SUB", "TONE"};
+    constexpr Color colors[4] = {kBlue, kMint, kBone, kAmber};
+    char shown[4][24] = {};
+    std::snprintf(shown[0], sizeof(shown[0]), "%d%%",
+                  int(engine.actual(0) * 100.0f + 0.5f));
+    std::snprintf(shown[1], sizeof(shown[1]), "%+.0f CT",
+                  double(engine.actual(1) * 100.0f));
+    std::snprintf(shown[2], sizeof(shown[2]), "%d%%",
+                  int(engine.actual(2) * 100.0f + 0.5f));
+    std::snprintf(shown[3], sizeof(shown[3]), "%.0f HZ",
+                  double(engine.actual(3)));
+    const char* shownPtr[4] = {shown[0], shown[1], shown[2], shown[3]};
+    paramRow(c, engine, false, 0, names, colors, shownPtr);
+    pageFooter(c, engine, "PULSE");
+}
+
+void drawStringPage(Canvas& c, const Engine& engine, float morph) {
+    (void)morph;
+    header(c, "SYNTH", "STRING", "A / 00:00:00", bpmText(engine));
+    constexpr std::string_view tabNames[4] = {"ENGINE", "ENV", "FX", "LFO"};
+    tabs(c, 0, tabNames);
+    const int sx = 24;
+    const int sy = 78;
+    const int sw = kW - 48;
+    const int sh = 116;
+    c.fillRect(sx, sy, sw, sh, rgba(0x08, 0x0b, 0x0f));
+    c.strokeRect(sx, sy, sw, sh, kRuleSoft, 2);
+
+    c.fillRect(sx + 8, sy + 7, 68, 22, rgba(0x0d, 0x11, 0x16));
+    c.strokeRect(sx + 8, sy + 7, 68, 22, kMint, 2);
+    c.text(sx + 14, sy + 11, "STRING", 12, kMint, FW::Medium);
+    c.text(sx + 86, sy + 9, "TAP BADGE = ENGINE", 9, kFaint);
+    c.fillRect(sx + sw - 46, sy + 7, 38, 16, rgba(0x0d, 0x11, 0x16));
+    c.strokeRect(sx + sw - 46, sy + 7, 38, 16, kRule, 2);
+    c.text(sx + sw - 38, sy + 9, "T1", 12, kBone, FW::Medium);
+
+    const int left = sx + 40;
+    const int right = sx + sw - 24;
+    const int center = sy + 66;
+    c.line(left, center, right, center, kRuleSoft, 1);
+    int previousY = center;
+    for (int x = left; x <= right; x += 2) {
+        const double t = double(x - left) / double(right - left);
+        const double envelope = std::exp(-1.8 * t);
+        const double value =
+            std::sin(t * 26.0 * 3.141592653589793) * envelope;
+        const int y = center - int(value * 40.0);
+        if (x > left) c.line(x - 2, previousY, x, y, kMint, 2);
+        previousY = y;
+    }
+    c.line(left, sy + 34, left, sy + 92, kBone, 2);
+    c.line(right, sy + 34, right, sy + 92, kBone, 2);
+    char decayText[16] = {};
+    std::snprintf(decayText, sizeof(decayText), "DECAY %.1f S",
+                  double(engine.actual(3)));
+    c.text(right - 100, sy + sh - 18, decayText, 10, kMint);
+    c.text(left, sy + 9, "PLUCK / DELAY", 10, kFaint);
+
+    constexpr std::string_view names[4] = {"DAMP", "BRIGHT", "DETUNE",
+                                           "DECAY"};
+    constexpr Color colors[4] = {kBlue, kMint, kBone, kAmber};
+    char shown[4][24] = {};
+    std::snprintf(shown[0], sizeof(shown[0]), "%d%%",
+                  int(engine.actual(0) * 100.0f + 0.5f));
+    std::snprintf(shown[1], sizeof(shown[1]), "%d%%",
+                  int(engine.actual(1) * 100.0f + 0.5f));
+    std::snprintf(shown[2], sizeof(shown[2]), "%+.0f CT",
+                  double(engine.actual(2) * 100.0f));
+    std::snprintf(shown[3], sizeof(shown[3]), "%.1f S",
+                  double(engine.actual(3)));
+    const char* shownPtr[4] = {shown[0], shown[1], shown[2], shown[3]};
+    paramRow(c, engine, false, 0, names, colors, shownPtr);
+    pageFooter(c, engine, "STRING");
+}
+
 }  // namespace
 
 void Screen::begin(uint64_t nowMs) {
@@ -796,23 +924,24 @@ void Screen::draw(Canvas& canvas, const Engine& engine, uint64_t nowMs) {
 void Screen::drawSynth(Canvas& c, const Engine& engine,
                        uint64_t nowMs) const {
     c.clear(kBg);
-    const float target =
-        std::clamp(engine.actual(2), 0.0f, 3.0f);
-    if (!m_fmMorphInit || nowMs < m_fmMorphMs) {
-        m_fmMorph = target;
-        m_fmMorphMs = nowMs;
-        m_fmMorphInit = true;
-    } else {
-        const float dt =
-            std::min(0.25f, float(nowMs - m_fmMorphMs) / 1000.0f);
-        m_fmMorphMs = nowMs;
-        if (dt >= 0.25f) {
+    if (engine.synthEngine() == int(SynthEngine::Fm)) {
+        const float target = std::clamp(engine.actual(2), 0.0f, 3.0f);
+        if (!m_fmMorphInit || nowMs < m_fmMorphMs) {
             m_fmMorph = target;
+            m_fmMorphMs = nowMs;
+            m_fmMorphInit = true;
         } else {
-            const float alpha = 1.0f - std::exp(-dt / 0.14f);
-            m_fmMorph += (target - m_fmMorph) * alpha;
-            if (std::abs(target - m_fmMorph) < 0.001f) {
+            const float dt =
+                std::min(0.25f, float(nowMs - m_fmMorphMs) / 1000.0f);
+            m_fmMorphMs = nowMs;
+            if (dt >= 0.25f) {
                 m_fmMorph = target;
+            } else {
+                const float alpha = 1.0f - std::exp(-dt / 0.14f);
+                m_fmMorph += (target - m_fmMorph) * alpha;
+                if (std::abs(target - m_fmMorph) < 0.001f) {
+                    m_fmMorph = target;
+                }
             }
         }
     }
@@ -828,7 +957,13 @@ void Screen::drawSynth(Canvas& c, const Engine& engine,
             break;
         case SynthPage::Fm:
         default:
-            drawFmPage(c, engine, m_fmMorph);
+            if (engine.synthEngine() == int(SynthEngine::Pulse)) {
+                drawPulsePage(c, engine, m_fmMorph);
+            } else if (engine.synthEngine() == int(SynthEngine::String)) {
+                drawStringPage(c, engine, m_fmMorph);
+            } else {
+                drawFmPage(c, engine, m_fmMorph);
+            }
             break;
     }
 }

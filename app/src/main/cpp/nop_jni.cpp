@@ -137,9 +137,16 @@ Java_com_tkleisas_nop72_Native_nativeSetInstrument(JNIEnv*, jobject,
                                                    jlong handle,
                                                    jint instrument) {
     if (auto* s = state(handle)) {
-        s->engine.setInstrument(
-            nop::Instrument(std::clamp(instrument, 0, 1)));
+        s->engine.setInstrument(nop::Instrument(
+            std::clamp(instrument, 0, int(nop::Instrument::Drum))));
     }
+}
+
+JNIEXPORT jint JNICALL
+Java_com_tkleisas_nop72_Native_nativeSynthEngine(JNIEnv*, jobject,
+                                                 jlong handle) {
+    auto* s = state(handle);
+    return s ? s->engine.synthEngine() : 0;
 }
 
 JNIEXPORT void JNICALL

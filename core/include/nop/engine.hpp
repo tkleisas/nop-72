@@ -28,7 +28,15 @@ enum class Page : int {
 
 enum class Instrument : int {
     Fm = 0,
-    Drum = 1,
+    Pulse = 1,
+    String = 2,
+    Drum = 3,
+};
+
+enum class SynthEngine : int {
+    Fm = 0,
+    Pulse = 1,
+    String = 2,
 };
 
 class Engine {
@@ -58,6 +66,12 @@ public:
     Instrument instrument() const {
         return Instrument(m_instrument.load(std::memory_order_relaxed));
     }
+    void setSynthEngine(int engine);
+    int synthEngine() const {
+        return m_synthEngine.load(std::memory_order_relaxed);
+    }
+    float engineParam(int engine, int index) const;
+    void setEngineParam(int engine, int index, float normalized);
     void setDrumParam(int index, float normalized);
     float drumParam(int index) const;
     float drumActual(int index) const;
@@ -186,6 +200,11 @@ private:
         float attackStep = 0.0f;
         float decayStep = 0.0f;
         float releaseStep = 0.0f;
+        float lp = 0.0f;
+        std::array<float, 4096> stringLine{};
+        int stringWrite = 0;
+        float stringDelay = 100.0f;
+        float stringFilter = 0.0f;
         uint64_t age = 0;
     };
 
@@ -210,6 +229,14 @@ private:
         float drumDecay = 0.25f;
         float drumTone = 4000.0f;
         float drumNoise = 0.3f;
+        float pulseWidth = 0.5f;
+        float pulseDetune = 0.0f;
+        float pulseSub = 0.0f;
+        float pulseTone = 1500.0f;
+        float stringDamp = 0.35f;
+        float stringBright = 0.5f;
+        float stringDetune = 0.0f;
+        float stringDecay = 0.5f;
     };
 
     struct DrumVoice {
@@ -245,6 +272,11 @@ private:
     void updateVoiceIncrements(const Block& block, float pitchLfo);
     void updateEnvelopeSteps(const Block& block);
     float renderVoice(Voice& voice, const Block& block, float fmAmount);
+    float renderPulseVoice(Voice& voice, const Block& block);
+    float renderStringVoice(Voice& voice, const Block& block);
+    void advanceEnvelope(Voice& voice, const Block& block);
+    static float pulseSample(double phase, double increment, float width);
+    void seedString(Voice& voice, const Block& block);
     float processFx(float dry, const Block& block);
     float lfoValue(int shape);
     Block readBlock() const;
@@ -252,10 +284,13 @@ private:
     static float clamp01(float value);
     static float mapActual(int index, float normalized);
     static float mapDrumActual(int index, float normalized);
+    static float mapPulseActual(int index, float normalized);
+    static float mapStringActual(int index, float normalized);
     float noteFrequency(int note, float detuneSemitones) const;
 
     std::atomic<double> m_sampleRate{48000.0};
     std::atomic<float> m_params[kParamCount];
+    std::atomic<float> m_engineParams[3][kSlots];
     std::atomic<float> m_drumParams[kParamCount];
     std::array<std::atomic<const Sample*>, 8> m_drumSamples;
     std::array<std::string, 8> m_drumSampleNames;
@@ -263,6 +298,7 @@ private:
     // thread can hold a raw pointer without refcounts or locks.
     std::vector<std::unique_ptr<Sample>> m_sampleStorage;
     std::atomic<int> m_instrument{int(Instrument::Fm)};
+    std::atomic<int> m_synthEngine{int(SynthEngine::Fm)};
     std::atomic<int> m_drumActiveMask{0};
     std::atomic<float> m_trackLevel[kTracks];
     std::atomic<float> m_trackPan[kTracks];

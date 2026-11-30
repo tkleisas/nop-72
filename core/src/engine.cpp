@@ -30,6 +30,16 @@ Engine::Engine() {
         0.40f, 0.00f, 0.00f, 0.00f,  // LFO: rate depth shape destination
     };
     for (int i = 0; i < kParamCount; ++i) m_params[i].store(defaults[i]);
+    const float engineDefaults[3][kSlots] = {
+        {0.35f, 0.50f, 0.00f, 0.50f},  // FM amount ratio topology detune
+        {0.50f, 0.50f, 0.00f, 0.50f},  // pulse width detune sub tone
+        {0.35f, 0.55f, 0.50f, 0.45f},  // string damp bright detune decay
+    };
+    for (int e = 0; e < 3; ++e) {
+        for (int i = 0; i < kSlots; ++i) {
+            m_engineParams[e][i].store(engineDefaults[e][i]);
+        }
+    }
     const float drumDefaults[kParamCount] = {
         0.50f, 0.35f, 0.55f, 0.30f,  // TUNE DECAY TONE NOISE
         0.05f, 0.35f, 0.00f, 0.20f,  // A D S R (one-shot sustain 0)
@@ -232,21 +242,95 @@ float Engine::mapActual(int index, float normalized) {
 
 void Engine::setParam(int index, float normalized) {
     if (index < 0 || index >= kParamCount) return;
+    if (index < kSlots) {
+        m_engineParams[synthEngine()][index].store(
+            clamp01(normalized), std::memory_order_relaxed);
+        return;
+    }
     m_params[index].store(clamp01(normalized), std::memory_order_relaxed);
 }
 
 float Engine::param(int index) const {
     if (index < 0 || index >= kParamCount) return 0.0f;
+    if (index < kSlots) {
+        return m_engineParams[synthEngine()][index].load(
+            std::memory_order_relaxed);
+    }
     return m_params[index].load(std::memory_order_relaxed);
+}
+
+float Engine::engineParam(int engine, int index) const {
+    if (engine < 0 || engine > 2 || index < 0 || index >= kSlots) {
+        return 0.0f;
+    }
+    return m_engineParams[engine][index].load(std::memory_order_relaxed);
+}
+
+void Engine::setEngineParam(int engine, int index, float normalized) {
+    if (engine < 0 || engine > 2 || index < 0 || index >= kSlots) return;
+    m_engineParams[engine][index].store(clamp01(normalized),
+                                        std::memory_order_relaxed);
 }
 
 float Engine::actual(int index) const {
     if (index < 0 || index >= kParamCount) return 0.0f;
+    if (index < 4) {
+        const int engine = synthEngine();
+        if (engine == int(SynthEngine::Pulse)) {
+            return mapPulseActual(index, param(index));
+        }
+        if (engine == int(SynthEngine::String)) {
+            return mapStringActual(index, param(index));
+        }
+    }
     return mapActual(index, param(index));
+}
+
+float Engine::mapPulseActual(int index, float normalized) {
+    const float v = clamp01(normalized);
+    switch (index) {
+        case 0:
+            return 0.05f + 0.90f * v;
+        case 1:
+            return (v * 2.0f - 1.0f) * 0.35f;
+        case 2:
+            return v;
+        case 3:
+            return 200.0f * std::pow(60.0f, v);
+        default:
+            return mapActual(index, normalized);
+    }
+}
+
+float Engine::mapStringActual(int index, float normalized) {
+    const float v = clamp01(normalized);
+    switch (index) {
+        case 0:
+            return v;
+        case 1:
+            return v;
+        case 2:
+            return (v * 2.0f - 1.0f) * 0.20f;
+        case 3:
+            return 0.3f + 5.0f * v;
+        default:
+            return mapActual(index, normalized);
+    }
 }
 
 void Engine::setInstrument(Instrument value) {
     m_instrument.store(int(value), std::memory_order_relaxed);
+    if (value != Instrument::Drum) {
+        m_synthEngine.store(int(value), std::memory_order_relaxed);
+    }
+}
+
+void Engine::setSynthEngine(int engine) {
+    const int clamped = std::clamp(engine, 0, 2);
+    m_synthEngine.store(clamped, std::memory_order_relaxed);
+    if (instrument() != Instrument::Drum) {
+        m_instrument.store(clamped, std::memory_order_relaxed);
+    }
 }
 
 void Engine::setDrumParam(int index, float normalized) {
@@ -341,6 +425,14 @@ Engine::Block Engine::readBlock() const {
     block.lfoDepth = mapActual(13, param(13));
     block.lfoShape = int(std::lround(mapActual(14, param(14))));
     block.lfoDest = int(std::lround(mapActual(15, param(15))));
+    block.pulseWidth = mapPulseActual(0, param(0));
+    block.pulseDetune = mapPulseActual(1, param(1));
+    block.pulseSub = mapPulseActual(2, param(2));
+    block.pulseTone = mapPulseActual(3, param(3));
+    block.stringDamp = mapStringActual(0, param(0));
+    block.stringBright = mapStringActual(1, param(1));
+    block.stringDetune = mapStringActual(2, param(2));
+    block.stringDecay = mapStringActual(3, param(3));
     return block;
 }
 
@@ -575,12 +667,115 @@ void Engine::startVoice(int note, float velocity, const Block& block) {
     target->attackStep = 1.0f / (std::max(0.001f, block.attack) * m_sr);
     target->env = 0.0f;
     target->age = ++m_age;
-    const float freq = noteFrequency(note, block.detune);
-    target->inc[0] = freq / m_sr;
-    target->inc[1] = freq * block.fmRatio / m_sr;
-    target->inc[2] = freq * block.fmRatio * 2.0f / m_sr;
-    target->inc[3] = freq * block.fmRatio * 3.0f / m_sr;
+
+    const Instrument engine = instrument();
+    if (engine == Instrument::Pulse) {
+        const float freq = noteFrequency(note, block.pulseDetune);
+        target->inc[0] = freq / m_sr;
+        target->inc[1] = noteFrequency(note, block.pulseDetune + 0.07f) /
+                         m_sr;
+        target->inc[2] = noteFrequency(note, block.pulseDetune - 0.07f) /
+                         m_sr;
+        target->inc[3] = freq * 0.5f / m_sr;
+    } else if (engine == Instrument::String) {
+        const float freq = noteFrequency(note, block.stringDetune);
+        target->stringDelay = std::clamp(m_sr / std::max(20.0f, freq),
+                                         8.0f, 4000.0f);
+        seedString(*target, block);
+    } else {
+        const float freq = noteFrequency(note, block.detune);
+        target->inc[0] = freq / m_sr;
+        target->inc[1] = freq * block.fmRatio / m_sr;
+        target->inc[2] = freq * block.fmRatio * 2.0f / m_sr;
+        target->inc[3] = freq * block.fmRatio * 3.0f / m_sr;
+    }
     m_lastNote.store(note, std::memory_order_relaxed);
+}
+
+void Engine::seedString(Voice& voice, const Block& block) {
+    const int length = std::clamp(int(std::ceil(voice.stringDelay)), 8,
+                                  int(voice.stringLine.size()) - 1);
+    uint32_t seed = 0x9e3779b9u * uint32_t(voice.note + 2) +
+                    uint32_t(++m_age);
+    const float brightness = 0.05f + 0.95f * block.stringBright;
+    float lowpass = 0.0f;
+    for (int i = 0; i < length; ++i) {
+        seed ^= seed << 13;
+        seed ^= seed >> 17;
+        seed ^= seed << 5;
+        const float noise = float(int32_t(seed)) / 2147483648.0f;
+        lowpass += brightness * (noise - lowpass);
+        voice.stringLine[size_t(i)] = lowpass;
+    }
+    voice.stringWrite = length % int(voice.stringLine.size());
+    voice.stringFilter = 0.0f;
+}
+
+float Engine::pulseSample(double phase, double increment, float width) {
+    const float dt = float(std::clamp(increment, 1.0e-7, 0.5));
+    const float w = std::clamp(width, 0.02f, 0.98f);
+    float value = phase < double(w) ? 1.0f : -1.0f;
+    auto blep = [dt](float t) {
+        if (t < dt) {
+            t /= dt;
+            return t + t - t * t - 1.0f;
+        }
+        if (t > 1.0f - dt) {
+            t = (t - 1.0f) / dt;
+            return t * t + t + t + 1.0f;
+        }
+        return 0.0f;
+    };
+    value += blep(float(phase));
+    double edge = phase - double(w);
+    if (edge < 0.0) edge += 1.0;
+    value -= blep(float(edge));
+    return value;
+}
+
+float Engine::renderPulseVoice(Voice& voice, const Block& block) {
+    const float width = block.pulseWidth;
+    float out = pulseSample(voice.phase[0], voice.inc[0], width);
+    out += 0.55f * pulseSample(voice.phase[1], voice.inc[1], width);
+    out += 0.55f * pulseSample(voice.phase[2], voice.inc[2], width);
+    out += 0.70f * block.pulseSub *
+           pulseSample(voice.phase[3], voice.inc[3], 0.5f);
+    for (int i = 0; i < 4; ++i) {
+        voice.phase[i] += voice.inc[i];
+        voice.phase[i] -= std::floor(voice.phase[i]);
+    }
+    const float coeff =
+        1.0f - std::exp(-float(kTwoPi) * block.pulseTone / m_sr);
+    voice.lp += coeff * (out - voice.lp);
+    advanceEnvelope(voice, block);
+    return voice.lp * voice.env * voice.velocity * 0.35f;
+}
+
+float Engine::renderStringVoice(Voice& voice, const Block& block) {
+    const int size = int(voice.stringLine.size());
+    double read = double(voice.stringWrite) - double(voice.stringDelay);
+    while (read < 0.0) read += double(size);
+    const int i0 = int(read) % size;
+    const int i1 = (i0 + 1) % size;
+    const float frac = float(read - std::floor(read));
+    const float sample =
+        voice.stringLine[size_t(i0)] * (1.0f - frac) +
+        voice.stringLine[size_t(i1)] * frac;
+
+    const float damping = 0.05f + 0.90f * (1.0f - block.stringDamp);
+    voice.stringFilter += damping * (sample - voice.stringFilter);
+    const double decaySamples =
+        std::max(0.05f, block.stringDecay) * double(m_sr);
+    const float feedback = std::clamp(
+        float(std::exp(-6.907755 * double(voice.stringDelay) /
+                       decaySamples)),
+        0.5f, 0.999f);
+    voice.stringLine[size_t(voice.stringWrite)] =
+        voice.stringFilter * feedback;
+    voice.stringWrite = (voice.stringWrite + 1) % size;
+
+    advanceEnvelope(voice, block);
+    return sample * voice.env * voice.velocity * 1.8f;
 }
 
 void Engine::startDrum(int note, float velocity, const Block& block) {
@@ -763,13 +958,35 @@ void Engine::releaseVoice(int note, float release) {
 }
 
 void Engine::updateVoiceIncrements(const Block& block, float pitchLfo) {
+    const int engine = synthEngine();
     for (auto& voice : m_voices) {
         if (!voice.active) continue;
-        const float freq = noteFrequency(voice.note, block.detune + pitchLfo);
-        voice.inc[0] = freq / m_sr;
-        voice.inc[1] = freq * block.fmRatio / m_sr;
-        voice.inc[2] = freq * block.fmRatio * 2.0f / m_sr;
-        voice.inc[3] = freq * block.fmRatio * 3.0f / m_sr;
+        if (engine == int(SynthEngine::Pulse)) {
+            const float freq =
+                noteFrequency(voice.note, block.pulseDetune + pitchLfo);
+            voice.inc[0] = freq / m_sr;
+            voice.inc[1] =
+                noteFrequency(voice.note,
+                              block.pulseDetune + 0.07f + pitchLfo) /
+                m_sr;
+            voice.inc[2] =
+                noteFrequency(voice.note,
+                              block.pulseDetune - 0.07f + pitchLfo) /
+                m_sr;
+            voice.inc[3] = freq * 0.5f / m_sr;
+        } else if (engine == int(SynthEngine::String)) {
+            const float freq =
+                noteFrequency(voice.note, block.stringDetune + pitchLfo);
+            voice.stringDelay = std::clamp(
+                m_sr / std::max(20.0f, freq), 8.0f, 4000.0f);
+        } else {
+            const float freq =
+                noteFrequency(voice.note, block.detune + pitchLfo);
+            voice.inc[0] = freq / m_sr;
+            voice.inc[1] = freq * block.fmRatio / m_sr;
+            voice.inc[2] = freq * block.fmRatio * 2.0f / m_sr;
+            voice.inc[3] = freq * block.fmRatio * 3.0f / m_sr;
+        }
     }
 }
 
@@ -829,6 +1046,11 @@ float Engine::renderVoice(Voice& voice, const Block& block, float fmAmount) {
         voice.phase[i] -= std::floor(voice.phase[i]);
     }
 
+    advanceEnvelope(voice, block);
+    return out * voice.env * voice.velocity;
+}
+
+void Engine::advanceEnvelope(Voice& voice, const Block& block) {
     if (voice.stage == 1) {
         voice.env += voice.attackStep;
         if (voice.env >= 1.0f) {
@@ -855,8 +1077,6 @@ float Engine::renderVoice(Voice& voice, const Block& block, float fmAmount) {
             voice.active = false;
         }
     }
-
-    return out * voice.env * voice.velocity;
 }
 
 float Engine::lfoValue(int shape) {
@@ -903,6 +1123,8 @@ void Engine::render(float* interleaved, int frames, int channels) {
     }
     drainEvents();
     const bool drum = instrInt == int(Instrument::Drum);
+    const bool pulse = instrInt == int(Instrument::Pulse);
+    const bool string = instrInt == int(Instrument::String);
     const Block block = drum ? readDrumBlock() : readBlock();
     const Sample* blockSamples[8] = {};
     if (drum) {
@@ -1006,6 +1228,14 @@ void Engine::render(float* interleaved, int frames, int channels) {
                     live += renderDrumVoice(
                         voice, block, blockSamples[voice.pad]);
                 }
+            }
+        } else if (pulse) {
+            for (auto& voice : m_voices) {
+                if (voice.active) live += renderPulseVoice(voice, block);
+            }
+        } else if (string) {
+            for (auto& voice : m_voices) {
+                if (voice.active) live += renderStringVoice(voice, block);
             }
         } else {
             float fmAmount = block.fmAmount;
@@ -1147,6 +1377,15 @@ bool Engine::saveProject(const std::string& directory, bool stopTransport) {
     j["version"] = 1;
     j["params"] = nlohmann::json::array();
     for (int i = 0; i < kParamCount; ++i) j["params"].push_back(param(i));
+    j["synthEngine"] = synthEngine();
+    j["engineParams"] = nlohmann::json::array();
+    for (int e = 0; e < 3; ++e) {
+        auto values = nlohmann::json::array();
+        for (int i = 0; i < kSlots; ++i) {
+            values.push_back(engineParam(e, i));
+        }
+        j["engineParams"].push_back(values);
+    }
     j["drumParams"] = nlohmann::json::array();
     for (int i = 0; i < kParamCount; ++i) {
         j["drumParams"].push_back(drumParam(i));
@@ -1247,6 +1486,21 @@ bool Engine::loadProject(const std::string& directory) {
         const auto& params = j["params"];
         for (int i = 0; i < kParamCount && i < int(params.size()); ++i) {
             if (params[i].is_number()) setParam(i, params[i].get<float>());
+        }
+    }
+    if (j.contains("synthEngine") && j["synthEngine"].is_number()) {
+        setSynthEngine(j["synthEngine"].get<int>());
+    }
+    if (j.contains("engineParams") && j["engineParams"].is_array()) {
+        const auto& engines = j["engineParams"];
+        for (int e = 0; e < 3 && e < int(engines.size()); ++e) {
+            if (!engines[e].is_array()) continue;
+            for (int i = 0; i < kSlots &&
+                            i < int(engines[e].size()); ++i) {
+                if (engines[e][i].is_number()) {
+                    setEngineParam(e, i, engines[e][i].get<float>());
+                }
+            }
         }
     }
     if (j.contains("drumParams") && j["drumParams"].is_array()) {

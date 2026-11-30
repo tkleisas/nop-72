@@ -47,6 +47,7 @@ internal class NopUiState {
     val trackEq = mutableStateListOf(0.5f, 0.5f, 0.5f, 0.5f)
     var mode by mutableIntStateOf(0)
     var page by mutableIntStateOf(0)
+    var synthEngine by mutableIntStateOf(0)
     var activePreset by mutableStateOf(2)
     var pressedNotes by mutableStateOf<Set<Int>>(emptySet())
     var playing by mutableStateOf(false)
@@ -246,6 +247,7 @@ fun NopApp() {
         ui.seqRecording = native.seqRecording()
         ui.selectedStep = native.seqSelectedStep()
         ui.selectedEndlessStep = native.seqEndlessSelectedStep()
+        ui.synthEngine = native.synthEngine()
     }
 
     fun applyMixerKnob(index: Int) {
@@ -424,11 +426,11 @@ fun NopApp() {
         native.setMode(mode)
         when (mode) {
             0 -> {
-                native.setInstrument(0)
+                native.setInstrument(ui.synthEngine)
                 native.setPage(ui.page)
             }
             3 -> {
-                native.setInstrument(1)
+                native.setInstrument(3)
                 native.setPage(ui.page)
             }
             1 -> native.setArmedTrack(ui.armedTrack)
@@ -532,6 +534,18 @@ fun NopApp() {
         Toast.makeText(context, "SPLIT AT PLAYHEAD", Toast.LENGTH_SHORT).show()
     }
 
+    fun cycleSynthEngine() {
+        ui.synthEngine = (ui.synthEngine + 1) % 3
+        native.setInstrument(ui.synthEngine)
+        for (i in 0..3) ui.pages[0][i] = native.param(i)
+        val name = when (ui.synthEngine) {
+            1 -> "PULSE"
+            2 -> "STRING"
+            else -> "FM"
+        }
+        Toast.makeText(context, "ENGINE: $name", Toast.LENGTH_SHORT).show()
+    }
+
     LaunchedEffect(Unit) {
         val loaded = native.loadProject(projectDir)
         if (loaded) syncFromEngine() else applyAllPages()
@@ -540,7 +554,7 @@ fun NopApp() {
         applyTrackLevels()
         applyMaster()
         native.setMode(ui.mode)
-        native.setInstrument(0)
+        native.setInstrument(ui.synthEngine)
         native.setPage(ui.page)
         native.setArmedTrack(ui.armedTrack)
         native.setDrumPad(ui.selectedPad)
@@ -664,6 +678,7 @@ fun NopApp() {
             pendingSamplePad = pad
             samplePicker.launch(arrayOf("audio/*", "application/octet-stream"))
         },
+        onCycleEngine = { cycleSynthEngine() },
         onSelectSeqCell = { step, track ->
             if (step == ui.selectedStep && track == ui.armedTrack) {
                 native.setSeqStep(track, step, -1)

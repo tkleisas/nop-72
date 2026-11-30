@@ -116,8 +116,9 @@ note input is available on desktop.
 | COM | MIDI, sync, storage, settings |
 | Help | contextual control map |
 
-Slice 1–4 implement Boot, SYNTH T1 (animated FM operator diagram), T2 (ADSR
-graph), T3 (delay), T4 (LFO), DRUM (eight-pad KIT page, dynamic envelope,
+Slice 1–7 implement Boot, SYNTH T1 (tap the engine badge to cycle FM, PULSE
+and STRING; animated FM operator diagram), T2 (ADSR graph), T3 (delay), T4
+(LFO), DRUM (eight-pad KIT page, dynamic envelope,
 FX/LFO), SEQ (PATTERN, ENDLESS, ARP, TOMBO), TAPE (four lanes, real waveform,
 loop and split markers, playhead, speed/loop/armed/used footer) and MIXER
 (four faders, pans, mute, master).
@@ -137,6 +138,8 @@ tapping the SEQ or ARP mode key again toggles it off.
 
 FM topology changes animate: the four operator hexagons glide between SERIAL,
 PARALLEL, TWIN and STACK positions, and the connection lines cross-fade.
+PULSE shows its width and sub waveform; STRING shows the decaying pluck.
+Each engine keeps its own T1 parameter values.
 
 PATTERN and ENDLESS notes are deleted by tapping the selected step/note a
 second time (or pressing its number key again). Shift + 1 on ENDLESS clears

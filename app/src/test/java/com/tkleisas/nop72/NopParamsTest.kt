@@ -38,6 +38,18 @@ class NopParamsTest {
     }
 
     @Test
+    fun pulseAndStringRangesMatchTheCore() {
+        assertEquals(0.5f, NopParams.pulseWidth(0.5f), 1e-6f)
+        assertEquals(0f, NopParams.pulseDetune(0.5f), 1e-6f)
+        assertEquals(0.35f, NopParams.pulseDetune(1f), 1e-6f)
+        assertEquals(200f, NopParams.pulseTone(0f), 1e-4f)
+        assertEquals(12000f, NopParams.pulseTone(1f), 2f)
+        assertEquals(0.3f, NopParams.stringDecay(0f), 1e-6f)
+        assertEquals(5.3f, NopParams.stringDecay(1f), 1e-5f)
+        assertEquals(0.2f, NopParams.stringDetune(1f), 1e-6f)
+    }
+
+    @Test
     fun sequencerRangesMatchTheCore() {
         assertEquals(120f, NopParams.seqBpm(0.4f), 1e-5f)
         assertEquals(40f, NopParams.seqBpm(0f), 1e-5f)

@@ -46,6 +46,26 @@ internal object NopParams {
 
     fun lfoDest(v: Float): Int = (v.coerceIn(0f, 1f) * 3f).roundToInt()
 
+    fun pulseWidth(v: Float): Float = 0.05f + 0.9f * v.coerceIn(0f, 1f)
+
+    fun pulseDetune(v: Float): Float =
+        (v.coerceIn(0f, 1f) * 2f - 1f) * 0.35f
+
+    fun pulseSub(v: Float): Float = v.coerceIn(0f, 1f)
+
+    fun pulseTone(v: Float): Float =
+        200f * 60f.pow(v.coerceIn(0f, 1f))
+
+    fun stringDamp(v: Float): Float = v.coerceIn(0f, 1f)
+
+    fun stringBright(v: Float): Float = v.coerceIn(0f, 1f)
+
+    fun stringDetune(v: Float): Float =
+        (v.coerceIn(0f, 1f) * 2f - 1f) * 0.2f
+
+    fun stringDecay(v: Float): Float =
+        0.3f + 5f * v.coerceIn(0f, 1f)
+
     fun drumTune(v: Float): Float = 0.5f + 1.5f * v.coerceIn(0f, 1f)
 
     fun drumDecay(v: Float): Float =

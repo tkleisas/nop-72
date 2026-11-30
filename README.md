@@ -8,16 +8,17 @@ T1–T4 module grammar. The Android app uses Kotlin/Compose and Oboe. The
 desktop build is a JUCE VST3 and standalone. All musical logic lives in a
 portable C++20 core.
 
-> Status: **slice 6 — mixer and master chain.** Six-voice four-operator FM
-> with an animated signal-flow view, and an eight-pad drum instrument with WAV
-> samples; ADSR, delay FX and LFO; four sequencer personalities (pattern,
-> endless, arpeggio, tombola); a four-track six-minute tape with
-> record/playback, loop, varispeed, reverse, tape stop, lift, drop, split and
-> undo; real waveform display; a four-page mixer with metering, mute, solo,
-> tilt EQ, drive and a master compressor; persistent user snapshots; project
-> save/load as JSON + raw PCM and sample sidecars. SYNTH, DRUM, SEQ, TAPE and
-> MIXER screens on Android; a VST3 and standalone build with the same engine,
-> host-synced tape and PCM sidecar.
+> Status: **slice 7 — PULSE and STRING engines.** Three SYNTH engines —
+> six-voice four-operator FM, pulse with sub and PWM-style width, and a
+> Karplus-Strong string — plus an eight-pad drum instrument with WAV samples;
+> ADSR, delay FX and LFO; four sequencer personalities (pattern, endless,
+> arpeggio, tombola); a four-track six-minute tape with record/playback, loop,
+> varispeed, reverse, tape stop, lift, drop, split and undo; real waveform
+> display; a four-page mixer with metering, mute, solo, tilt EQ, drive and a
+> master compressor; persistent user snapshots; project save/load as JSON +
+> raw PCM and sample sidecars. SYNTH, DRUM, SEQ, TAPE and MIXER screens on
+> Android; a VST3 and standalone build with the same engine, host-synced tape
+> and PCM sidecar.
 
 ![NOP-72 slice 2 on the phone](docs/screenshot-slice2.png)
 
@@ -33,16 +34,22 @@ portable C++20 core.
 
 ![NOP-72 mixer with Track 2 muted and Track 3 soloed](docs/screenshot-mixer.png)
 
-![NOP-72 master drive and compressor](docs/screenshot-master.png)
+![NOP-72 PULSE engine](docs/screenshot-pulse.png)
+
+![NOP-72 STRING engine](docs/screenshot-string.png)
 
 *TAPE page after recording 2.2 seconds on track 1; the same project
 reloads from disk. Barlow display face and vector symbol keys.*
 
 ## The instrument
 
-- **Two instruments, one at a time.** SYNTH is six-voice four-operator FM;
-  DRUM is an eight-pad synth (KICK, SNARE, HAT, TOM, CLAP, METAL, RIM, COW)
-  with TUNE/DECAY/TONE/NOISE and a dynamic envelope. Each preset is four
+- **SYNTH engines, one at a time.** Tap the engine badge on `T1` to cycle
+  **FM**, **PULSE** and **STRING**. FM is six-voice four-operator FM with an
+  animated signal-flow view. PULSE is a three-oscillator pulse with sub and a
+  tone filter. STRING is a six-voice Karplus-Strong pluck. Each engine has its
+  own four parameter values.
+- **DRUM** is an eight-pad synth (KICK, SNARE, HAT, TOM, CLAP, METAL, RIM,
+  COW) with TUNE/DECAY/TONE/NOISE and a dynamic envelope. Each preset is four
   modules: `T1 ENGINE`, `T2 ENVELOPE`, `T3 FX`, `T4 LFO`. Changing FM
   topology morphs the operator diagram between the four signal-flow layouts.
 - **Four encoders** — ice blue, mint, bone, amber — edit the four parameters

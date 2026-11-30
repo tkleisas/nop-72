@@ -55,9 +55,10 @@ keyboard / MIDI / sequencer
 
 A preset is the four modules. Engine changes do not reset the envelope, FX or
 LFO; this is the OP-1's modular sound model and it is worth preserving. The
-instrument is either FM (six voices) or DRUM (eight one-shot pads); switching
-retires the old voices at the next block. Drum parameters are a second
-16-value bank with the same four-page grammar. Drum pads may play a WAV sample
+the instrument is one of FM, PULSE, STRING (six voices) or DRUM (eight
+one-shot pads); switching retires the old voices at the next block. The three
+synth engines have independent four-value T1 banks; ENV/FX/LFO are shared.
+Drum parameters are a second 16-value bank with the same four-page grammar. Drum pads may play a WAV sample
 instead of the synthesized voice; published sample pointers are immutable and
 owned by the engine, so the audio thread never allocates or frees. WAV parsing
 is dependency-free and project save writes `padN.wav` sidecars.
@@ -179,14 +180,21 @@ reimplementation unless the license decision is explicit.
 4. **Slice 4 — sequencers (done)**: PATTERN, ENDLESS, ARP and TOMBO.
 5. **Slice 5 — desktop (done)**: VST3/standalone host sync and PCM sidecar.
 6. **Slice 6 — mixer (done)**: metering, mute/solo, tilt EQ, drive and a
-   master compressor. Pulse/String engines, portable project export, MIDI
-   USB/BLE and pluginval remain.
+   master compressor.
+7. **Slice 7 — engines (done)**: PULSE and STRING join FM with independent
+   parameter banks. Portable project export, MIDI USB/BLE and pluginval
+   remain.
 
 The tape returns through per-track level, tilt EQ and pan before the live
 synth is mixed in. The master path applies tanh drive, a stereo-linked peak
 compressor and the master level; per-track and master peak meters decay in the
 UI. Mute/solo use an effective-audibility test (any solo restricts playback,
 and solo overrides mute), so the screen and audio path agree.
+
+PULSE uses three polyBLEP pulse oscillators plus a sub square through a
+one-pole tone filter. STRING uses a 4096-sample Karplus-Strong line per voice,
+seeded with brightness-filtered noise; damping, detune and decay map to the
+loop filter, delay length and feedback. The plugin remains FM + tape for now.
 
 The sequencer is its own `nop::Sequencer` class. Pattern and endless data are
 atomic arrays so the UI can edit while audio reads. The sixteenth clock and

@@ -271,6 +271,14 @@ private class PanelGeometry(val w: Float, val h: Float) {
         return if (sx < x + 32f && sy < y + 24f) Pair(step, track) else null
     }
 
+    fun synthEngineAt(p: Offset, mode: Int, page: Int): Boolean {
+        if (mode != 0 || page != 0) return false
+        if (!screen.contains(p.x, p.y)) return false
+        val sx = (p.x - screen.left) / screen.width() * 640f
+        val sy = (p.y - screen.top) / screen.height() * 320f
+        return sx >= 24f && sx <= 120f && sy >= 78f && sy <= 108f
+    }
+
     fun seqEndlessCellAt(p: Offset, mode: Int, page: Int): Int? {
         if (mode != 4 || page != 1) return null
         if (!screen.contains(p.x, p.y)) return null
@@ -357,6 +365,7 @@ internal fun NopPanel(
     onImportSample: (Int) -> Unit,
     onSelectSeqCell: (Int, Int) -> Unit,
     onSelectEndlessCell: (Int) -> Unit,
+    onCycleEngine: () -> Unit,
     onSelectMode: (Int) -> Unit,
     onSelectTab: (Int) -> Unit,
     onLoop: () -> Unit,
@@ -474,6 +483,14 @@ internal fun NopPanel(
                                             if (note != null) {
                                                 active[id] = Touch.Key(note)
                                                 pressNote(note)
+                                                haptic()
+                                                change.consume()
+                                                continue
+                                            }
+                                            if (geometry.synthEngineAt(
+                                                    pos, ui.mode, ui.page)) {
+                                                active[id] = Touch.Button
+                                                onCycleEngine()
                                                 haptic()
                                                 change.consume()
                                                 continue
@@ -963,6 +980,18 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
         arrayOf("TIME", "FEEDBACK", "TONE", "MIX"),
         arrayOf("RATE", "DEPTH", "SHAPE", "DEST"),
     )
+    val pulsePageNames = arrayOf(
+        arrayOf("WIDTH", "DETUNE", "SUB", "TONE"),
+        arrayOf("ATTACK", "DECAY", "SUSTAIN", "RELEASE"),
+        arrayOf("TIME", "FEEDBACK", "TONE", "MIX"),
+        arrayOf("RATE", "DEPTH", "SHAPE", "DEST"),
+    )
+    val stringPageNames = arrayOf(
+        arrayOf("DAMP", "BRIGHT", "DETUNE", "DECAY"),
+        arrayOf("ATTACK", "DECAY", "SUSTAIN", "RELEASE"),
+        arrayOf("TIME", "FEEDBACK", "TONE", "MIX"),
+        arrayOf("RATE", "DEPTH", "SHAPE", "DEST"),
+    )
     val drumPageNames = arrayOf(
         arrayOf("TUNE", "DECAY", "TONE", "NOISE"),
         arrayOf("ATTACK", "DECAY", "SUSTAIN", "RELEASE"),
@@ -1024,14 +1053,35 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
         drawCircle(colors[i], 3.5f, c)
 
         val name = when {
-            ui.mode == 0 -> pageNames[ui.page][i]
+            ui.mode == 0 -> when {
+                ui.page != 0 -> pageNames[ui.page][i]
+                ui.synthEngine == 1 -> pulsePageNames[0][i]
+                ui.synthEngine == 2 -> stringPageNames[0][i]
+                else -> pageNames[0][i]
+            }
             isDrum -> drumPageNames[ui.page][i]
             ui.mode == 4 -> seqPageNames[ui.page][i]
             isMixer -> mixerName(ui, i)
             isPan -> "PAN ${i + 1}"
             else -> "TRK ${i + 1}"
         }
-        val shown = if (isDrum) {
+        val shown = if (ui.mode == 0 && ui.page == 0 &&
+            ui.synthEngine != 0) {
+            if (ui.synthEngine == 1) when (i) {
+                0 -> "${(NopParams.pulseWidth(normalized) * 100f).roundToInt()}%"
+                1 -> String.format(Locale.US, "%+.0f CT",
+                    NopParams.pulseDetune(normalized) * 100f)
+                2 -> "${(NopParams.pulseSub(normalized) * 100f).roundToInt()}%"
+                else -> "${NopParams.pulseTone(normalized).roundToInt()} HZ"
+            } else when (i) {
+                0 -> "${(NopParams.stringDamp(normalized) * 100f).roundToInt()}%"
+                1 -> "${(NopParams.stringBright(normalized) * 100f).roundToInt()}%"
+                2 -> String.format(Locale.US, "%+.0f CT",
+                    NopParams.stringDetune(normalized) * 100f)
+                else -> String.format(Locale.US, "%.1f S",
+                    NopParams.stringDecay(normalized))
+            }
+        } else if (isDrum) {
             when (ui.page) {
                 0 -> when (i) {
                     0 -> String.format(Locale.US, "%.2f X",

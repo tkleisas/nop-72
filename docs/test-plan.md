@@ -94,6 +94,8 @@ test from day one. Also assert:
 - Sampler: 16-bit mono, stereo downmix, 24-bit sign extension, 32-bit float,
   malformed files, save/load round-trip, sample pad playback/end, sample
   persistence through the project with its display name.
+- Synth engines: pulse audibility/finiteness/pitch, string ring/decay, engine
+  mapping, independent FM/Pulse/String banks, project round-trip, screen frames.
 - Sequencers: tempo/page mapping, pattern edit/clear, sixteenth clock, gate
   release, swing, endless record/playback, arp up/down/up-down across
   octaves, deterministic tombola, held-note handling, free-running arp

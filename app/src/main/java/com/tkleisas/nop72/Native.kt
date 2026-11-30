@@ -64,6 +64,9 @@ class Native : AutoCloseable {
         if (handle != 0L) nativeSetInstrument(handle, instrument)
     }
 
+    fun synthEngine(): Int =
+        if (handle != 0L) nativeSynthEngine(handle) else 0
+
     fun setDrumParam(index: Int, value: Float) {
         if (handle != 0L) nativeSetDrumParam(handle, index, value)
     }
@@ -367,6 +370,7 @@ class Native : AutoCloseable {
     private external fun nativeArmedTrack(handle: Long): Int
     private external fun nativeSetMode(handle: Long, mode: Int)
     private external fun nativeSetInstrument(handle: Long, instrument: Int)
+    private external fun nativeSynthEngine(handle: Long): Int
     private external fun nativeSetDrumParam(handle: Long, index: Int, value: Float)
     private external fun nativeDrumParam(handle: Long, index: Int): Float
     private external fun nativeDrumActual(handle: Long, index: Int): Float

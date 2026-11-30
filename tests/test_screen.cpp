@@ -146,3 +146,27 @@ TEST_CASE("screen: mixer pages are deterministic and have content") {
         CHECK(litPixels(a) > 1000);
     }
 }
+
+TEST_CASE("screen: pulse and string engine pages are deterministic") {
+    nop::Engine engine;
+    engine.prepare(48000.0, 0.0);
+    engine.setParam(0, 0.35f);
+    engine.setParam(2, 0.4f);
+    nop::ui::Screen screen;
+    screen.setMode(nop::ui::Mode::Synth);
+    screen.setPage(nop::ui::SynthPage::Fm);
+
+    engine.setSynthEngine(int(nop::SynthEngine::Pulse));
+    nop::ui::Canvas a(640, 320);
+    nop::ui::Canvas b(640, 320);
+    screen.drawSynth(a, engine, 2000);
+    screen.drawSynth(b, engine, 2000);
+    CHECK(a.hash() == b.hash());
+    CHECK(litPixels(a) > 1000);
+
+    engine.setSynthEngine(int(nop::SynthEngine::String));
+    screen.drawSynth(a, engine, 3000);
+    screen.drawSynth(b, engine, 3000);
+    CHECK(a.hash() == b.hash());
+    CHECK(litPixels(a) > 1000);
+}
