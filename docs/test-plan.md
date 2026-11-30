@@ -96,8 +96,9 @@ test from day one. Also assert:
   persistence through the project with its display name.
 - Sequencers: tempo/page mapping, pattern edit/clear, sixteenth clock, gate
   release, swing, endless record/playback, arp up/down/up-down across
-  octaves, deterministic tombola, held-note handling, engine playback and
-  tape recording, project round-trip, deterministic screen frames.
+  octaves, deterministic tombola, held-note handling, free-running arp
+  without transport, engine playback and tape recording, project round-trip,
+  deterministic screen frames.
 - FM screen: topology frames differ over time and settle, then render
   deterministically.
 - Mute: muted tape tracks are silent, unmuting restores audio.

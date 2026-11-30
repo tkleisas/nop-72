@@ -129,9 +129,10 @@ SEQ mode is on mode key 5; the ARP key is a shortcut to the same mode on page
 3. T1–T4 select the four sequencer pages. In PATTERN, 1–8 (Shift for 9–16)
 select a step, the keyboard writes its note, and pressing the selected step
 again clears it. In ENDLESS, REC starts a four-bar capture. The ARP and TOMBO
-pages follow held keyboard notes; transport starts the clock. The sequencer
-remains active after leaving SEQ; tapping the SEQ or ARP mode key again
-toggles it off.
+pages follow held keyboard notes. Arp and tombola run free from the BPM
+clock as soon as keys are held, with or without the tape transport; pattern
+and endless need transport. The sequencer remains active after leaving SEQ;
+tapping the SEQ or ARP mode key again toggles it off.
 
 FM topology changes animate: the four operator hexagons glide between SERIAL,
 PARALLEL, TWIN and STACK positions, and the connection lines cross-fade. In TAPE the 1–8 keys are tape tricks: 1 REV, 2 STOP, 3 SPD, 4 LOOP,

@@ -52,6 +52,9 @@ $ADB shell input motionevent UP 800 650
   survived a cold relaunch.
 - ARP: held C4 with the transport running; the ARP page showed HELD 1 and the
   audio log held RMS 0.12–0.16 with 0 xruns.
+- ARP regression fix: with the transport stopped, holding C4 still
+  arpeggiates (RMS 0.13–0.17, step counter advancing). The arp/tombola clock
+  is now independent of tape transport.
 - ENDLESS: REC started the transport and tape, four keyboard notes landed on
   the 16th grid (BAR 2/4, NOTES 4/64); playback looped them at STEP 8.
 - The FM topology view was screen-recorded while changing PARALLEL back to

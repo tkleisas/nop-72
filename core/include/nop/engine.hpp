@@ -270,7 +270,7 @@ private:
 
     Tape m_tape;
     Sequencer m_seq;
-    bool m_wasPlaying = false;
+    bool m_seqClockRunning = false;
     int m_lastSeqType = -1;
     bool m_lastSeqEnabled = false;
     std::vector<float> m_delay;

@@ -371,3 +371,29 @@ TEST_CASE("engine: sequencer state round-trips through the project") {
     CHECK(rseq.endlessNote(9) == 61);
     CHECK(rseq.selectedStep() == 7);
 }
+
+TEST_CASE("engine: arp runs without the tape transport") {
+    nop::Engine engine;
+    engine.prepare(48000.0, 0.0);
+    engine.setLiveLevel(1.0f);
+    engine.setMasterLevel(1.0f);
+    engine.sequencer().setType(nop::SeqType::Arp);
+    engine.sequencer().setEnabled(true);
+    engine.sequencer().setParam(10, 1.0f);  // four octaves
+    engine.noteOn(60, 1.0f);
+
+    std::vector<float> buffer(480 * 2);
+    for (int block = 0; block < 20; ++block) {
+        std::fill(buffer.begin(), buffer.end(), 0.0f);
+        engine.render(buffer.data(), 480, 2);
+    }
+    CHECK_FALSE(engine.playing());
+    CHECK(engine.sequencer().heldCount() == 1);
+    CHECK(engine.sequencer().currentStep() > 0);
+    CHECK(rmsFrames(buffer) > 1000);
+
+    engine.noteOff(60);
+    std::fill(buffer.begin(), buffer.end(), 0.0f);
+    engine.render(buffer.data(), 480, 2);
+    CHECK(engine.sequencer().heldCount() == 0);
+}

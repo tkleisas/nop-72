@@ -635,7 +635,7 @@ void drawSeqArp(Canvas& c, const Engine& engine) {
     const int held = seq.heldCount();
     if (held == 0) {
         c.text(40, 112, "HOLD KEYS TO ARPEGGIATE", 16, kDim, FW::Medium);
-        c.text(40, 138, "TRANSPORT PLAY STARTS THE CLOCK", 12, kFaint);
+        c.text(40, 138, "HOLD KEYS — THE CLOCK RUNS FREE", 12, kFaint);
     } else {
         for (int i = 0; i < held; ++i) {
             const int x = 44 + i * 64;

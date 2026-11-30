@@ -66,8 +66,10 @@ reloads from disk. Barlow display face and vector symbol keys.*
     across one to four octaves.
   - **TOMBO** — hold keys; RATE/DENSITY/OCTAVES/GATE throws random chord
     notes.
-  Tempo is 40–240 BPM. The sequencer keeps running when you change screens;
-  tap the SEQ or ARP mode key again to switch it off.
+  Tempo is 40–240 BPM. ARP and TOMBO run as soon as keys are held, without
+  starting the tape; PATTERN and ENDLESS follow the transport. The sequencer
+  keeps running when you change screens; tap the SEQ or ARP mode key again to
+  switch it off.
 - **Screen**: 640×320 (2× the OP-1 display), drawn by C++ at 2× and resolved
   for anti-aliased vector strokes. Barlow Light/Regular/Medium is embedded as
   a TTF; the same bitmap is shared by Android and VST3.

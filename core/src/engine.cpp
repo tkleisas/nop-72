@@ -80,7 +80,7 @@ void Engine::reset() {
     m_tape.setPosition(int64_t(0));
     m_seq.stop();
     m_seq.clearHeld();
-    m_wasPlaying = false;
+    m_seqClockRunning = false;
     m_lastSeqType = -1;
     m_lastSeqEnabled = false;
 }
@@ -132,21 +132,23 @@ void Engine::drainEvents() {
             for (auto& voice : m_drumVoices) voice = DrumVoice{};
             m_seq.clearHeld();
         } else if (event.on) {
-            if (arpLike) m_seq.addHeld(event.note);
-            if (playingNow && m_seq.recording() &&
-                m_seq.type() == SeqType::Endless) {
-                m_seq.recordEndless(event.note, event.velocity);
-            }
-            if (!arpLike || !playingNow) {
+            if (arpLike) {
+                m_seq.addHeld(event.note);
+            } else {
                 if (instr == Instrument::Drum) {
                     startDrum(event.note, event.velocity, block);
                 } else {
                     startVoice(event.note, event.velocity, block);
                 }
             }
+            if (playingNow && m_seq.recording() &&
+                m_seq.type() == SeqType::Endless) {
+                m_seq.recordEndless(event.note, event.velocity);
+            }
         } else {
-            if (arpLike) m_seq.removeHeld(event.note);
-            if ((!arpLike || !playingNow) && instr != Instrument::Drum) {
+            if (arpLike) {
+                m_seq.removeHeld(event.note);
+            } else if (instr != Instrument::Drum) {
                 releaseVoice(event.note, block.release);
             }
         }
@@ -843,36 +845,35 @@ void Engine::render(float* interleaved, int frames, int channels) {
     const bool recording = m_recording.load(std::memory_order_relaxed);
     const int64_t capacity = m_tape.capacity();
 
-    if (playing != m_wasPlaying) {
-        const SeqType type = m_seq.type();
-        const bool arpLike = type == SeqType::Arp || type == SeqType::Tombola;
-        if (playing) {
-            if (arpLike) {
-                for (int i = 0; i < m_seq.heldCount(); ++i) {
-                    releaseVoice(m_seq.heldNote(i), block.release);
-                }
-            }
-            m_seq.start();
-        } else {
-            releaseSeqNote(m_seq.takeActiveNote(), block);
-            m_seq.stop();
-        }
-        m_wasPlaying = playing;
-    }
-    if (int(m_seq.type()) != m_lastSeqType ||
+    const SeqType seqType = m_seq.type();
+    const bool arpLike =
+        seqType == SeqType::Arp || seqType == SeqType::Tombola;
+    const int seqTypeIndex = int(seqType);
+    if (seqTypeIndex != m_lastSeqType ||
         m_seq.enabled() != m_lastSeqEnabled) {
         releaseSeqNote(m_seq.takeActiveNote(), block);
-        if (m_seq.type() != SeqType::Arp &&
-            m_seq.type() != SeqType::Tombola) {
-            m_seq.clearHeld();
-        }
-        if (playing && m_seq.enabled()) m_seq.start();
-        m_lastSeqType = int(m_seq.type());
+        m_seq.stop();
+        m_seqClockRunning = false;
+        if (!arpLike || !m_seq.enabled()) m_seq.clearHeld();
+        m_lastSeqType = seqTypeIndex;
         m_lastSeqEnabled = m_seq.enabled();
     }
 
+    // Arp and tombola run free from the BPM clock; pattern and endless need
+    // the tape transport. Released/stop transitions also release the note.
+    const bool seqActive =
+        m_seq.enabled() && (arpLike || playing);
+    if (seqActive && !m_seqClockRunning) {
+        m_seq.start();
+        m_seqClockRunning = true;
+    } else if (!seqActive && m_seqClockRunning) {
+        releaseSeqNote(m_seq.takeActiveNote(), block);
+        m_seq.stop();
+        m_seqClockRunning = false;
+    }
+
     for (int frame = 0; frame < frames; ++frame) {
-        if (playing && m_seq.enabled()) {
+        if (seqActive) {
             const Sequencer::Event event = m_seq.tick(armed);
             if (event.release >= 0) releaseSeqNote(event.release, block);
             if (event.trigger >= 0) {
