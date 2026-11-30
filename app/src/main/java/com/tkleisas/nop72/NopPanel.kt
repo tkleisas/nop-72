@@ -312,6 +312,7 @@ internal fun NopPanel(
     onTrackLevel: (Int) -> Unit,
     onTrackPan: (Int) -> Unit,
     onLoadPreset: (Int) -> Unit,
+    onSavePreset: (Int) -> Unit,
     onSelectMode: (Int) -> Unit,
     onSelectTab: (Int) -> Unit,
     onLoop: () -> Unit,
@@ -322,6 +323,8 @@ internal fun NopPanel(
     onRecord: () -> Unit,
     onRewind: () -> Unit,
     onUndo: () -> Unit,
+    onLift: () -> Unit,
+    onSplit: () -> Unit,
     onMessage: (String) -> Unit,
 ) {
     BoxWithConstraints(
@@ -451,7 +454,11 @@ internal fun NopPanel(
                                             val preset = geometry.presetAt(pos)
                                             if (preset >= 0) {
                                                 active[id] = Touch.Button
-                                                onLoadPreset(preset)
+                                                if (ui.mode == 0 && ui.shift) {
+                                                    onSavePreset(preset)
+                                                } else {
+                                                    onLoadPreset(preset)
+                                                }
                                                 haptic()
                                                 change.consume()
                                                 continue
@@ -488,9 +495,8 @@ internal fun NopPanel(
                                                     6 -> onLoopIn()
                                                     7 -> onLoopOut()
                                                     8 -> onUndo()
-                                                    9, 10 ->
-                                                        onMessage(
-                                                            "${transportLabels[transport]} — SLICE 3")
+                                                    9 -> onSplit()
+                                                    10 -> onLift()
                                                     else -> Unit
                                                 }
                                                 haptic()
@@ -746,6 +752,7 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
         val active = when (ui.mode) {
             0 -> i == ui.page
             1 -> i == ui.armedTrack
+            2 -> ui.trackMutes[i]
             else -> false
         }
         fillRound(if (active) Color(0xFF171C22) else Color(0xFF0F1318), rect,

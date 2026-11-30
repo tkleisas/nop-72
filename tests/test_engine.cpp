@@ -221,6 +221,7 @@ TEST_CASE("engine: project save/load round-trips parameters and tape") {
     engine.setTapeLoop(true);
     engine.setTapeLoopIn(1000);
     engine.setTapeLoopOut(9000);
+    engine.setTrackMute(1, true);
     engine.noteOn(64, 1.0f);
     engine.setRecording(true);
     (void)renderInterleaved(engine, 6000);
@@ -243,9 +244,34 @@ TEST_CASE("engine: project save/load round-trips parameters and tape") {
     CHECK(restored.tapeLoop());
     CHECK(restored.tapeLoopIn() == 1000);
     CHECK(restored.tapeLoopOut() == 9000);
+    CHECK(restored.trackMute(1));
     CHECK(restored.tapeUsedLength(2) > 0);
 
     std::filesystem::remove_all(dir);
+}
+
+TEST_CASE("engine: muted tape tracks are silent") {
+    nop::Engine engine;
+    engine.prepare(48000.0, 1.0);
+    engine.setParam(0, 0.5f);
+    engine.setLiveLevel(0.0f);
+    engine.setMasterLevel(1.0f);
+    engine.setArmedTrack(0);
+    engine.noteOn(69, 1.0f);
+    engine.setRecording(true);
+    (void)renderInterleaved(engine, 9600);
+    engine.setPlaying(false);
+    engine.allNotesOff();
+    engine.rewind();
+    engine.setTrackMute(0, true);
+    engine.setPlaying(true);
+    auto muted = renderInterleaved(engine, 4800);
+    CHECK(rms(muted, 2) < 1e-5);
+    engine.setTrackMute(0, false);
+    engine.rewind();
+    engine.setPlaying(true);
+    auto audible = renderInterleaved(engine, 4800);
+    CHECK(rms(audible, 2) > 0.001);
 }
 
 TEST_CASE("engine: render performs no allocations") {

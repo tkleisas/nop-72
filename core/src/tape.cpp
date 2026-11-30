@@ -38,6 +38,8 @@ void Tape::prepare(int sampleRate, int seconds) {
     m_undoTrack = -1;
     m_undoUsed = 0;
     m_hasUndo = false;
+    m_clipboard.clear();
+    m_splits.clear();
 }
 
 void Tape::clear() {
@@ -54,6 +56,7 @@ void Tape::clear() {
     m_undoTrack = -1;
     m_undoUsed = 0;
     m_hasUndo = false;
+    m_splits.clear();
 }
 
 void Tape::setPosition(int64_t frame) {
@@ -108,6 +111,13 @@ int64_t Tape::usedLength(int track) const {
     return m_used[track].load(std::memory_order_relaxed);
 }
 
+int16_t Tape::sampleAt(int track, int64_t frame) const {
+    if (track < 0 || track >= kTracks || frame < 0 || frame >= m_capacity) {
+        return 0;
+    }
+    return m_tracks[track][size_t(frame)];
+}
+
 int16_t Tape::read(int track) const {
     if (track < 0 || track >= kTracks || m_capacity <= 0) return 0;
     const double exact = m_position.load(std::memory_order_relaxed);
@@ -135,6 +145,46 @@ void Tape::write(int track, float sample) {
            !m_used[track].compare_exchange_weak(
                current, end, std::memory_order_relaxed)) {
     }
+}
+
+bool Tape::lift(int track, int64_t start, int64_t end) {
+    if (track < 0 || track >= kTracks || m_capacity <= 0) return false;
+    start = std::clamp<int64_t>(start, 0, m_capacity);
+    end = std::clamp<int64_t>(end, 0, m_capacity);
+    if (end <= start) return false;
+    beginUndoSnapshot(track);
+    m_clipboard.assign(m_tracks[track].begin() + ptrdiff_t(start),
+                        m_tracks[track].begin() + ptrdiff_t(end));
+    std::fill(m_tracks[track].begin() + ptrdiff_t(start),
+              m_tracks[track].begin() + ptrdiff_t(end), 0);
+    return true;
+}
+
+bool Tape::drop(int track, int64_t at) {
+    if (track < 0 || track >= kTracks || m_capacity <= 0 ||
+        m_clipboard.empty()) {
+        return false;
+    }
+    at = std::clamp<int64_t>(at, 0, m_capacity);
+    const int64_t length =
+        std::min<int64_t>(int64_t(m_clipboard.size()), m_capacity - at);
+    if (length <= 0) return false;
+    beginUndoSnapshot(track);
+    std::copy(m_clipboard.begin(), m_clipboard.begin() + ptrdiff_t(length),
+              m_tracks[track].begin() + ptrdiff_t(at));
+    const int64_t end = at + length;
+    int64_t current = m_used[track].load(std::memory_order_relaxed);
+    while (end > current &&
+           !m_used[track].compare_exchange_weak(
+               current, end, std::memory_order_relaxed)) {
+    }
+    return true;
+}
+
+void Tape::addSplit(int64_t frame) {
+    if (frame <= 0 || frame >= m_capacity) return;
+    auto it = std::lower_bound(m_splits.begin(), m_splits.end(), frame);
+    if (it == m_splits.end() || *it != frame) m_splits.insert(it, frame);
 }
 
 void Tape::advance() {

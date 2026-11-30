@@ -406,10 +406,19 @@ void Screen::drawTape(Canvas& c, const Engine& engine, uint64_t) const {
             const int w = std::clamp(int(double(used) / displayFrames *
                                          double(sw - 44)),
                                      2, sw - 44);
-            c.fillRect(sx + 38, y + 8, w, laneH - 16, colors[t]);
-            for (int x = sx + 42; x < sx + 38 + w; x += 6) {
-                const int h = 4 + int(6.0f * std::sin(float(x) * 0.27f + t));
-                c.fillRect(x, y + laneH / 2 - h, 3, h * 2, kBg);
+            const Color dim = rgba(uint8_t(redOf(colors[t]) / 3),
+                                   uint8_t(greenOf(colors[t]) / 3),
+                                   uint8_t(blueOf(colors[t]) / 3));
+            c.fillRect(sx + 38, y + 8, w, laneH - 16, dim);
+            const int center = y + laneH / 2;
+            const int half = (laneH - 16) / 2;
+            for (int x = 0; x < w; ++x) {
+                const int64_t frame = int64_t(
+                    double(x) / double(std::max(1, w - 1)) * double(used));
+                const int sample = int(engine.tapeSample(t, frame));
+                const int h = int(double(sample) / 32768.0 * double(half));
+                c.line(sx + 38 + x, center - h, sx + 38 + x, center + h,
+                       colors[t], 1);
             }
         }
         const int64_t pos = engine.tapePosition();
@@ -437,6 +446,11 @@ void Screen::drawTape(Canvas& c, const Engine& engine, uint64_t) const {
                markerColor, 2);
         c.line(markerX(loopOut), laneTop, markerX(loopOut), laneBottom,
                markerColor, 2);
+    }
+    for (int i = 0; i < engine.tapeSplitCount(); ++i) {
+        const int64_t split = engine.tapeSplit(i);
+        const int x = markerX(split);
+        c.line(x, laneTop, x, laneBottom, rgba(0xed, 0xe9, 0xdc, 0x60), 1);
     }
 
     char pos[24] = {};
@@ -479,20 +493,22 @@ void Screen::drawMixer(Canvas& c, const Engine& engine, uint64_t) const {
     const int bottom = 232;
     for (int t = 0; t < 4; ++t) {
         const int x = 64 + t * 110;
-        c.text(x, 82, "TRK", 10, colors[t]);
+        const bool muted = engine.trackMute(t);
+        const Color color = muted ? kFaint : colors[t];
+        c.text(x, 82, muted ? "MUTE" : "TRK", 10, color);
         char number[8] = {};
         std::snprintf(number, sizeof(number), "%d", t + 1);
         c.fillRect(x + 28, top, 6, bottom - top, rgba(0x11, 0x16, 0x1c));
         const float level = engine.trackLevel(t);
         const int y = bottom - int((bottom - top) * level);
         c.fillRect(x + 12, y - 5, 38, 11, rgba(0x1a, 0x20, 0x28));
-        c.strokeRect(x + 12, y - 5, 38, 11, colors[t], 2);
-        c.line(x + 18, y, x + 44, y, colors[t], 2);
+        c.strokeRect(x + 12, y - 5, 38, 11, color, 2);
+        c.line(x + 18, y, x + 44, y, color, 2);
         c.text(x + 31 - c.textWidth(number, 28, FW::Light) / 2, 240, number, 28,
-               colors[t], FW::Light);
+               color, FW::Light);
         const float pan = engine.trackPan(t);
         c.line(x + 4, 258, x + 58, 258, kRule, 1);
-        c.fillCircle(x + 31 + int(pan * 22.0f), 258, 3, colors[t]);
+        c.fillCircle(x + 31 + int(pan * 22.0f), 258, 3, color);
     }
     c.line(500, 82, 500, 268, kRuleSoft, 2);
     c.text(516, 82, "MASTER", 10, kInk);
@@ -515,9 +531,14 @@ void Screen::drawMixer(Canvas& c, const Engine& engine, uint64_t) const {
         char label[8] = {};
         char value[16] = {};
         std::snprintf(label, sizeof(label), "TRK %d", t + 1);
-        std::snprintf(value, sizeof(value), "%d%%",
-                      int(engine.trackLevel(t) * 100.0f + 0.5f));
-        smallFooter(c, colors[t], 16 + t * 156, label, value);
+        if (engine.trackMute(t)) {
+            std::snprintf(value, sizeof(value), "MUTE");
+        } else {
+            std::snprintf(value, sizeof(value), "%d%%",
+                          int(engine.trackLevel(t) * 100.0f + 0.5f));
+        }
+        smallFooter(c, engine.trackMute(t) ? kFaint : colors[t],
+                    16 + t * 156, label, value);
     }
 }
 

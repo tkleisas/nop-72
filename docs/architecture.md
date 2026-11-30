@@ -166,9 +166,9 @@ reimplementation unless the license decision is explicit.
 2. **Slice 1 — play/record (done)**: four-operator FM, hard ADSR, delay FX,
    LFO, six voices, four-track record/play and undo, mixer levels/pans,
    versioned JSON + PCM project.
-3. **Slice 2 — tape machine (in progress)**: loop, speed, reverse, tape
-   stop, pan editing and tape tricks are in; lift/split/drop, mute/solo,
-   metering and snapshot persistence remain.
+3. **Slice 2 — tape machine (done for the phone)**: loop, speed, reverse,
+   tape stop, lift/drop/split, pan, mute, real waveform and persistent user
+   snapshots are in. The continuous PCM mirror and full VST3 tape remain.
 4. **Slice 3 — sound design**: Pulse/String engines, drum/sampler,
    sequencers.
 5. **Slice 4 — platform**: VST3 automation/host sync, MIDI USB/BLE, album

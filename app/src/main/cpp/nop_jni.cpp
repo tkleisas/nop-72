@@ -336,6 +336,43 @@ Java_com_tkleisas_nop72_Native_nativeTapeStop(JNIEnv*, jobject, jlong handle) {
     if (auto* s = state(handle)) s->engine.tapeStop();
 }
 
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeLift(JNIEnv*, jobject, jlong handle) {
+    if (auto* s = state(handle)) s->engine.liftTape();
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeDrop(JNIEnv*, jobject, jlong handle) {
+    if (auto* s = state(handle)) s->engine.dropTape();
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSplit(JNIEnv*, jobject, jlong handle) {
+    if (auto* s = state(handle)) s->engine.splitTape();
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSetTrackMute(JNIEnv*, jobject, jlong handle,
+                                                  jint track, jboolean mute) {
+    if (auto* s = state(handle)) {
+        s->engine.setTrackMute(track, mute == JNI_TRUE);
+    }
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_tkleisas_nop72_Native_nativeTrackMute(JNIEnv*, jobject, jlong handle,
+                                               jint track) {
+    auto* s = state(handle);
+    return (s && s->engine.trackMute(track)) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_tkleisas_nop72_Native_nativeTapeHasClipboard(JNIEnv*, jobject,
+                                                      jlong handle) {
+    auto* s = state(handle);
+    return (s && s->engine.tapeHasClipboard()) ? JNI_TRUE : JNI_FALSE;
+}
+
 JNIEXPORT jboolean JNICALL
 Java_com_tkleisas_nop72_Native_nativeSaveProject(JNIEnv* env, jobject,
                                                  jlong handle, jstring path) {

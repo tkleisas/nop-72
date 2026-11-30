@@ -34,6 +34,15 @@ sleep 3
 $ADB shell input motionevent UP 800 650
 ```
 
+## Slice 2.5 results (2026-11-30)
+
+- The TAPE page now renders the recorded PCM as a real waveform.
+- Muting Track 3 from the T3 key dims the MIXER fader, shows MUTE in the
+  footer and silences that track.
+- Snapshot 1 was saved with Shift + 1 at 38% FM amount, reloaded with a tap,
+  and survived a cold relaunch.
+- Lift/drop/split and reverse recording are covered by the headless tests.
+
 ## Slice 2 results (2026-11-30)
 
 - TAPE footer shows speed, loop state, armed track and used length.

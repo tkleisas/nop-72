@@ -82,7 +82,12 @@ Tape tricks are non-destructive playback modifiers:
   playback, reverse playback and a 120 ms tape-stop ramp.
 - Tape tricks 1–6 on the phone: reverse, stop, speed cycle, loop, rewind,
   undo. IN/OUT set the loop markers at the current playhead; LOOP toggles.
-- Four track levels and pans plus a master level and soft limiter.
+- Four track levels and pans plus a master level and soft limiter; track mute.
+- Lift copies the marked loop region (or the used region), silences it and
+  stores it in a clipboard; Shift + LIFT drops at the playhead. SPLIT adds an
+  edit marker. Both edits are covered by the single undo snapshot.
+- The TAPE page reads the PCM back for a real waveform and draws loop and
+  split markers.
 - Raw PCM + versioned JSON project save/load, including loop points, speed,
   direction and armed track; the Android app saves on pause and restores the
   tape on a cold launch.

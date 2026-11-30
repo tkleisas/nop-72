@@ -155,6 +155,28 @@ class Native : AutoCloseable {
         if (handle != 0L) nativeTapeStop(handle)
     }
 
+    fun lift() {
+        if (handle != 0L) nativeLift(handle)
+    }
+
+    fun drop() {
+        if (handle != 0L) nativeDrop(handle)
+    }
+
+    fun split() {
+        if (handle != 0L) nativeSplit(handle)
+    }
+
+    fun setTrackMute(track: Int, mute: Boolean) {
+        if (handle != 0L) nativeSetTrackMute(handle, track, mute)
+    }
+
+    fun trackMute(track: Int): Boolean =
+        handle != 0L && nativeTrackMute(handle, track)
+
+    fun tapeHasClipboard(): Boolean =
+        handle != 0L && nativeTapeHasClipboard(handle)
+
     fun saveProject(path: String): Boolean =
         handle != 0L && nativeSaveProject(handle, path)
 
@@ -209,6 +231,12 @@ class Native : AutoCloseable {
     private external fun nativeTapeLoopIn(handle: Long): Long
     private external fun nativeTapeLoopOut(handle: Long): Long
     private external fun nativeTapeStop(handle: Long)
+    private external fun nativeLift(handle: Long)
+    private external fun nativeDrop(handle: Long)
+    private external fun nativeSplit(handle: Long)
+    private external fun nativeSetTrackMute(handle: Long, track: Int, mute: Boolean)
+    private external fun nativeTrackMute(handle: Long, track: Int): Boolean
+    private external fun nativeTapeHasClipboard(handle: Long): Boolean
     private external fun nativeSaveProject(handle: Long, path: String): Boolean
     private external fun nativeLoadProject(handle: Long, path: String): Boolean
 

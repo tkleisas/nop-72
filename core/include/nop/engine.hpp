@@ -85,6 +85,18 @@ public:
     void setTapeLoopOut(int64_t frame) { m_tape.setLoopOut(frame); }
     int64_t tapeLoopOut() const { return m_tape.loopOut(); }
     void tapeStop() { m_tape.startStop(); }
+    void liftTape();
+    void dropTape();
+    void splitTape();
+    bool tapeHasClipboard() const { return m_tape.hasClipboard(); }
+    int64_t tapeClipboardLength() const { return m_tape.clipboardLength(); }
+    int tapeSplitCount() const { return int(m_tape.splits().size()); }
+    int64_t tapeSplit(int index) const;
+    int16_t tapeSample(int track, int64_t frame) const {
+        return m_tape.sampleAt(track, frame);
+    }
+    void setTrackMute(int track, bool mute);
+    bool trackMute(int track) const;
 
     bool saveProject(const std::string& directory);
     bool loadProject(const std::string& directory);
@@ -163,6 +175,7 @@ private:
     std::atomic<float> m_params[kParamCount];
     std::atomic<float> m_trackLevel[kTracks];
     std::atomic<float> m_trackPan[kTracks];
+    std::atomic<bool> m_trackMute[kTracks];
     std::atomic<float> m_liveLevel{0.8f};
     std::atomic<float> m_masterLevel{0.8f};
     std::atomic<bool> m_playing{false};

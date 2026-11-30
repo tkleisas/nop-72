@@ -138,3 +138,63 @@ TEST_CASE("tape: fractional read interpolates") {
     tape.setPositionExact(0.5);
     CHECK(tape.read(0) == 16384);
 }
+
+TEST_CASE("tape: lift, drop and undo") {
+    nop::Tape tape;
+    tape.prepare(48000, 1);
+    for (int i = 0; i < 1000; ++i) {
+        tape.setPosition(i);
+        tape.write(0, float(i) / 1000.0f);
+    }
+    CHECK(tape.lift(0, 100, 200));
+    CHECK(tape.clipboardLength() == 100);
+    tape.setPosition(150);
+    CHECK(tape.read(0) == 0);
+    CHECK(tape.undo());
+    tape.setPosition(150);
+    CHECK(tape.read(0) != 0);
+
+    CHECK(tape.lift(0, 100, 200));
+    CHECK(tape.drop(0, 500));
+    tape.setPosition(500);
+    CHECK(tape.read(0) != 0);
+    CHECK(tape.undo());
+    tape.setPosition(500);
+    CHECK(tape.read(0) != 0);
+}
+
+TEST_CASE("tape: split markers are sorted and unique") {
+    nop::Tape tape;
+    tape.prepare(48000, 1);
+    tape.addSplit(500);
+    tape.addSplit(100);
+    tape.addSplit(500);
+    CHECK(tape.splits().size() == 2);
+    CHECK(tape.splits()[0] == 100);
+    CHECK(tape.splits()[1] == 500);
+}
+
+TEST_CASE("tape: reverse recording writes before the start point") {
+    nop::Tape tape;
+    tape.prepare(48000, 1);
+    tape.setPosition(1000);
+    tape.setReverse(true);
+    tape.setSpeed(1.0f);
+    tape.write(0, 0.5f);
+    tape.advance();
+    tape.write(0, 0.25f);
+    CHECK(tape.position() == 999);
+    CHECK(tape.sampleAt(0, 1000) != 0);
+    CHECK(tape.sampleAt(0, 999) != 0);
+}
+
+TEST_CASE("tape: sampleAt reads by absolute frame") {
+    nop::Tape tape;
+    tape.prepare(48000, 1);
+    tape.setPosition(42);
+    tape.write(0, -0.5f);
+    CHECK(tape.sampleAt(0, 42) ==
+          int16_t(std::lround(-0.5f * 32767.0f)));
+    CHECK(tape.sampleAt(0, 43) == 0);
+    CHECK(tape.sampleAt(9, 42) == 0);
+}

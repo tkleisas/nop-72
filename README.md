@@ -8,13 +8,14 @@ T1–T4 module grammar. The Android app uses Kotlin/Compose and Oboe. The
 desktop build is a JUCE VST3 and standalone. All musical logic lives in a
 portable C++20 core.
 
-> Status: **slice 2 — tape transport, running on a physical Android 15
-> phone.** Six-voice four-operator FM, ADSR, delay FX and LFO; a four-track
-> six-minute tape with record/playback/undo, loop markers, varispeed, reverse
-> and tape stop; four-channel mixer with per-track pan; project save/load as
-> JSON + raw PCM. Four encoder pages, TAPE and MIXER screens, vector symbol
-> keys, and a green VST3/standalone build. Lift/split/drop, mute/solo,
-> snapshot persistence and the full VST3 tape are next.
+> Status: **slice 2.5 — tape edits and performance, running on Android 15.**
+> Six-voice four-operator FM, ADSR, delay FX and LFO; a four-track six-minute
+> tape with record/playback, loop, varispeed, reverse, tape stop, lift, drop,
+> split and undo; real waveform display; four-channel mixer with pan and mute;
+> persistent user snapshots; project save/load as JSON + raw PCM. Four encoder
+> pages, TAPE and MIXER screens, vector symbol keys, and a green
+> VST3/standalone build. The full VST3 tape, sequencers and drum/sampler are
+> next.
 
 ![NOP-72 slice 2 on the phone](docs/screenshot-slice2.png)
 
@@ -31,8 +32,8 @@ reloads from disk. Barlow display face and vector symbol keys.*
 - **Four-track tape**: mono 16-bit, six minutes. Arm a track, record the live
   instrument, play back all four, undo the last take. Loop markers, varispeed
   (1/4×–2×), reverse playback and tape stop are in. Lift/split/drop are next.
-- **Mixer**: four track levels and pans (Shift + encoder), master level and a
-  soft limiter. EQ, drive and compressor follow.
+- **Mixer**: four track levels, pans (Shift + encoder), mute (tap T1–T4 in
+  MIXER), master level and a soft limiter. EQ, drive and compressor follow.
 - **Eight preset snapshots** per engine. In tape mode the same keys become
   tape tricks.
 - **Sequencers** generate notes into the instrument; the tape is the

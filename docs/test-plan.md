@@ -86,8 +86,12 @@ test from day one. Also assert:
 - ADSR reaches sustain, long attack is observable, release reaches silence.
 - Six voices, voice stealing, all-notes-off.
 - Tape: record ramp/read, undo region, save/load PCM, capacity and clear.
-- Tape: varispeed playhead, forward/reverse loop wrap, tape-stop ramp and
-  fractional playback interpolation.
+- Tape: varispeed playhead, forward/reverse loop wrap, tape-stop ramp,
+  fractional playback interpolation, reverse recording, lift/drop/undo,
+  split markers and sample lookup.
+- Mute: muted tape tracks are silent, unmuting restores audio.
+- Snapshots: text codec round-trip, malformed input, clamping; user snapshot
+  survives an app restart.
 - Engine: record live FM to tape and play it back; tape undo.
 - Mixer: live/master level control, track pan; project JSON + PCM round-trip
   including speed, loop points and direction.

@@ -33,6 +33,7 @@ Engine::Engine() {
     for (int i = 0; i < kTracks; ++i) {
         m_trackLevel[i].store(0.8f);
         m_trackPan[i].store(0.0f);
+        m_trackMute[i].store(false);
     }
 }
 
@@ -215,6 +216,16 @@ float Engine::trackPan(int track) const {
     return m_trackPan[track].load(std::memory_order_relaxed);
 }
 
+void Engine::setTrackMute(int track, bool mute) {
+    if (track < 0 || track >= kTracks) return;
+    m_trackMute[track].store(mute);
+}
+
+bool Engine::trackMute(int track) const {
+    if (track < 0 || track >= kTracks) return false;
+    return m_trackMute[track].load(std::memory_order_relaxed);
+}
+
 void Engine::setLiveLevel(float normalized) {
     m_liveLevel.store(clamp01(normalized));
 }
@@ -274,6 +285,35 @@ void Engine::undoTape() {
     m_playing.store(false, std::memory_order_relaxed);
     m_recording.store(false, std::memory_order_relaxed);
     m_tape.undo();
+}
+
+void Engine::liftTape() {
+    m_playing.store(false, std::memory_order_relaxed);
+    m_recording.store(false, std::memory_order_relaxed);
+    const int track = armedTrack();
+    const int64_t used = m_tape.usedLength(track);
+    int64_t start = 0;
+    int64_t end = used;
+    if (m_tape.loop() && m_tape.loopOut() > m_tape.loopIn()) {
+        start = m_tape.loopIn();
+        end = m_tape.loopOut();
+    }
+    if (end <= start) return;
+    m_tape.lift(track, start, end);
+}
+
+void Engine::dropTape() {
+    m_playing.store(false, std::memory_order_relaxed);
+    m_recording.store(false, std::memory_order_relaxed);
+    m_tape.drop(armedTrack(), tapePosition());
+}
+
+void Engine::splitTape() { m_tape.addSplit(tapePosition()); }
+
+int64_t Engine::tapeSplit(int index) const {
+    const auto& splits = m_tape.splits();
+    if (index < 0 || index >= int(splits.size())) return 0;
+    return splits[size_t(index)];
 }
 
 float Engine::noteFrequency(int note, float detuneSemitones) const {
@@ -507,6 +547,9 @@ void Engine::render(float* interleaved, int frames, int channels) {
         if (playing && capacity > 0) {
             for (int track = 0; track < kTracks; ++track) {
                 if (recording && track == armed) continue;
+                if (m_trackMute[track].load(std::memory_order_relaxed)) {
+                    continue;
+                }
                 const float sample =
                     float(m_tape.read(track)) / 32768.0f *
                     m_trackLevel[track].load(std::memory_order_relaxed);
@@ -583,6 +626,10 @@ bool Engine::saveProject(const std::string& directory) {
     }
     j["mixer"]["live"] = liveLevel();
     j["mixer"]["master"] = masterLevel();
+    j["mixer"]["mutes"] = nlohmann::json::array();
+    for (int i = 0; i < kTracks; ++i) {
+        j["mixer"]["mutes"].push_back(trackMute(i));
+    }
     j["tape"]["position"] = m_tape.position();
     j["tape"]["armed"] = armedTrack();
     j["tape"]["speed"] = m_tape.speed();
@@ -641,6 +688,12 @@ bool Engine::loadProject(const std::string& directory) {
         if (mixer.contains("live")) setLiveLevel(mixer["live"].get<float>());
         if (mixer.contains("master")) {
             setMasterLevel(mixer["master"].get<float>());
+        }
+        if (mixer.contains("mutes") && mixer["mutes"].is_array()) {
+            for (int i = 0; i < kTracks &&
+                            i < int(mixer["mutes"].size()); ++i) {
+                setTrackMute(i, mixer["mutes"][i].get<bool>());
+            }
         }
     }
     if (m_tape.capacity() > 0) m_tape.loadPcm(directory);

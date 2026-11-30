@@ -1,5 +1,6 @@
 package com.tkleisas.nop72
 
+import android.content.Context
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -27,6 +28,7 @@ internal class NopUiState {
     }
     val trackLevels = mutableStateListOf(0.8f, 0.8f, 0.8f, 0.8f)
     val trackPans = mutableStateListOf(0f, 0f, 0f, 0f)
+    val trackMutes = mutableStateListOf(false, false, false, false)
     var mode by mutableIntStateOf(0)
     var page by mutableIntStateOf(0)
     var activePreset by mutableStateOf(2)
@@ -115,6 +117,14 @@ fun NopApp() {
     val projectDir = remember {
         File(context.filesDir, "project").absolutePath
     }
+    val prefs = remember {
+        context.getSharedPreferences("nop72_presets", Context.MODE_PRIVATE)
+    }
+    val userPresets = remember {
+        Array(8) { index ->
+            PresetCodec.decode(prefs.getString("preset$index", null))
+        }
+    }
     var resumed by remember { mutableStateOf(false) }
 
     fun applyPage(page: Int) {
@@ -129,6 +139,7 @@ fun NopApp() {
         for (i in 0..3) {
             native.setTrackLevel(i, ui.trackLevels[i])
             native.setTrackPan(i, ui.trackPans[i])
+            native.setTrackMute(i, ui.trackMutes[i])
         }
     }
 
@@ -139,6 +150,7 @@ fun NopApp() {
         for (i in 0..3) {
             ui.trackLevels[i] = native.trackLevel(i)
             ui.trackPans[i] = native.trackPan(i)
+            ui.trackMutes[i] = native.trackMute(i)
         }
         ui.armedTrack = native.armedTrack()
         ui.playing = native.tapePlaying()
@@ -209,12 +221,30 @@ fun NopApp() {
             return
         }
         if (index !in FactoryPresets.indices) return
-        val preset = FactoryPresets[index]
+        val preset = userPresets[index] ?: FactoryPresets[index]
         for (page in 0..3) {
             for (i in 0..3) ui.pages[page][i] = preset[page * 4 + i]
         }
         ui.activePreset = index
         applyAllPages()
+    }
+
+    fun savePreset(index: Int) {
+        if (ui.mode != 0) {
+            Toast.makeText(context, "Snapshots are synth presets",
+                Toast.LENGTH_SHORT).show()
+            return
+        }
+        val values = FloatArray(16)
+        for (page in 0..3) {
+            for (i in 0..3) values[page * 4 + i] = ui.pages[page][i]
+        }
+        userPresets[index] = values
+        prefs.edit().putString("preset$index", PresetCodec.encode(values))
+            .apply()
+        ui.activePreset = index
+        Toast.makeText(context, "SNAPSHOT ${index + 1} SAVED",
+            Toast.LENGTH_SHORT).show()
     }
 
     fun selectMode(mode: Int) {
@@ -235,6 +265,10 @@ fun NopApp() {
             1 -> {
                 ui.armedTrack = tab
                 native.setArmedTrack(tab)
+            }
+            2 -> {
+                ui.trackMutes[tab] = !ui.trackMutes[tab]
+                native.setTrackMute(tab, ui.trackMutes[tab])
             }
             else -> Unit
         }
@@ -270,6 +304,36 @@ fun NopApp() {
 
     fun setLoopOut() {
         native.setTapeLoopOut(native.tapePosition())
+    }
+
+    fun liftTape() {
+        ui.playing = false
+        ui.recording = false
+        if (ui.shift) {
+            if (!native.tapeHasClipboard()) {
+                Toast.makeText(context, "LIFT A REGION FIRST",
+                    Toast.LENGTH_SHORT).show()
+                return
+            }
+            native.drop()
+            Toast.makeText(context, "DROP", Toast.LENGTH_SHORT).show()
+        } else {
+            val used = native.tapeUsed(ui.armedTrack)
+            val loopIn = native.tapeLoopIn()
+            val loopOut = native.tapeLoopOut()
+            if (loopOut <= loopIn || loopIn >= used || loopOut > used) {
+                Toast.makeText(context, "SET LOOP IN/OUT FIRST",
+                    Toast.LENGTH_SHORT).show()
+                return
+            }
+            native.lift()
+            Toast.makeText(context, "LIFT", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun splitTape() {
+        native.split()
+        Toast.makeText(context, "SPLIT AT PLAYHEAD", Toast.LENGTH_SHORT).show()
     }
 
     LaunchedEffect(Unit) {
@@ -340,6 +404,7 @@ fun NopApp() {
             native.setTrackPan(index, ui.trackPans[index])
         },
         onLoadPreset = { loadPreset(it) },
+        onSavePreset = { savePreset(it) },
         onLoop = { toggleLoop() },
         onLoopIn = { setLoopIn() },
         onLoopOut = { setLoopOut() },
@@ -365,6 +430,8 @@ fun NopApp() {
             ui.playing = false
             ui.recording = false
         },
+        onLift = { liftTape() },
+        onSplit = { splitTape() },
         onMessage = { message ->
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
         },

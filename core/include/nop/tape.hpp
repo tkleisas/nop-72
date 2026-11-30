@@ -63,8 +63,17 @@ public:
 
     int64_t usedLength(int track) const;
     int16_t read(int track) const;
+    int16_t sampleAt(int track, int64_t frame) const;
     void write(int track, float sample);
     void advance();
+
+    bool lift(int track, int64_t start, int64_t end);
+    bool drop(int track, int64_t at);
+    bool hasClipboard() const { return !m_clipboard.empty(); }
+    int64_t clipboardLength() const { return int64_t(m_clipboard.size()); }
+    void addSplit(int64_t frame);
+    void clearSplits() { m_splits.clear(); }
+    const std::vector<int64_t>& splits() const { return m_splits; }
 
     void beginUndoSnapshot(int track);
     bool undo();
@@ -89,6 +98,8 @@ private:
     bool m_stopping = false;
     float m_stopRamp = 1.0f;
 
+    std::vector<int16_t> m_clipboard;
+    std::vector<int64_t> m_splits;
     std::vector<int16_t> m_undo;
     int m_undoTrack = -1;
     int64_t m_undoUsed = 0;
