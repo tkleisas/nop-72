@@ -207,6 +207,43 @@ Java_com_tkleisas_nop72_Native_nativeSetPage(JNIEnv*, jobject, jlong handle,
 }
 
 JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSetDrumPad(JNIEnv*, jobject, jlong handle,
+                                                jint pad) {
+    if (auto* s = state(handle)) s->screen.setDrumPad(pad);
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_tkleisas_nop72_Native_nativeLoadDrumSample(JNIEnv* env, jobject,
+                                                    jlong handle, jint pad,
+                                                    jstring path) {
+    auto* s = state(handle);
+    if (!s || !path) return JNI_FALSE;
+    const std::string file = jstringToStd(env, path);
+    return s->engine.loadDrumSample(pad, file) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeClearDrumSample(JNIEnv*, jobject,
+                                                     jlong handle, jint pad) {
+    if (auto* s = state(handle)) s->engine.clearDrumSample(pad);
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_tkleisas_nop72_Native_nativeDrumSampleLoaded(JNIEnv*, jobject,
+                                                      jlong handle, jint pad) {
+    auto* s = state(handle);
+    return (s && s->engine.drumSampleLoaded(pad)) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_tkleisas_nop72_Native_nativeDrumSampleName(JNIEnv* env, jobject,
+                                                    jlong handle, jint pad) {
+    auto* s = state(handle);
+    const std::string name = s ? s->engine.drumSampleName(pad) : std::string();
+    return env->NewStringUTF(name.c_str());
+}
+
+JNIEXPORT void JNICALL
 Java_com_tkleisas_nop72_Native_nativeSetTrackLevel(JNIEnv*, jobject,
                                                    jlong handle, jint track,
                                                    jfloat value) {

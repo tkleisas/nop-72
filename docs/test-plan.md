@@ -91,6 +91,9 @@ test from day one. Also assert:
   split markers and sample lookup.
 - Drum: kick/snare are audible and distinct, one-shot envelopes finish,
   pad mask, instrument switching, drum parameter ranges; drum page frame.
+- Sampler: 16-bit mono, stereo downmix, 24-bit sign extension, 32-bit float,
+  malformed files, save/load round-trip, sample pad playback/end, sample
+  persistence through the project with its display name.
 - Mute: muted tape tracks are silent, unmuting restores audio.
 - Snapshots: text codec round-trip, malformed input, clamping; user snapshot
   survives an app restart.

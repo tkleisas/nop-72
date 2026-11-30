@@ -1,7 +1,11 @@
 package com.tkleisas.nop72
 
 import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -44,6 +48,7 @@ internal class NopUiState {
     var loop by mutableStateOf(false)
     var reverse by mutableStateOf(false)
     var tapeSpeed by mutableStateOf(1f)
+    var selectedPad by mutableIntStateOf(0)
     var shift by mutableStateOf(false)
     var screenTick by mutableLongStateOf(0L)
 }
@@ -249,8 +254,7 @@ fun NopApp() {
             return
         }
         if (ui.mode == 3) {
-            Toast.makeText(context, "DRUM KITS — NEXT SLICE",
-                Toast.LENGTH_SHORT).show()
+            if (ui.page == 0) ui.selectedPad = index
             return
         }
         if (ui.mode != 0) {
@@ -393,6 +397,7 @@ fun NopApp() {
         native.setInstrument(0)
         native.setPage(ui.page)
         native.setArmedTrack(ui.armedTrack)
+        native.setDrumPad(ui.selectedPad)
     }
 
     DisposableEffect(lifecycleOwner, native) {
@@ -428,6 +433,55 @@ fun NopApp() {
         }
     }
 
+    var pendingSamplePad by remember { mutableIntStateOf(0) }
+
+    fun importSampleFromUri(pad: Int, uri: Uri) {
+        val displayName = try {
+            context.contentResolver.query(
+                uri, arrayOf(OpenableColumns.DISPLAY_NAME),
+                null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }
+        } catch (e: Exception) {
+            null
+        } ?: "sample.wav"
+        val safeName = displayName.substringAfterLast('/')
+            .replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val importDir = File(context.cacheDir, "nop-imports")
+        importDir.mkdirs()
+        val temp = File(importDir, safeName)
+        try {
+            val stream = context.contentResolver.openInputStream(uri)
+                ?: throw IllegalStateException("no stream")
+            stream.use { input ->
+                temp.outputStream().use { output -> input.copyTo(output) }
+            }
+            if (native.loadDrumSample(pad, temp.absolutePath)) {
+                ui.selectedPad = pad
+                native.setDrumPad(pad)
+                native.saveProject(projectDir)
+                ui.playing = false
+                ui.recording = false
+                Toast.makeText(context,
+                    "PAD ${pad + 1}: ${native.drumSampleName(pad)}",
+                    Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(context, "NOT A SUPPORTED WAV",
+                    Toast.LENGTH_SHORT).show()
+            }
+        } catch (e: Exception) {
+            Toast.makeText(context, "SAMPLE IMPORT FAILED",
+                Toast.LENGTH_SHORT).show()
+        } finally {
+            temp.delete()
+        }
+    }
+
+    val samplePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) importSampleFromUri(pendingSamplePad, uri)
+    }
+
     LaunchedEffect(resumed, native, bitmap) {
         if (!resumed) return@LaunchedEffect
         while (isActive) {
@@ -455,6 +509,16 @@ fun NopApp() {
         },
         onLoadPreset = { loadPreset(it) },
         onSavePreset = { savePreset(it) },
+        onSelectPad = { pad ->
+            ui.selectedPad = pad
+            native.setDrumPad(pad)
+        },
+        onImportSample = { pad ->
+            ui.selectedPad = pad
+            native.setDrumPad(pad)
+            pendingSamplePad = pad
+            samplePicker.launch(arrayOf("audio/*", "application/octet-stream"))
+        },
         onLoop = { toggleLoop() },
         onLoopIn = { setLoopIn() },
         onLoopOut = { setLoopOut() },

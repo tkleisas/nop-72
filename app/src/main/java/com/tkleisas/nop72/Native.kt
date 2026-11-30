@@ -191,6 +191,23 @@ class Native : AutoCloseable {
     fun tapeHasClipboard(): Boolean =
         handle != 0L && nativeTapeHasClipboard(handle)
 
+    fun setDrumPad(pad: Int) {
+        if (handle != 0L) nativeSetDrumPad(handle, pad)
+    }
+
+    fun loadDrumSample(pad: Int, path: String): Boolean =
+        handle != 0L && nativeLoadDrumSample(handle, pad, path)
+
+    fun clearDrumSample(pad: Int) {
+        if (handle != 0L) nativeClearDrumSample(handle, pad)
+    }
+
+    fun drumSampleLoaded(pad: Int): Boolean =
+        handle != 0L && nativeDrumSampleLoaded(handle, pad)
+
+    fun drumSampleName(pad: Int): String =
+        if (handle != 0L) nativeDrumSampleName(handle, pad) else ""
+
     fun saveProject(path: String): Boolean =
         handle != 0L && nativeSaveProject(handle, path)
 
@@ -224,6 +241,11 @@ class Native : AutoCloseable {
     private external fun nativeDrumParam(handle: Long, index: Int): Float
     private external fun nativeDrumActual(handle: Long, index: Int): Float
     private external fun nativeSetPage(handle: Long, page: Int)
+    private external fun nativeSetDrumPad(handle: Long, pad: Int)
+    private external fun nativeLoadDrumSample(handle: Long, pad: Int, path: String): Boolean
+    private external fun nativeClearDrumSample(handle: Long, pad: Int)
+    private external fun nativeDrumSampleLoaded(handle: Long, pad: Int): Boolean
+    private external fun nativeDrumSampleName(handle: Long, pad: Int): String
     private external fun nativeSetTrackLevel(handle: Long, track: Int, value: Float)
     private external fun nativeSetTrackPan(handle: Long, track: Int, value: Float)
     private external fun nativeSetLiveLevel(handle: Long, value: Float)

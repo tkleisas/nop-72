@@ -108,7 +108,7 @@ note input is available on desktop.
 | SYNTH T2 | ADSR graph with live stage dot + four values |
 | SYNTH T3 | effect graphic + four parameters |
 | SYNTH T4 | LFO shape/phase + destination + amount |
-| DRUM | eight-pad kit grid, TUNE/DECAY/TONE/NOISE, dynamic envelope |
+| DRUM | eight-pad kit grid, selected pad, SMP badges, TUNE/DECAY/TONE/NOISE, dynamic envelope |
 | TAPE | four lanes, waveforms, playhead, loop markers, reels, speed |
 | MIXER | four faders, pans, master VU, EQ curve |
 | SEQ | pattern/endless/arp/tombola grids |
@@ -120,7 +120,8 @@ Slice 1–3 implement Boot, SYNTH T1 (FM hexagons), T2 (ADSR graph), T3
 TAPE (four lanes, real waveform, loop and split markers, playhead,
 speed/loop/armed/used footer) and MIXER (four faders, pans, mute, master).
 T1–T4 select the module in SYNTH/DRUM, the armed track in TAPE, and mute in
-MIXER. In TAPE the 1–8 keys are tape tricks: 1 REV, 2 STOP, 3 SPD, 4 LOOP,
+MIXER. In DRUM/KIT, tap a pad or press 1–8 to select it; Shift + pad or
+Shift + 1–8 imports a WAV. In TAPE the 1–8 keys are tape tricks: 1 REV, 2 STOP, 3 SPD, 4 LOOP,
 5 REW, 6 UNDO. LIFT copies the marked region; Shift + LIFT drops; SPLIT adds
 a marker. In SYNTH, Shift + snapshot key saves the current four pages; tap
 loads it. In MIXER, Shift + encoder adjusts pan.

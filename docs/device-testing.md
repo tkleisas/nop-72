@@ -34,6 +34,16 @@ sleep 3
 $ADB shell input motionevent UP 800 650
 ```
 
+## Slice 3.5 results (2026-11-30)
+
+- Imported a 0.1 s WAV into pad 1 through the Android document picker
+  (DRUM/KIT → select pad → Shift + pad). The pad shows `SMP`, the footer
+  reports `1 / 8`, and the toast confirms the filename.
+- Triggering C3 played the sample (RMS ≈ 0.012); the next trigger was silent
+  after the one-shot ended.
+- `pad1.wav` appears beside `project.json`; the sample and its name survived
+  a cold relaunch.
+
 ## Slice 3 results (2026-11-30)
 
 - DRUM mode selected from the mode key; the screen shows the eight-pad kit

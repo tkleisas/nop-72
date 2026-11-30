@@ -8,18 +8,21 @@ T1–T4 module grammar. The Android app uses Kotlin/Compose and Oboe. The
 desktop build is a JUCE VST3 and standalone. All musical logic lives in a
 portable C++20 core.
 
-> Status: **slice 3 — DRUM mode, running on Android 15.** Six-voice
-> four-operator FM and an eight-pad drum synth; ADSR, delay FX and LFO; a
-> four-track six-minute tape with record/playback, loop, varispeed, reverse,
-> tape stop, lift, drop, split and undo; real waveform display; four-channel
-> mixer with pan and mute; persistent user snapshots; project save/load as
-> JSON + raw PCM. SYNTH, DRUM, TAPE and MIXER screens, vector symbol keys, and
-> a green VST3/standalone build. The full VST3 tape, drum kits and the
-> sequencers are next.
+> Status: **slice 3 — DRUM mode and user samples, running on Android 15.**
+> Six-voice four-operator FM and an eight-pad drum instrument; ADSR, delay FX
+> and LFO; WAV samples on any pad; a four-track six-minute tape with
+> record/playback, loop, varispeed, reverse, tape stop, lift, drop, split and
+> undo; real waveform display; four-channel mixer with pan and mute;
+> persistent user snapshots; project save/load as JSON + raw PCM and sample
+> sidecars. SYNTH, DRUM, TAPE and MIXER screens, vector symbol keys, and a
+> green VST3/standalone build. The full VST3 tape and the sequencers are
+> next.
 
 ![NOP-72 slice 2 on the phone](docs/screenshot-slice2.png)
 
 ![NOP-72 DRUM mode](docs/screenshot-drum.png)
+
+![NOP-72 drum kit with an imported sample](docs/screenshot-sampler.png)
 
 *TAPE page after recording 2.2 seconds on track 1; the same project
 reloads from disk. Barlow display face and vector symbol keys.*
@@ -41,7 +44,10 @@ reloads from disk. Barlow display face and vector symbol keys.*
 - **Eight preset snapshots** per engine. In tape mode the same keys become
   tape tricks.
 - **Drum mode** maps the keyboard to eight pads and records into the same
-  tape. User drum kits and the on-screen kit browser are next.
+  tape. Tap a pad (or press 1–8) to select it; Shift + pad opens the Android
+  document picker and loads a WAV. Samples up to 10 seconds, 8/16/24/32-bit
+  PCM or 32-bit float, mono or stereo, are downmixed and stored beside the
+  project. TUNE pitches the sample and the pad plays to the end.
 - **Sequencers** generate notes into the instrument; the tape is the
   arrangement. Pattern, endless, arpeggio and tombola are planned.
 - **Screen**: 640×320 (2× the OP-1 display), drawn by C++ at 2× and resolved

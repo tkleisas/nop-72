@@ -230,6 +230,43 @@ float Engine::drumActual(int index) const {
     return mapDrumActual(index, drumParam(index));
 }
 
+bool Engine::loadDrumSample(int pad, const std::string& path,
+                            std::string* error) {
+    if (pad < 0 || pad >= 8) return false;
+    auto sample = std::make_unique<Sample>();
+    if (!loadWav(path, *sample, error)) return false;
+    sample->name = std::filesystem::path(path).filename().string();
+    m_drumSampleNames[pad] = sample->name;
+    const Sample* raw = sample.get();
+    m_sampleStorage.push_back(std::move(sample));
+    m_drumSamples[pad].store(raw, std::memory_order_release);
+    return true;
+}
+
+void Engine::clearDrumSample(int pad) {
+    if (pad < 0 || pad >= 8) return;
+    m_drumSampleNames[pad].clear();
+    m_drumSamples[pad].store(nullptr, std::memory_order_release);
+}
+
+bool Engine::drumSampleLoaded(int pad) const {
+    if (pad < 0 || pad >= 8) return false;
+    return m_drumSamples[pad].load(std::memory_order_acquire) != nullptr;
+}
+
+std::string Engine::drumSampleName(int pad) const {
+    if (pad < 0 || pad >= 8) return {};
+    return m_drumSampleNames[size_t(pad)];
+}
+
+int Engine::drumSampleCount() const {
+    int count = 0;
+    for (int i = 0; i < 8; ++i) {
+        if (drumSampleLoaded(i)) ++count;
+    }
+    return count;
+}
+
 Engine::Block Engine::readDrumBlock() const {
     Block block;
     block.drumTune = mapDrumActual(0, drumParam(0));
@@ -486,7 +523,34 @@ void Engine::startDrum(int note, float velocity, const Block& block) {
     m_lastNote.store(note, std::memory_order_relaxed);
 }
 
-float Engine::renderDrumVoice(DrumVoice& voice, const Block& block) {
+float Engine::renderDrumVoice(DrumVoice& voice, const Block& block,
+                              const Sample* sample) {
+    if (sample && !sample->data.empty()) {
+        const int64_t frames = sample->frames();
+        if (voice.samplePos >= double(frames)) {
+            voice.active = false;
+            return 0.0f;
+        }
+        const double increment =
+            (double(sample->sampleRate) / double(m_sr)) *
+            double(std::max(0.25f, block.drumTune));
+        const int64_t index = int64_t(voice.samplePos);
+        const float frac = float(voice.samplePos - double(index));
+        const float a = sample->data[size_t(index)];
+        const float b = index + 1 < frames
+                            ? sample->data[size_t(index + 1)]
+                            : 0.0f;
+        const float signal = a + (b - a) * frac;
+        if (voice.env < 1.0f) {
+            voice.env = std::min(1.0f, voice.env + voice.attackStep);
+        }
+        voice.samplePos += increment;
+        const float remaining = float(double(frames) - voice.samplePos);
+        const float fade = std::clamp(remaining / 64.0f, 0.0f, 1.0f);
+        if (voice.samplePos >= double(frames)) voice.active = false;
+        return signal * voice.env * voice.velocity * fade;
+    }
+
     auto nextNoise = [&voice]() {
         uint32_t x = voice.noise;
         x ^= x << 13;
@@ -722,6 +786,13 @@ void Engine::render(float* interleaved, int frames, int channels) {
     drainEvents();
     const bool drum = instrInt == int(Instrument::Drum);
     const Block block = drum ? readDrumBlock() : readBlock();
+    const Sample* blockSamples[8] = {};
+    if (drum) {
+        for (int i = 0; i < 8; ++i) {
+            blockSamples[i] =
+                m_drumSamples[i].load(std::memory_order_acquire);
+        }
+    }
     if (!drum) {
         const float pitchLfo =
             block.lfoDest == 0
@@ -746,7 +817,10 @@ void Engine::render(float* interleaved, int frames, int channels) {
         float live = 0.0f;
         if (drum) {
             for (auto& voice : m_drumVoices) {
-                if (voice.active) live += renderDrumVoice(voice, block);
+                if (voice.active) {
+                    live += renderDrumVoice(
+                        voice, block, blockSamples[voice.pad]);
+                }
             }
         } else {
             float fmAmount = block.fmAmount;
@@ -847,6 +921,17 @@ bool Engine::saveProject(const std::string& directory) {
     for (int i = 0; i < kParamCount; ++i) {
         j["drumParams"].push_back(drumParam(i));
     }
+    j["drumSamples"] = nlohmann::json::array();
+    for (int i = 0; i < 8; ++i) {
+        const Sample* sample =
+            m_drumSamples[i].load(std::memory_order_acquire);
+        j["drumSamples"].push_back(sample ? m_drumSampleNames[i] : "");
+        if (sample) {
+            const auto wavPath = std::filesystem::path(directory) /
+                                 ("pad" + std::to_string(i + 1) + ".wav");
+            if (!saveWav(wavPath.string(), *sample)) return false;
+        }
+    }
     j["mixer"]["levels"] = nlohmann::json::array();
     j["mixer"]["pans"] = nlohmann::json::array();
     for (int i = 0; i < kTracks; ++i) {
@@ -907,6 +992,24 @@ bool Engine::loadProject(const std::string& directory) {
                 setDrumParam(i, drum[i].get<float>());
             }
         }
+    }
+    if (j.contains("drumSamples") && j["drumSamples"].is_array()) {
+        const auto& samples = j["drumSamples"];
+        for (int i = 0; i < 8; ++i) {
+            const bool listed = i < int(samples.size()) &&
+                                samples[i].is_string() &&
+                                !samples[i].get<std::string>().empty();
+            const auto wavPath = std::filesystem::path(directory) /
+                                 ("pad" + std::to_string(i + 1) + ".wav");
+            if (listed && std::filesystem::exists(wavPath)) {
+                loadDrumSample(i, wavPath.string());
+                m_drumSampleNames[i] = samples[i].get<std::string>();
+            } else {
+                clearDrumSample(i);
+            }
+        }
+    } else {
+        for (int i = 0; i < 8; ++i) clearDrumSample(i);
     }
     if (j.contains("mixer")) {
         const auto& mixer = j["mixer"];

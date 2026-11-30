@@ -258,6 +258,21 @@ private class PanelGeometry(val w: Float, val h: Float) {
     fun transportAt(p: Offset): Int =
         transport.indexOfFirst { it.contains(p.x, p.y) }
 
+    fun drumPadAt(p: Offset, mode: Int, page: Int): Int {
+        if (mode != 3 || page != 0) return -1
+        if (!screen.contains(p.x, p.y)) return -1
+        val sx = (p.x - screen.left) / screen.width() * 640f
+        val sy = (p.y - screen.top) / screen.height() * 320f
+        for (i in 0 until 8) {
+            val x = 24f + (i % 4) * 148f
+            val y = 88f + (i / 4) * 64f
+            if (sx >= x && sx < x + 136f && sy >= y && sy < y + 52f) {
+                return i
+            }
+        }
+        return -1
+    }
+
     fun modeAt(p: Offset): Int = modes.indexOfFirst { it.contains(p.x, p.y) }
 
     fun noteAt(p: Offset): Int? {
@@ -313,6 +328,8 @@ internal fun NopPanel(
     onTrackPan: (Int) -> Unit,
     onLoadPreset: (Int) -> Unit,
     onSavePreset: (Int) -> Unit,
+    onSelectPad: (Int) -> Unit,
+    onImportSample: (Int) -> Unit,
     onSelectMode: (Int) -> Unit,
     onSelectTab: (Int) -> Unit,
     onLoop: () -> Unit,
@@ -428,6 +445,19 @@ internal fun NopPanel(
                                                 change.consume()
                                                 continue
                                             }
+                                            val drumPad = geometry.drumPadAt(
+                                                pos, ui.mode, ui.page)
+                                            if (drumPad >= 0) {
+                                                active[id] = Touch.Button
+                                                if (ui.shift) {
+                                                    onImportSample(drumPad)
+                                                } else {
+                                                    onSelectPad(drumPad)
+                                                }
+                                                haptic()
+                                                change.consume()
+                                                continue
+                                            }
                                             val encoder = geometry.encoderAt(pos)
                                             if (encoder >= 0) {
                                                 val start = when {
@@ -456,10 +486,15 @@ internal fun NopPanel(
                                             val preset = geometry.presetAt(pos)
                                             if (preset >= 0) {
                                                 active[id] = Touch.Button
-                                                if (ui.mode == 0 && ui.shift) {
-                                                    onSavePreset(preset)
-                                                } else {
-                                                    onLoadPreset(preset)
+                                                when {
+                                                    ui.mode == 0 && ui.shift ->
+                                                        onSavePreset(preset)
+                                                    ui.mode == 3 && ui.page == 0 &&
+                                                        ui.shift ->
+                                                        onImportSample(preset)
+                                                    ui.mode == 3 && ui.page == 0 ->
+                                                        onSelectPad(preset)
+                                                    else -> onLoadPreset(preset)
                                                 }
                                                 haptic()
                                                 change.consume()

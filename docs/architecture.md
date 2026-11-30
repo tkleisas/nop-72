@@ -57,7 +57,10 @@ A preset is the four modules. Engine changes do not reset the envelope, FX or
 LFO; this is the OP-1's modular sound model and it is worth preserving. The
 instrument is either FM (six voices) or DRUM (eight one-shot pads); switching
 retires the old voices at the next block. Drum parameters are a second
-16-value bank with the same four-page grammar.
+16-value bank with the same four-page grammar. Drum pads may play a WAV sample
+instead of the synthesized voice; published sample pointers are immutable and
+owned by the engine, so the audio thread never allocates or frees. WAV parsing
+is dependency-free and project save writes `padN.wav` sidecars.
 
 The four encoders are the primary edit surface. Their colors are the contract:
 the screen draws each of the four parameters in the matching encoder color.

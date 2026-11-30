@@ -6,11 +6,14 @@
 // and a master limiter. Parameter pages are flat: page*4 + slot, normalized
 // 0..1. The audio thread allocates nothing and never touches file I/O.
 
+#include <array>
 #include <atomic>
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
+#include "nop/sample.hpp"
 #include "nop/tape.hpp"
 
 namespace nop {
@@ -60,6 +63,15 @@ public:
     int drumActiveMask() const {
         return m_drumActiveMask.load(std::memory_order_relaxed);
     }
+
+    // Replaces a pad with a user WAV. Safe to call while audio runs: the new
+    // sample is published atomically and old hits finish on their buffer.
+    bool loadDrumSample(int pad, const std::string& path,
+                        std::string* error = nullptr);
+    void clearDrumSample(int pad);
+    bool drumSampleLoaded(int pad) const;
+    std::string drumSampleName(int pad) const;
+    int drumSampleCount() const;
 
     void setTrackLevel(int track, float normalized);
     float trackLevel(int track) const;
@@ -194,6 +206,7 @@ private:
         float lp = 0.0f;
         float hp = 0.0f;
         uint32_t noise = 0x12345678u;
+        double samplePos = 0.0;
         uint64_t age = 0;
     };
 
@@ -201,7 +214,8 @@ private:
     void drainEvents();
     void startVoice(int note, float velocity, const Block& block);
     void startDrum(int note, float velocity, const Block& block);
-    float renderDrumVoice(DrumVoice& voice, const Block& block);
+    float renderDrumVoice(DrumVoice& voice, const Block& block,
+                          const Sample* sample);
     void releaseVoice(int note, float release);
     void updateVoiceIncrements(const Block& block, float pitchLfo);
     void updateEnvelopeSteps(const Block& block);
@@ -218,6 +232,11 @@ private:
     std::atomic<double> m_sampleRate{48000.0};
     std::atomic<float> m_params[kParamCount];
     std::atomic<float> m_drumParams[kParamCount];
+    std::array<std::atomic<const Sample*>, 8> m_drumSamples;
+    std::array<std::string, 8> m_drumSampleNames;
+    // Published samples are never freed while the engine lives, so the audio
+    // thread can hold a raw pointer without refcounts or locks.
+    std::vector<std::unique_ptr<Sample>> m_sampleStorage;
     std::atomic<int> m_instrument{int(Instrument::Fm)};
     std::atomic<int> m_drumActiveMask{0};
     std::atomic<float> m_trackLevel[kTracks];

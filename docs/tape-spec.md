@@ -88,6 +88,10 @@ Tape tricks are non-destructive playback modifiers:
   edit marker. Both edits are covered by the single undo snapshot.
 - The TAPE page reads the PCM back for a real waveform and draws loop and
   split markers.
+- Drum pads can play user WAV files instead of the synthesized voice. Samples
+  are limited to 10 seconds at the source rate, downmixed to mono and stored
+  as `padN.wav` beside `project.json`. TUNE changes playback rate; the whole
+  sample plays to its end.
 - Raw PCM + versioned JSON project save/load, including loop points, speed,
   direction and armed track; the Android app saves on pause and restores the
   tape on a cold launch.

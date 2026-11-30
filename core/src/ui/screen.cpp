@@ -342,7 +342,13 @@ void drawLfoPage(Canvas& c, const Engine& engine, bool drum) {
     pageFooter(c, engine, drum ? "KIT 01" : "LFO");
 }
 
-void drawDrumKitPage(Canvas& c, const Engine& engine) {
+std::string sampledCount(const Engine& engine) {
+    int count = 0;
+    for (int i = 0; i < 8; ++i) count += engine.drumSampleLoaded(i) ? 1 : 0;
+    return std::to_string(count) + " / 8";
+}
+
+void drawDrumKitPage(Canvas& c, const Engine& engine, int selectedPad) {
     header(c, "DRUM", "KIT 01", "A / 00:00:00", "120.0 BPM");
     constexpr std::string_view tabNames[4] = {"KIT", "ENV", "FX", "LFO"};
     tabs(c, 0, tabNames);
@@ -356,12 +362,22 @@ void drawDrumKitPage(Canvas& c, const Engine& engine) {
         const int x = 24 + col * 148;
         const int y = 88 + row * 64;
         const bool active = (mask & (1 << i)) != 0;
-        c.fillRect(x, y, 136, 52, active ? rgba(0x16, 0x22, 0x28)
-                                         : rgba(0x0d, 0x11, 0x16));
+        const bool selected = i == selectedPad;
+        const bool sampled = engine.drumSampleLoaded(i);
+        c.fillRect(x, y, 136, 52,
+                   active ? rgba(0x16, 0x22, 0x28)
+                          : selected ? rgba(0x14, 0x1a, 0x21)
+                                     : rgba(0x0d, 0x11, 0x16));
         c.strokeRect(x, y, 136, 52,
-                     active ? colors[col] : kRuleSoft, 2);
+                     active ? colors[col] : selected ? kInk : kRuleSoft,
+                     selected ? 3 : 2);
         c.text(x + 10, y + 10, padNames[i], 13, active ? colors[col] : kDim,
                active ? FW::Medium : FW::Regular);
+        if (sampled) {
+            c.fillRect(x + 96, y + 8, 30, 14, rgba(0x16, 0x22, 0x28));
+            c.strokeRect(x + 96, y + 8, 30, 14, colors[col], 1);
+            c.text(x + 100, y + 9, "SMP", 10, colors[col], FW::Medium);
+        }
         char number[8] = {};
         std::snprintf(number, sizeof(number), "%d", i + 1);
         c.text(x + 126 - c.textWidth(number, 14, FW::Light), y + 30, number,
@@ -379,7 +395,19 @@ void drawDrumKitPage(Canvas& c, const Engine& engine) {
                   int(engine.drumActual(3) * 100.0f + 0.5f));
     const char* shownPtr[4] = {shown[0], shown[1], shown[2], shown[3]};
     paramRow(c, engine, true, 0, names, colors, shownPtr);
-    pageFooter(c, engine, "KIT 01");
+
+    c.line(0, 274, kW, 274, kRuleSoft, 2);
+    char padLabel[24] = {};
+    const std::string padName(padNames[selectedPad]);
+    std::snprintf(padLabel, sizeof(padLabel), "%d %s", selectedPad + 1,
+                  padName.c_str());
+    smallFooter(c, kBlue, 16, "PAD", padLabel);
+    std::string sampleName = engine.drumSampleName(selectedPad);
+    if (sampleName.size() > 15) sampleName = sampleName.substr(0, 14) + "~";
+    smallFooter(c, kMint, 184, "SAMPLE",
+                sampleName.empty() ? "SYNTH" : sampleName);
+    smallFooter(c, kBone, 352, "AUDIO", "48.0 KHZ");
+    smallFooter(c, kAmber, 520, "KIT", sampledCount(engine));
 }
 
 }  // namespace
@@ -616,7 +644,7 @@ void Screen::drawDrum(Canvas& c, const Engine& engine, uint64_t) const {
             break;
         case SynthPage::Fm:
         default:
-            drawDrumKitPage(c, engine);
+            drawDrumKitPage(c, engine, m_drumPad);
             break;
     }
 }

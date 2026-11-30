@@ -23,8 +23,12 @@ public:
 
     void setMode(Mode mode) { m_mode = mode; }
     void setPage(SynthPage page) { m_page = page; }
+    void setDrumPad(int pad) {
+        m_drumPad = pad < 0 ? 0 : pad > 7 ? 7 : pad;
+    }
     Mode mode() const { return m_mode; }
     SynthPage page() const { return m_page; }
+    int drumPad() const { return m_drumPad; }
 
     void drawBoot(Canvas& canvas, uint64_t nowMs) const;
     void drawSynth(Canvas& canvas, const Engine& engine, uint64_t nowMs) const;
@@ -37,6 +41,7 @@ private:
     uint64_t m_beginMs = 0;
     Mode m_mode = Mode::Synth;
     SynthPage m_page = SynthPage::Fm;
+    int m_drumPad = 0;
 };
 
 }  // namespace nop::ui
