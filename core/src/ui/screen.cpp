@@ -1205,68 +1205,115 @@ void Screen::drawSynth(Canvas& c, const Engine& engine,
     }
 }
 
-void Screen::drawTape(Canvas& c, const Engine& engine, uint64_t) const {
+void Screen::drawTape(Canvas& c, const Engine& engine, uint64_t nowMs) const {
+    (void)nowMs;
     c.clear(kBg);
     header(c, "TAPE", "PROJECT / TAP", "A / 00:00:00", bpmText(engine));
     constexpr std::string_view tabNames[4] = {"TRK 1", "TRK 2", "TRK 3",
                                               "TRK 4"};
     tabs(c, engine.armedTrack(), tabNames);
+    constexpr Color colors[4] = {kBlue, kMint, kBone, kAmber};
 
     const int sx = 24;
-    const int sy = 92;
     const int sw = kW - 48;
-    const int laneH = 34;
-    const int gap = 8;
+    const int cassetteY = 72;
+    const int cassetteH = 66;
+    const Color tapeAccent =
+        engine.recording() ? kRed : engine.playing() ? kMint : kDim;
+    c.fillRect(sx, cassetteY, sw, cassetteH, rgba(0x0a, 0x0d, 0x11));
+    c.strokeRect(sx, cassetteY, sw, cassetteH, kRule, 2);
+    c.fillRect(sx + 12, cassetteY + 8, sw - 24, cassetteH - 16,
+               rgba(0x0d, 0x11, 0x16));
+    c.strokeRect(sx + 12, cassetteY + 8, sw - 24, cassetteH - 16,
+                 kRuleSoft, 1);
+
+    const int leftCx = sx + 116;
+    const int rightCx = sx + sw - 116;
+    const int reelCy = cassetteY + cassetteH / 2 + 3;
+    const int reelR = 22;
+    c.line(leftCx + 10, reelCy - reelR, rightCx - 10, reelCy - reelR,
+           rgba(0x2c, 0x32, 0x3b, 0x80), 1);
+    c.line(leftCx + 10, reelCy + reelR, rightCx - 10, reelCy + reelR,
+           rgba(0x2c, 0x32, 0x3b, 0x80), 1);
+    const double reelAngle =
+        double(engine.tapePosition()) / std::max(1.0, engine.sampleRate()) *
+        2.6;
+    auto drawReel = [&](int cx, double angle, Color color) {
+        c.strokeCircle(cx, reelCy, reelR, color, 2);
+        c.strokeCircle(cx, reelCy, reelR - 5, kRule, 1);
+        c.fillCircle(cx, reelCy, 8, rgba(0x11, 0x16, 0x1c));
+        c.strokeCircle(cx, reelCy, 8, color, 1);
+        for (int i = 0; i < 3; ++i) {
+            const double a = angle + double(i) * 2.09439510239;
+            c.line(cx + int(std::cos(a) * 8.0),
+                   reelCy + int(std::sin(a) * 8.0),
+                   cx + int(std::cos(a) * double(reelR - 5)),
+                   reelCy + int(std::sin(a) * double(reelR - 5)), color, 2);
+        }
+    };
+    drawReel(leftCx, reelAngle, tapeAccent);
+    drawReel(rightCx, -reelAngle, tapeAccent);
+    c.line(leftCx + reelR + 8, reelCy, sx + sw / 2 - 54, reelCy, kRuleSoft,
+           1);
+    c.line(sx + sw / 2 + 54, reelCy, rightCx - reelR - 8, reelCy,
+           kRuleSoft, 1);
+    c.text(sx + sw / 2 - 46, cassetteY + 9, "NOP-72", 10, kDim);
+    c.text(sx + sw / 2 - 15, cassetteY + cassetteH - 18, "TAPE", 8, kFaint);
+    char cassetteStatus[24] = {};
+    std::snprintf(cassetteStatus, sizeof(cassetteStatus), "%s",
+                  engine.recording() ? "REC" : engine.playing() ? "PLAY"
+                                                               : "STOP");
+    c.text(sx + 20, cassetteY + 9, cassetteStatus, 10, tapeAccent,
+           FW::Medium);
+    char cassettePos[24] = {};
+    formatTime(cassettePos, sizeof(cassettePos),
+               double(engine.tapePosition()) / engine.sampleRate());
+    c.text(sx + sw - 20 - c.textWidth(cassettePos, 11),
+           cassetteY + 9, cassettePos, 11, kBone);
+
+    const int laneTop = 148;
+    const int laneH = 23;
+    const int gap = 3;
     int64_t maxUsed = 0;
     for (int t = 0; t < Engine::kTracks; ++t) {
         maxUsed = std::max(maxUsed, engine.tapeUsedLength(t));
     }
     const double displayFrames =
         std::max(48000.0 * 10.0, double(maxUsed) + 48000.0);
-    constexpr Color colors[4] = {kBlue, kMint, kBone, kAmber};
     for (int t = 0; t < Engine::kTracks; ++t) {
-        const int y = sy + t * (laneH + gap);
+        const int y = laneTop + t * (laneH + gap);
+        const bool audible = engine.trackAudible(t);
+        const Color color = audible ? colors[t] : kFaint;
         c.fillRect(sx, y, sw, laneH, rgba(0x0a, 0x0d, 0x11));
-        c.strokeRect(sx, y, sw, laneH, t == engine.armedTrack() ? colors[t]
-                                                               : kRuleSoft,
-                     2);
-        c.text(sx + 8, y + 8, (t == 0 ? "T1" : t == 1 ? "T2" : t == 2 ? "T3"
+        c.strokeRect(sx, y, sw, laneH,
+                     t == engine.armedTrack() ? colors[t] : kRuleSoft, 1);
+        c.text(sx + 8, y + 4, (t == 0 ? "T1" : t == 1 ? "T2" : t == 2 ? "T3"
                                                                      : "T4"),
-               12, colors[t], FW::Medium);
+               10, color, FW::Medium);
         const int64_t used = engine.tapeUsedLength(t);
         if (used > 0) {
             const int w = std::clamp(int(double(used) / displayFrames *
                                          double(sw - 44)),
                                      2, sw - 44);
-            const Color dim = rgba(uint8_t(redOf(colors[t]) / 3),
-                                   uint8_t(greenOf(colors[t]) / 3),
-                                   uint8_t(blueOf(colors[t]) / 3));
-            c.fillRect(sx + 38, y + 8, w, laneH - 16, dim);
+            const Color dim = rgba(uint8_t(redOf(color) / 3),
+                                   uint8_t(greenOf(color) / 3),
+                                   uint8_t(blueOf(color) / 3));
+            c.fillRect(sx + 38, y + 3, w, laneH - 6, dim);
             const int center = y + laneH / 2;
-            const int half = (laneH - 16) / 2;
+            const int half = (laneH - 6) / 2;
             for (int x = 0; x < w; ++x) {
                 const int64_t frame = int64_t(
                     double(x) / double(std::max(1, w - 1)) * double(used));
                 const int sample = int(engine.tapeSample(t, frame));
                 const int h = int(double(sample) / 32768.0 * double(half));
                 c.line(sx + 38 + x, center - h, sx + 38 + x, center + h,
-                       colors[t], 1);
+                       color, 1);
             }
         }
-        const int64_t pos = engine.tapePosition();
-        const int px = std::clamp(
-            sx + 38 + int(double(pos) / displayFrames * double(sw - 44)),
-            sx + 38, sx + sw - 6);
-        if (!engine.playing() && !engine.recording()) {
-            c.line(px, y + 2, px, y + laneH - 2, kFaint, 1);
-        } else {
-            c.line(px, y + 2, px, y + laneH - 2, kRed, 2);
-        }
     }
+    const int laneBottom = laneTop + 4 * (laneH + gap) - gap + 1;
     const int64_t loopIn = engine.tapeLoopIn();
     const int64_t loopOut = engine.tapeLoopOut();
-    const int laneTop = sy - 2;
-    const int laneBottom = sy + 4 * (laneH + gap) - gap + 2;
     auto markerX = [&](int64_t frame) {
         return std::clamp(
             sx + 38 + int(double(frame) / displayFrames * double(sw - 44)),
@@ -1274,32 +1321,26 @@ void Screen::drawTape(Canvas& c, const Engine& engine, uint64_t) const {
     };
     if (loopOut > loopIn) {
         const Color markerColor = engine.tapeLoop() ? kAmber : kFaint;
-        c.line(markerX(loopIn), laneTop, markerX(loopIn), laneBottom,
-               markerColor, 2);
-        c.line(markerX(loopOut), laneTop, markerX(loopOut), laneBottom,
-               markerColor, 2);
+        c.line(markerX(loopIn), laneTop - 2, markerX(loopIn), laneBottom,
+               markerColor, 1);
+        c.line(markerX(loopOut), laneTop - 2, markerX(loopOut), laneBottom,
+               markerColor, 1);
     }
     for (int i = 0; i < engine.tapeSplitCount(); ++i) {
         const int64_t split = engine.tapeSplit(i);
         const int x = markerX(split);
-        c.line(x, laneTop, x, laneBottom, rgba(0xed, 0xe9, 0xdc, 0x60), 1);
+        c.line(x, laneTop - 2, x, laneBottom,
+               rgba(0xed, 0xe9, 0xdc, 0x60), 1);
     }
 
-    char pos[24] = {};
-    char used[24] = {};
-    char speed[24] = {};
-    formatTime(pos, sizeof(pos), double(engine.tapePosition()) /
-                                  engine.sampleRate());
-    formatTime(used, sizeof(used), double(maxUsed) / engine.sampleRate());
-    std::snprintf(speed, sizeof(speed), "%.2f X", double(engine.tapeSpeed()));
-    const char* status = engine.recording() ? "REC"
-                         : engine.playing() && engine.tapeReverse() ? "REV"
-                         : engine.playing() ? "PLAY"
-                                            : "STOP";
-    c.text(sx, sy - 16, status, 11,
-           engine.recording() ? kRed : engine.playing() ? kMint : kDim,
-           FW::Medium);
-    c.text(sx + sw - c.textWidth(pos, 12), sy - 16, pos, 12, kBone);
+    // One continuous playhead, drawn last so it is always visible.
+    const int px = markerX(engine.tapePosition());
+    const Color playhead = engine.recording() ? kRed
+                           : engine.playing() ? kMint : kAmber;
+    c.line(px, laneTop - 8, px, laneBottom, playhead, 2);
+    c.line(px - 5, laneTop - 16, px + 5, laneTop - 16, playhead, 2);
+    c.line(px - 5, laneTop - 16, px, laneTop - 8, playhead, 2);
+    c.line(px + 5, laneTop - 16, px, laneTop - 8, playhead, 2);
 
     // Tape tricks legend.
     c.text(sx, 258,
@@ -1313,6 +1354,11 @@ void Screen::drawTape(Canvas& c, const Engine& engine, uint64_t) const {
            (engine.tapeBits() > 0.001f || engine.tapeBreak()) ? kAmber
                                                              : kFaint);
     c.line(0, 274, kW, 274, kRuleSoft, 2);
+
+    char used[24] = {};
+    char speed[24] = {};
+    formatTime(used, sizeof(used), double(maxUsed) / engine.sampleRate());
+    std::snprintf(speed, sizeof(speed), "%.2f X", double(engine.tapeSpeed()));
     smallFooter(c, kBlue, 16, "SPEED", speed);
     smallFooter(c, kMint, 184, "LOOP",
                 engine.tapeLoop() ? "ON" : "OFF");

@@ -8,7 +8,7 @@ T1–T4 module grammar. The Android app uses Kotlin/Compose and Oboe. The
 desktop build is a JUCE VST3 and standalone. All musical logic lives in a
 portable C++20 core.
 
-> Status: **slice 13 — more engines and live visuals.** Six SYNTH engines —
+> Status: **slice 14 — cassette tape display.** Six SYNTH engines —
 > six-voice four-operator FM, pulse, Karplus-Strong string, morphing wave,
 > detuned cluster and noise — plus an eight-pad drum instrument with WAV
 > samples;
@@ -51,6 +51,8 @@ portable C++20 core.
 
 ![Master compressor curve](docs/screenshot-master.png)
 
+![NOP-72 cassette display](docs/screenshot-cassette.png)
+
 *TAPE page after recording 2.2 seconds on track 1; the same project
 reloads from disk. Barlow display face and vector symbol keys.*
 
@@ -82,7 +84,9 @@ reloads from disk. Barlow display face and vector symbol keys.*
   import one. Import validates and stages the archive, swaps it in atomically
   and reloads the engine; the previous project is restored on failure. The
   VST3/standalone tape panel has `EXPORT ZIP` for the same format.
-- **Four-track tape**: mono 16-bit, six minutes. Arm a track, record the live
+- **Four-track tape**: mono 16-bit, six minutes, shown as a cassette with
+  spinning reels and one continuous playhead across all four lanes (amber
+  stopped, mint playing, red recording). Arm a track, record the live
   instrument, play back all four, undo the last take. Loop markers, varispeed
   (1/4×–2×), reverse playback, tape stop, lift/split/drop and undo are in.
   Tape tricks 7 and 8 toggle BITS (4–16-bit crusher) and BREAK (dropout gate).

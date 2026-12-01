@@ -43,6 +43,16 @@ $ADB shell input motionevent UP 800 650
   follow-up: connect a BLE-MIDI keyboard, verify service discovery, CCCD
   notifications and note/sustain input.
 
+## Slice 14 results (2026-12-01)
+
+- TAPE now shows a cassette with two reels. The reel spokes rotate as the
+  playhead advances; two screenshots one second apart show the rotation and
+  the playhead moving from 0:01 to 0:02.
+- The continuous playhead is mint while playing, amber when stopped and red
+  while recording; it is drawn above the waveforms, loop/split markers and
+  lane borders, so it stays visible at any position.
+- The four track lanes remain below the cassette with their waveforms.
+
 ## Slice 13 results (2026-12-01)
 
 - The T1 badge cycled through WAVE, CLUSTER and NOISE. Their scopes render

@@ -209,3 +209,22 @@ TEST_CASE("screen: delay and LFO pages animate") {
         CHECK(a.hash() != b.hash());
     }
 }
+
+TEST_CASE("screen: tape cassette and playhead follow the transport") {
+    nop::Engine engine;
+    engine.prepare(48000.0, 10.0);
+    nop::ui::Screen screen;
+    screen.setMode(nop::ui::Mode::Tape);
+    nop::ui::Canvas a(640, 320);
+    nop::ui::Canvas b(640, 320);
+    engine.setTapePosition(0);
+    screen.drawTape(a, engine, 1000);
+    engine.setTapePosition(48000);
+    screen.drawTape(b, engine, 1000);
+    CHECK(a.hash() != b.hash());
+    CHECK(litPixels(a) > 1000);
+    engine.setPlaying(true);
+    nop::ui::Canvas playing(640, 320);
+    screen.drawTape(playing, engine, 1200);
+    CHECK(playing.hash() != b.hash());
+}
