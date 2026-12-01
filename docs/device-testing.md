@@ -34,6 +34,17 @@ sleep 3
 $ADB shell input motionevent UP 800 650
 ```
 
+## Slice 10 results (2026-12-01)
+
+- Started a take, played C3 for 1.5 s, recorded for about four seconds and
+  force-stopped without pausing. `record.journal` was 2.1 MB and survived.
+- Relaunched: the take was replayed (used length 0:44 at the recorded
+  position) and the waveform showed the new section. The app showed the
+  recovery toast.
+- Pressing HOME saved the enlarged PCM and removed `record.journal`.
+- Headless tests cover mirroring/replay, missing files, reset, a simulated
+  engine crash and truncation of a torn trailing entry.
+
 ## Slice 9 results (2026-12-01)
 
 - USB MIDI input was added but no USB MIDI controller was attached for a

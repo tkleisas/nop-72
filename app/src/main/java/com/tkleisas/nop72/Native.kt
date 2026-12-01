@@ -347,6 +347,9 @@ class Native : AutoCloseable {
     fun loadProject(path: String): Boolean =
         handle != 0L && nativeLoadProject(handle, path)
 
+    fun journalRecovered(): Boolean =
+        handle != 0L && nativeJournalRecovered(handle)
+
     override fun close() {
         val old = handle
         handle = 0L
@@ -451,6 +454,7 @@ class Native : AutoCloseable {
     private external fun nativeTapeHasClipboard(handle: Long): Boolean
     private external fun nativeSaveProject(handle: Long, path: String): Boolean
     private external fun nativeLoadProject(handle: Long, path: String): Boolean
+    private external fun nativeJournalRecovered(handle: Long): Boolean
 
     companion object {
         init {

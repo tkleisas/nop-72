@@ -64,7 +64,12 @@ public:
     int64_t usedLength(int track) const;
     int16_t read(int track) const;
     int16_t sampleAt(int track, int64_t frame) const;
-    void write(int track, float sample);
+    struct WrittenSample {
+        int64_t frame = -1;
+        int16_t value = 0;
+    };
+    WrittenSample write(int track, float sample);
+    void applySample(int track, int64_t frame, int16_t value);
     void advance();
 
     bool lift(int track, int64_t start, int64_t end);

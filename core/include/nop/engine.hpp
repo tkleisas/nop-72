@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 
+#include "nop/journal.hpp"
 #include "nop/sample.hpp"
 #include "nop/sequencer.hpp"
 #include "nop/tape.hpp"
@@ -48,6 +49,7 @@ public:
     static constexpr int kParamCount = kPageCount * kSlots;
 
     Engine();
+    ~Engine();
 
     void prepare(double sampleRate, double tapeSeconds = 360.0);
     void prepareStream(double sampleRate);
@@ -162,6 +164,9 @@ public:
     float trackMeter(int track) const;
     float masterMeter() const;
 
+    bool journalRecovered() const {
+        return m_journalRecovered.load(std::memory_order_relaxed);
+    }
     bool saveProject(const std::string& directory,
                      bool stopTransport = true);
     bool loadProject(const std::string& directory);
@@ -332,6 +337,9 @@ private:
 
     Tape m_tape;
     Sequencer m_seq;
+    Journal m_journal;
+    std::string m_journalPath;
+    std::atomic<bool> m_journalRecovered{false};
     bool m_seqClockRunning = false;
     int m_lastSeqType = -1;
     bool m_lastSeqEnabled = false;

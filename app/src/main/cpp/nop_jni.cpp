@@ -749,6 +749,13 @@ Java_com_tkleisas_nop72_Native_nativeLoadProject(JNIEnv* env, jobject,
     return s->engine.loadProject(dir) ? JNI_TRUE : JNI_FALSE;
 }
 
+JNIEXPORT jboolean JNICALL
+Java_com_tkleisas_nop72_Native_nativeJournalRecovered(JNIEnv*, jobject,
+                                                      jlong handle) {
+    auto* s = state(handle);
+    return (s && s->engine.journalRecovered()) ? JNI_TRUE : JNI_FALSE;
+}
+
 JNIEXPORT void JNICALL
 Java_com_tkleisas_nop72_Native_nativeSetMasterGain(JNIEnv*, jobject,
                                                    jlong handle,

@@ -131,15 +131,33 @@ int16_t Tape::read(int track) const {
     return int16_t(std::lround(mixed));
 }
 
-void Tape::write(int track, float sample) {
-    if (track < 0 || track >= kTracks || m_capacity <= 0) return;
+Tape::WrittenSample Tape::write(int track, float sample) {
+    WrittenSample written;
+    if (track < 0 || track >= kTracks || m_capacity <= 0) return written;
     const double exact = m_position.load(std::memory_order_relaxed);
     const int64_t pos = int64_t(std::llround(exact));
-    if (pos < 0 || pos >= m_capacity) return;
+    if (pos < 0 || pos >= m_capacity) return written;
     const float clamped = std::clamp(sample, -1.0f, 1.0f);
-    m_tracks[track][size_t(pos)] =
-        int16_t(std::lround(clamped * 32767.0f));
+    const int16_t value = int16_t(std::lround(clamped * 32767.0f));
+    m_tracks[track][size_t(pos)] = value;
     const int64_t end = pos + 1;
+    int64_t current = m_used[track].load(std::memory_order_relaxed);
+    while (end > current &&
+           !m_used[track].compare_exchange_weak(
+               current, end, std::memory_order_relaxed)) {
+    }
+    written.frame = pos;
+    written.value = value;
+    return written;
+}
+
+void Tape::applySample(int track, int64_t frame, int16_t value) {
+    if (track < 0 || track >= kTracks || frame < 0 ||
+        frame >= m_capacity) {
+        return;
+    }
+    m_tracks[track][size_t(frame)] = value;
+    const int64_t end = frame + 1;
     int64_t current = m_used[track].load(std::memory_order_relaxed);
     while (end > current &&
            !m_used[track].compare_exchange_weak(

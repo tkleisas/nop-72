@@ -21,7 +21,7 @@ drive the core UI model and golden frames, not Compose internals.
 | Tape | sample-exact record/overwrite/undo, loop continuity, speed capacity, reverse, edit ops, click bounds |
 | FX / mixer | impulse and tail, wet/dry, limiter ceiling, max-feedback stability, gain law |
 | Sequencer | step timing, swing, length, arp/tombola bounds, determinism |
-| State | JSON round-trip, version migration, malformed input, missing tape files, portable zip round-trip, traversal/oversize rejection, rollback |
+| State | JSON round-trip, version migration, malformed input, missing tape files, portable zip round-trip, traversal/oversize rejection, rollback, recording journal replay/torn-tail handling |
 | UI core | screen golden-frame hash, page state, encoder acceleration, hit map, layout invariants |
 | Kotlin | gesture math, persistence, MIDI selection, permissions, project archive validation; Compose UI tests |
 | Plugin | host state, automation, MIDI, transport, 44.1/48/96, pluginval |

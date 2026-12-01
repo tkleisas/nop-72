@@ -1,6 +1,7 @@
 add_library(nop_core STATIC
     src/engine.cpp
     src/tape.cpp
+    src/journal.cpp
     src/sample.cpp
     src/sequencer.cpp
     src/ui/canvas.cpp

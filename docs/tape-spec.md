@@ -98,8 +98,14 @@ Tape tricks are non-destructive playback modifiers:
 - Raw PCM + versioned JSON project save/load, including loop points, speed,
   direction and armed track; the Android app saves on pause and restores the
   tape on a cold launch.
+- While recording, every written sample is pushed into a lock-free 64k-entry
+  ring and appended by a background thread to `record.journal` (11-byte
+  entries: track, absolute frame, int16 sample). A crash keeps the journal;
+  the next load replays it into the tape and reports the recovery. A clean
+  save writes the PCM first, then removes the journal. Torn trailing entries
+  are truncated before new samples append.
 
-Still next: tape break/bits and the continuous PCM mirror writer.
+Still next: tape break/bits.
 
 ## Persistence
 

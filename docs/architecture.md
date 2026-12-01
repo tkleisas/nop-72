@@ -201,7 +201,10 @@ reimplementation unless the license decision is explicit.
 8. **Slice 8 — archives (done)**: portable JSON+PCM+samples zip export on
    Android and VST3/standalone, with validated Android import and rollback.
 9. **Slice 9 — MIDI (in progress)**: class-compliant USB MIDI input with a
-   JVM-tested running-status parser. BLE MIDI and pluginval remain.
+   JVM-tested running-status parser.
+10. **Slice 10 — recovery (done)**: recording journal mirrored by a
+    background thread and replayed after a crash. BLE MIDI, pluginval and
+    tape break/bits remain.
 
 The tape returns through per-track level, tilt EQ and pan before the live
 synth is mixed in. The master path applies tanh drive, a stereo-linked peak
@@ -213,6 +216,13 @@ PULSE uses three polyBLEP pulse oscillators plus a sub square through a
 one-pole tone filter. STRING uses a 4096-sample Karplus-Strong line per voice,
 seeded with brightness-filtered noise; damping, detune and decay map to the
 loop filter, delay length and feedback. The plugin remains FM + tape for now.
+
+Recording uses `nop::Journal`: the audio thread publishes each written tape
+sample to a single-producer/single-consumer ring with no locks or I/O; a
+writer thread appends complete entries to `record.journal` and flushes every
+few milliseconds. `saveProject` writes the PCM before deleting the journal.
+`loadProject` replays any surviving entries into the tape before opening the
+journal for the next take, so a force-stop loses at most a few milliseconds.
 
 The sequencer is its own `nop::Sequencer` class. Pattern and endless data are
 atomic arrays so the UI can edit while audio reads. The sixteenth clock and

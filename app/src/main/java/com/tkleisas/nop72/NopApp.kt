@@ -648,7 +648,15 @@ fun NopApp() {
 
     LaunchedEffect(Unit) {
         val loaded = native.loadProject(projectDir)
-        if (loaded) syncFromEngine() else applyAllPages()
+        if (loaded) {
+            syncFromEngine()
+            if (native.journalRecovered()) {
+                Toast.makeText(context, "RECOVERED UNSAVED TAKE",
+                    Toast.LENGTH_SHORT).show()
+            }
+        } else {
+            applyAllPages()
+        }
         applyAllDrumPages()
         applyAllSeqPages()
         applyTrackLevels()

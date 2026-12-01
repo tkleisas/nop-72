@@ -8,7 +8,7 @@ T1–T4 module grammar. The Android app uses Kotlin/Compose and Oboe. The
 desktop build is a JUCE VST3 and standalone. All musical logic lives in a
 portable C++20 core.
 
-> Status: **slice 9 — USB MIDI input.** Three SYNTH engines —
+> Status: **slice 10 — crash-safe recording.** Three SYNTH engines —
 > six-voice four-operator FM, pulse with sub and PWM-style width, and a
 > Karplus-Strong string — plus an eight-pad drum instrument with WAV samples;
 > ADSR, delay FX and LFO; four sequencer personalities (pattern, endless,
@@ -17,7 +17,8 @@ portable C++20 core.
 > display; a four-page mixer with metering, mute, solo, tilt EQ, drive and a
 > master compressor; persistent user snapshots; JSON + raw PCM project storage
 > with portable zip export/import; USB MIDI input with sustain and parser
-> tests. SYNTH, DRUM, SEQ, TAPE and MIXER screens on Android; a VST3 and
+> tests; a lock-free recording journal that recovers unsaved takes after a
+> force-stop. SYNTH, DRUM, SEQ, TAPE and MIXER screens on Android; a VST3 and
 > standalone build with the same engine, host-synced tape and PCM sidecar.
 
 ![NOP-72 slice 2 on the phone](docs/screenshot-slice2.png)
@@ -57,6 +58,11 @@ reloads from disk. Barlow display face and vector symbol keys.*
 - **Four encoders** — ice blue, mint, bone, amber — edit the four parameters
   of the selected module. `T1–T4` select the module (and the tape track /
   mixer page in those modes).
+- **Crash-safe recording**: while recording, written tape samples are
+  mirrored into `record.journal` by a background writer. If the app dies
+  before saving, the next launch replays the journal, extends the used length,
+  shows a recovery toast and keeps the data until the next clean save removes
+  the journal. Torn trailing entries are truncated safely.
 - **USB MIDI input**: connect a class-compliant USB MIDI controller. The app
   requests USB permission, attaches the first output port and routes note
   on/off, velocity, sustain and all-notes-off to the engine. External notes

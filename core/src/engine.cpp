@@ -62,6 +62,8 @@ Engine::Engine() {
     m_compRatio.store(0.14f);
 }
 
+Engine::~Engine() { m_journal.close(); }
+
 void Engine::prepare(double sampleRate, double tapeSeconds) {
     if (!(sampleRate >= 8000.0) || sampleRate > 384000.0) sampleRate = 48000.0;
     m_sampleRate.store(sampleRate, std::memory_order_relaxed);
@@ -1273,7 +1275,12 @@ void Engine::render(float* interleaved, int frames, int channels) {
                 tapeL += sample * l;
                 tapeR += sample * r;
             }
-            if (recording) m_tape.write(armed, live);
+            if (recording) {
+                const auto written = m_tape.write(armed, live);
+                if (written.frame >= 0) {
+                    m_journal.push(armed, written.frame, written.value);
+                }
+            }
             m_tape.advance();
             if (m_tape.finished() || m_tape.position() >= capacity) {
                 m_playing.store(false, std::memory_order_relaxed);
@@ -1465,6 +1472,17 @@ bool Engine::saveProject(const std::string& directory, bool stopTransport) {
     out << j.dump(2);
     if (!out) return false;
     if (m_tape.capacity() > 0 && !m_tape.savePcm(directory)) return false;
+    if (m_tape.capacity() > 0) {
+        const auto journalPath =
+            (std::filesystem::path(directory) / "record.journal").string();
+        if (m_journalPath != journalPath) {
+            m_journal.close();
+            m_journalPath = journalPath;
+            m_journal.open(journalPath);
+        }
+        m_journal.reset();
+        m_journalRecovered.store(false, std::memory_order_relaxed);
+    }
     return true;
 }
 
@@ -1578,7 +1596,18 @@ bool Engine::loadProject(const std::string& directory) {
             setCompressorRatio(master["ratio"].get<float>());
         }
     }
-    if (m_tape.capacity() > 0) m_tape.loadPcm(directory);
+    if (m_tape.capacity() > 0) {
+        m_tape.loadPcm(directory);
+        const auto journalPath =
+            (std::filesystem::path(directory) / "record.journal").string();
+        if (m_journalPath != journalPath) {
+            m_journal.close();
+            m_journalPath = journalPath;
+        }
+        m_journalRecovered.store(Journal::replay(journalPath, m_tape),
+                                 std::memory_order_relaxed);
+        m_journal.open(journalPath);
+    }
     if (j.contains("tape")) {
         const auto& tape = j["tape"];
         if (tape.contains("armed")) setArmedTrack(tape["armed"].get<int>());
