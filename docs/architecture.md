@@ -204,8 +204,9 @@ reimplementation unless the license decision is explicit.
    JVM-tested running-status parser.
 10. **Slice 10 — recovery (done)**: recording journal mirrored by a
     background thread and replayed after a crash.
-11. **Slice 11 — tape FX (done)**: BITS and BREAK. BLE MIDI and pluginval
-    remain.
+11. **Slice 11 — tape FX (done)**: BITS and BREAK.
+12. **Validation (done)**: pluginval strictness 5 passes at 44.1/48/96 kHz
+    and the default block sizes. BLE MIDI remains.
 
 Tape playback optionally passes through a bit-depth quantizer (BITS) and a
 4.5 Hz hard dropout gate (BREAK) before the per-track level, tilt EQ and pan.

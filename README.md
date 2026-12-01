@@ -150,7 +150,15 @@ ctest --test-dir build-vst3 --output-on-failure
 The VST3 and standalone artefacts land under
 `build-vst3/plugin/NOP72_artefacts/RelWithDebInfo/`. The headless
 `Nop72PluginCheck` exercises MIDI, audio, screen rendering, host transport
-sync, tape recording and sidecar state.
+sync, tape recording, sidecar state and portable archive export.
+
+The VST3 passes pluginval at strictness 5 across 44.1/48/96 kHz and the
+default block-size matrix. With pluginval on `PATH` (or set
+`PLUGINVAL=/path/to/pluginval`):
+
+```bash
+./tools/pluginval.sh
+```
 
 ### VST3 tape
 

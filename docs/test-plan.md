@@ -125,6 +125,8 @@ test from day one. Also assert:
 - Android: `assembleDebug`, JVM unit tests.
 - Plugin: JUCE build + headless plugin check (nightly if slow): audio, MIDI,
   screen, FM state, host play/stop/seek, tape recording, sidecar save/restore.
+- `tools/pluginval.sh` runs pluginval strictness 5 on the VST3; the current
+  build passes 44.1/48/96 kHz and the default block-size matrix.
 - Cache Gradle, CMake and JUCE. Keep the fast job under ~15 minutes.
 - Instrumented Android smoke test nightly on an emulator; physical-device
   checks are manual and logged in `docs/device-testing.md`.

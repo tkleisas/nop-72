@@ -34,6 +34,13 @@ sleep 3
 $ADB shell input motionevent UP 800 650
 ```
 
+## Plugin validation (2026-12-01)
+
+- pluginval 1.0.4, strictness 5, all default sample rates (44.1/48/96 kHz)
+  and block sizes (64–1024): SUCCESS. The VST3 validator sub-test is skipped
+  because pluginval's Steinberg validator path is not configured.
+- Run locally with `PLUGINVAL=/path/to/pluginval ./tools/pluginval.sh`.
+
 ## Slice 11 results (2026-12-01)
 
 - TAPE keys 7 and 8 toggled BITS 75% and BREAK ON; the footer legend and
