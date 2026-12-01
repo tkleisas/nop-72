@@ -2,7 +2,7 @@
 
 NOP-72 uses [Semantic Versioning](https://semver.org/) for public releases:
 `MAJOR.MINOR.PATCH`. The first public version was **0.1.0**; the current
-patch release is **0.1.1**.
+patch release is **0.1.2**.
 
 ## Sources of truth
 
@@ -34,10 +34,10 @@ PLUGINVAL=/path/to/pluginval ./tools/pluginval.sh
 
 # 3. Commit, tag and push.
 git add -A
-git commit -m "release: 0.1.1"
-git tag -a v0.1.1 -m "NOP-72 0.1.1"
+git commit -m "release: 0.1.2"
+git tag -a v0.1.2 -m "NOP-72 0.1.2"
 git push origin master
-git push origin v0.1.1
+git push origin v0.1.2
 
 # 4. Build the signed upload bundle.
 ./gradlew :app:bundleRelease :app:assembleRelease

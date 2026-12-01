@@ -161,6 +161,13 @@ Nop72AudioProcessorEditor::Nop72AudioProcessorEditor(
     };
     addAndMakeVisible(m_exportButton);
 
+    m_allNotesOffButton.setColour(
+        juce::TextButton::buttonColourId, juce::Colour(0xff1b232b));
+    m_allNotesOffButton.setColour(
+        juce::TextButton::textColourOffId, kRed);
+    m_allNotesOffButton.onClick = [this] { allNotesOff(); };
+    addAndMakeVisible(m_allNotesOffButton);
+
     owner.keyboardState().addListener(this);
     juce::Desktop::getInstance().addGlobalMouseListener(&m_globalMouse);
 
@@ -271,6 +278,7 @@ void Nop72AudioProcessorEditor::resized() {
     m_tapeTrack.setBounds(1014, 330, 134, 24);
     m_tapePositionLabel.setBounds(1070, 100, 78, 20);
     m_exportButton.setBounds(1040, 356, 132, 24);
+    m_allNotesOffButton.setBounds(1040, 390, 132, 26);
 }
 
 void Nop72AudioProcessorEditor::setUiKey(int key) {
@@ -278,6 +286,16 @@ void Nop72AudioProcessorEditor::setUiKey(int key) {
             m_processor.apvts().getParameter("uiKeyboard")) {
         parameter->setValueNotifyingHost(
             parameter->convertTo0to1(float(key)));
+    }
+}
+
+void Nop72AudioProcessorEditor::allNotesOff() {
+    m_uiHeld.clear();
+    m_processor.keyboardState().allNotesOff(1);
+    setUiKey(0);
+    if (auto* panic = m_processor.apvts().getParameter("uiPanic")) {
+        const float next = panic->getValue() > 0.5f ? 0.0f : 1.0f;
+        panic->setValueNotifyingHost(next);
     }
 }
 

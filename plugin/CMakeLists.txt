@@ -2,7 +2,7 @@ juce_add_plugin(NOP72
     COMPANY_NAME "tkleisas"
     COMPANY_WEBSITE "https://github.com/tkleisas/nop-72"
     PRODUCT_NAME "NOP-72"
-    VERSION "0.1.1"
+    VERSION "0.1.2"
     PLUGIN_MANUFACTURER_CODE Tkls
     PLUGIN_CODE Nop7
     BUNDLE_ID "com.tkleisas.nop72"

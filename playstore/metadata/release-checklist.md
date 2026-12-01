@@ -1,9 +1,9 @@
-# Google Play release checklist — NOP-72 0.1.1
+# Google Play release checklist — NOP-72 0.1.2
 
 ## Before upload
 
 - [x] Package name: `com.tkleisas.nop72`
-- [x] Version name: `0.1.1`; version code: `2`
+- [x] Version name: `0.1.2`; version code: `3`
 - [x] GPL-3.0-only licence in `LICENSE`
 - [x] Privacy policy published at `https://tkleisas.github.io/nop-72/privacy/`
 - [x] Store listing copy in `listing/en-US/`
@@ -24,8 +24,8 @@
 ## Upload
 
 1. Open Play Console → NOP-72 → Testing → Internal testing → Create release.
-2. Upload `playstore/artifacts/NOP-72-0.1.1.aab`.
-3. Add the `0.1.1` release notes from `listing/en-US/release-notes/0.1.1.txt`.
+2. Upload `playstore/artifacts/NOP-72-0.1.2.aab`.
+3. Add the `0.1.2` release notes from `listing/en-US/release-notes/0.1.2.txt`.
 4. Roll out to internal testers, install from the opt-in link, and verify:
    - launch and audio output
    - all seven synth engines

@@ -12,7 +12,7 @@ and signs `bundleRelease` and `assembleRelease` with it. Without the file the
 release build is unsigned.
 
 **Back these files up now.** Upload
-`playstore/artifacts/NOP-72-0.1.1.aab` to Play Console and enable Play App
+`playstore/artifacts/NOP-72-0.1.2.aab` to Play Console and enable Play App
 Signing. If the upload key is lost, use the Play Console upload-key reset
 flow; the app-signing key remains with Google.
 
@@ -22,9 +22,9 @@ flow; the app-signing key remains with Google.
 export JAVA_HOME=/home/tkleisas/Apps/android-studio/jbr
 ./gradlew :app:bundleRelease :app:assembleRelease
 cp app/build/outputs/bundle/release/app-release.aab \
-   playstore/artifacts/NOP-72-0.1.1.aab
+   playstore/artifacts/NOP-72-0.1.2.aab
 cp app/build/outputs/apk/release/app-release.apk \
-   playstore/artifacts/NOP-72-0.1.1.apk
+   playstore/artifacts/NOP-72-0.1.2.apk
 sha256sum playstore/artifacts/* > playstore/artifacts/SHA256SUMS
 ```
 

@@ -1,0 +1,7 @@
+NOP-72 0.1.2
+
+• Added an ALL NOTES OFF panic button to the VST3 editor.
+• Added a 30-second watchdog for the editor keyboard, so a missed mouse-up
+  cannot leave a note held forever.
+• Added global mouse-up and focus-loss release safeguards.
+• Version code 3; Android app and VST3/standalone share version 0.1.2.

@@ -70,6 +70,9 @@ private:
     double m_lastHostFrame = -1.0;
     bool m_hostWasPlaying = false;
     int m_uiKey = 0;
+    int m_uiPanic = 0;
+    int64_t m_uiHoldSamples = 0;
+    bool m_uiHoldTimedOut = false;
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
 

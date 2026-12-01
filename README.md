@@ -13,7 +13,7 @@ portable C++20 core.
 [Privacy](https://tkleisas.github.io/nop-72/privacy/) ·
 [Source](https://github.com/tkleisas/nop-72) · GPL-3.0-only
 
-> Status: **v0.1.1 — slice 16: VOLT virtual analog and BITCRUSH.** Seven SYNTH engines
+> Status: **v0.1.2 — slice 16: VOLT virtual analog and BITCRUSH.** Seven SYNTH engines
 > — six-voice four-operator FM, pulse, Karplus-Strong string, morphing wave,
 > detuned cluster, noise and VOLT virtual analog — plus an eight-pad drum
 > instrument with WAV samples; ADSR, four selectable insert FX and LFO;
@@ -237,10 +237,10 @@ asserts that `Engine::render()` never allocates. See
 
 ## Release and store kit
 
-Version **0.1.1** is the current patch release. `v0.1.0` was the first public
-release; `v0.1.1` fixes the VST3 editor keyboard when a host runs plugin
-editors out of process (including YAWN). The Android `versionName`, CMake
-project version and JUCE plugin version all match. The Play Store kit in [`playstore/`](playstore/) contains the icon,
+Version **0.1.2** is the current patch release. `v0.1.0` was the first public
+release; `v0.1.1` fixed the VST3 editor keyboard in out-of-process hosts, and
+`v0.1.2` adds an `ALL NOTES OFF` panic button plus a UI-note watchdog. The
+Android `versionName`, CMake project version and JUCE plugin version all match. The Play Store kit in [`playstore/`](playstore/) contains the icon,
 feature graphic, eight screenshots, 90-second promo video, listing copy,
 privacy site source, data-safety notes and signed release instructions.
 

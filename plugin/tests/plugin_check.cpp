@@ -85,6 +85,23 @@ int main() {
     }
     ok &= check(rms(buffer) < 1e-4f, "editor keyboard bridge releases");
 
+    setParam(processor, "uiKeyboard", 74.0f);
+    midi.clear();
+    processor.processBlock(buffer, midi);
+    ok &= check(rms(buffer) > 0.005f, "panic test note starts");
+    setParam(processor, "uiPanic", 1.0f);
+    midi.clear();
+    processor.processBlock(buffer, midi);
+    for (int i = 0; i < 60; ++i) {
+        midi.clear();
+        processor.processBlock(buffer, midi);
+    }
+    ok &= check(rms(buffer) < 1e-4f, "all-notes-off panic releases");
+    setParam(processor, "uiKeyboard", 0.0f);
+    setParam(processor, "uiPanic", 0.0f);
+    midi.clear();
+    processor.processBlock(buffer, midi);
+
     // Exercise the actual editor listener, including note-off.
     {
         auto editor = std::unique_ptr<juce::AudioProcessorEditor>(

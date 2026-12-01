@@ -14,7 +14,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
-APP_VERSION = "0.1.1"
+APP_VERSION = "0.1.2"
 FONT_LIGHT = ROOT / "core/assets/fonts/Barlow-Light.ttf"
 FONT_REGULAR = ROOT / "core/assets/fonts/Barlow-Regular.ttf"
 FONT_MEDIUM = ROOT / "core/assets/fonts/Barlow-Medium.ttf"

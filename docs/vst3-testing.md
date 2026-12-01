@@ -15,7 +15,7 @@ YAWN hosts VST3 editors in a separate process (`yawn_vst3_host`) and forwards
 parameter edits back to the audio instance. That broke the plugin editor's
 on-screen keyboard in 0.1.0: the keyboard updated only the editor process.
 
-Version 0.1.1 adds an internal `UI Keyboard` parameter bridge. The encoder
+Version 0.1.1 added an internal `UI Keyboard` parameter bridge; 0.1.2 adds a global mouse-up/focus-loss release, an `ALL NOTES OFF` panic button and a 30-second UI-note watchdog. The encoder
 0 = idle, 1..128 = MIDI note + 1. The editor's `MidiKeyboardState` listener
 writes the bridge; the processor consumes it on the audio thread, alongside
 host MIDI.

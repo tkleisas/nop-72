@@ -17,6 +17,7 @@ constexpr const char* kTapeReverse = "tapeReverse";
 constexpr const char* kTapeTrack = "tapeTrack";
 constexpr const char* kTapeSpeed = "tapeSpeed";
 constexpr const char* kUiKeyboard = "uiKeyboard";
+constexpr const char* kUiPanic = "uiPanic";
 }  // namespace
 
 Nop72AudioProcessor::Nop72AudioProcessor()
@@ -73,6 +74,12 @@ Nop72AudioProcessor::createLayout() {
         juce::AudioParameterFloatAttributes()
             .withAutomatable(false)
             .withMeta(true)));
+    layout.add(std::make_unique<FloatParam>(
+        juce::ParameterID{kUiPanic, 1}, "All Notes Off",
+        juce::NormalisableRange<float>(0.0f, 1.0f, 1.0f), 0.0f,
+        juce::AudioParameterFloatAttributes()
+            .withAutomatable(false)
+            .withMeta(true)));
     return layout;
 }
 
@@ -93,7 +100,19 @@ void Nop72AudioProcessor::pushParameters() {
     if (uiKey != m_uiKey) {
         if (m_uiKey > 0) m_engine.noteOff(m_uiKey - 1);
         m_uiKey = uiKey;
+        m_uiHoldSamples = 0;
+        m_uiHoldTimedOut = false;
         if (m_uiKey > 0) m_engine.noteOn(m_uiKey - 1, 0.85f);
+    }
+
+    const int uiPanic = raw(kUiPanic) > 0.5f ? 1 : 0;
+    if (uiPanic != m_uiPanic) {
+        m_uiPanic = uiPanic;
+        m_engine.allNotesOff();
+        // Latch the current UI value so a lost note-off cannot retrigger it.
+        m_uiKey = int(std::lround(raw(kUiKeyboard)));
+        m_uiHoldSamples = 0;
+        m_uiHoldTimedOut = true;
     }
 
     m_engine.setTapeSpeed(raw(kTapeSpeed));
@@ -165,6 +184,10 @@ void Nop72AudioProcessor::syncTransport(int numSamples) {
 void Nop72AudioProcessor::prepareToPlay(double sampleRate, int) {
     m_engine.prepare(sampleRate, 360.0);
     m_uiKey = 0;
+    m_uiHoldSamples = 0;
+    m_uiHoldTimedOut = false;
+    m_uiPanic = int(std::lround(
+        m_apvts.getRawParameterValue(kUiPanic)->load()));
     if (auto* key = m_apvts.getParameter(kUiKeyboard)) key->setValue(0.0f);
     m_engine.sequencer().setEnabled(false);
     m_engine.setInstrument(nop::Instrument::Fm);
@@ -182,6 +205,7 @@ void Nop72AudioProcessor::releaseResources() {
     m_engine.setRecording(false);
     m_engine.allNotesOff();
     m_uiKey = 0;
+    m_uiHoldSamples = 0;
 }
 
 bool Nop72AudioProcessor::isBusesLayoutSupported(
@@ -214,6 +238,20 @@ void Nop72AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
     }
 
     if (buffer.getNumChannels() < 2) return;
+
+    // Safety valve: a UI keyboard note should never remain held because a
+    // host dropped its mouse-up. Thirty seconds is far longer than a normal
+    // click; the editor also has an explicit ALL NOTES OFF button.
+    if (m_uiKey > 0) {
+        m_uiHoldSamples += buffer.getNumSamples();
+        const int64_t limit =
+            int64_t(std::max(1.0, m_engine.sampleRate()) * 30.0);
+        if (!m_uiHoldTimedOut && m_uiHoldSamples > limit) {
+            m_engine.noteOff(m_uiKey - 1);
+            m_uiHoldTimedOut = true;
+        }
+    }
+
     m_engine.render(buffer.getWritePointer(0), buffer.getWritePointer(1),
                     buffer.getNumSamples());
 }
@@ -293,6 +331,10 @@ void Nop72AudioProcessor::setStateInformation(const void* data, int size) {
         ensureTapeId();
     }
     m_uiKey = 0;
+    m_uiHoldSamples = 0;
+    m_uiHoldTimedOut = false;
+    m_uiPanic = int(std::lround(
+        m_apvts.getRawParameterValue(kUiPanic)->load()));
     if (auto* key = m_apvts.getParameter(kUiKeyboard)) key->setValue(0.0f);
 
     const juce::ScopedLock lock(getCallbackLock());

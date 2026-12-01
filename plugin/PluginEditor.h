@@ -27,6 +27,7 @@ private:
                        int midiNoteNumber, float velocity) override;
     void setUiKey(int key);
     void releaseUiNotes();
+    void allNotesOff();
     void focusLost(FocusChangeType) override;
 
     Nop72AudioProcessor& m_processor;
@@ -63,6 +64,7 @@ private:
     juce::Label m_tapeTrackLabel;
     juce::Label m_tapePositionLabel;
     juce::TextButton m_exportButton{"EXPORT ZIP"};
+    juce::TextButton m_allNotesOffButton{"ALL NOTES OFF"};
     std::unique_ptr<juce::FileChooser> m_exportChooser;
     int m_exportFlashFrames = 0;
     std::vector<int> m_uiHeld;
