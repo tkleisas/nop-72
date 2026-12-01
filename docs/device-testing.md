@@ -43,6 +43,36 @@ $ADB shell input motionevent UP 800 650
   follow-up: connect a BLE-MIDI keyboard, verify service discovery, CCCD
   notifications and note/sustain input.
 
+## Slice 16 results (2026-12-01)
+
+- T1 now cycles through VOLT after NOISE. The VOLT page draws three detuned
+  saw/pulse traces and a 24 dB filter response; its SHAPE/DETUNE/CUTOFF/RES
+  values match the core mapping.
+- Holding C3 on VOLT produced RMS 0.0412 and 0.0506 with 0 xruns. Filter
+  stability at low/high cutoff and maximum resonance is covered headlessly.
+- T3 now cycles DELAY → CHORUS → DRIVE → BITCRUSH. The BITCRUSH page showed
+  7 BIT, 3.6 KHZ, 2333 HZ and 50% MIX with a stepped waveform animation; one
+  more tap returned to DELAY.
+- Final phone project: engine VOLT (6), insert FX DELAY, no mutes/solos,
+  tape speed 1.00×, loop off, BITS/BREAK off.
+
+## Slice 15 results (2026-12-01)
+
+- A leftover `SOLO T3` (empty track) plus `MUTE T2` was the cause of silent
+  tape playback. TAPE now shows `SOLO T3` on the cassette and Play shows
+  `NO AUDIBLE TRACK — CHECK MUTE/SOLO IN MIXER`.
+- Cleared the solo/mute from MIXER, saved, and verified tape playback at
+  RMS 0.085 followed by 0.1039 on a second check.
+- Tapping the `3 SPEED` chip changed 1.00× → 2.00× with a toast; tapping
+  `4 LOOP` turned Loop ON and highlighted the chip. Both reels now rotate in
+  the same direction.
+- T3 opened `FX / DELAY`; tapping the FX badge cycled CHORUS and DRIVE. The
+  selected effect showed its own knobs and animation, and the selection was
+  reset to DELAY before saving.
+- Added the tappable TAPE trick chips, SOLO/MUTE caption, silent-playback
+  warning, larger type and same-direction reels. Final phone project: no
+  mutes/solos, speed 1.00×, loop off, BITS/BREAK off, FX delay.
+
 ## Slice 14 results (2026-12-01)
 
 - TAPE now shows a cassette with two reels. The reel spokes rotate as the

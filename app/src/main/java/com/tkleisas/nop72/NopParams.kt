@@ -46,6 +46,22 @@ internal object NopParams {
 
     fun lfoDest(v: Float): Int = (v.coerceIn(0f, 1f) * 3f).roundToInt()
 
+    fun fxChorusRate(v: Float): Float =
+        0.05f * 100f.pow(v.coerceIn(0f, 1f))
+
+    fun fxDrive(v: Float): Float = v.coerceIn(0f, 1f)
+
+    fun fxCrushBits(v: Float): Float =
+        16f - 12f * v.coerceIn(0f, 1f)
+
+    fun fxCrushHold(v: Float): Float =
+        1f + 31f * v.coerceIn(0f, 1f)
+
+    fun fxCrushRateHz(v: Float): Float =
+        48000f / fxCrushHold(v)
+
+    fun fxAsym(v: Float): Float = v.coerceIn(0f, 1f)
+
     fun pulseWidth(v: Float): Float = 0.05f + 0.9f * v.coerceIn(0f, 1f)
 
     fun pulseDetune(v: Float): Float =
@@ -94,6 +110,16 @@ internal object NopParams {
 
     fun noiseLevel(v: Float): Float =
         0.1f + 0.9f * v.coerceIn(0f, 1f)
+
+    fun vaShape(v: Float): Float = v.coerceIn(0f, 1f)
+
+    fun vaDetune(v: Float): Float =
+        (v.coerceIn(0f, 1f) * 2f - 1f) * 0.5f
+
+    fun vaCutoff(v: Float): Float =
+        40f * 450f.pow(v.coerceIn(0f, 1f))
+
+    fun vaRes(v: Float): Float = v.coerceIn(0f, 1f)
 
     fun drumTune(v: Float): Float = 0.5f + 1.5f * v.coerceIn(0f, 1f)
 

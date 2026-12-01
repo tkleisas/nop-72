@@ -67,12 +67,12 @@ private object NopColors {
 private enum class NopFontWeight { Light, Regular, Medium }
 
 private class NopTextSizes(density: Density) {
-    val tiny = with(density) { 7.5.sp.toPx() }
-    val small = with(density) { 8.5.sp.toPx() }
-    val label = with(density) { 9.5.sp.toPx() }
-    val value = with(density) { 11.5.sp.toPx() }
-    val mode = with(density) { 12.5.sp.toPx() }
-    val brand = with(density) { 14.sp.toPx() }
+    val tiny = with(density) { 8.5.sp.toPx() }
+    val small = with(density) { 9.5.sp.toPx() }
+    val label = with(density) { 10.5.sp.toPx() }
+    val value = with(density) { 12.5.sp.toPx() }
+    val mode = with(density) { 13.5.sp.toPx() }
+    val brand = with(density) { 15.sp.toPx() }
 }
 
 private class NopTextPainter(
@@ -278,11 +278,30 @@ private class PanelGeometry(val w: Float, val h: Float) {
             p.y >= top && p.y <= top + 60f
     }
 
+    fun tapeTrickAt(p: Offset, mode: Int): Int {
+        if (mode != 1 || !screen.contains(p.x, p.y)) return -1
+        val sx = (p.x - screen.left) / screen.width() * 640f
+        val sy = (p.y - screen.top) / screen.height() * 320f
+        if (sy < 248f || sy > 270f) return -1
+        val index = ((sx - 24f) / 73f).toInt()
+        if (index !in 0..7) return -1
+        val x = 24f + index * 73f
+        return if (sx < x + 69f) index else -1
+    }
+
     fun projectHeaderAt(p: Offset, mode: Int): Boolean {
         if (mode != 1 || !screen.contains(p.x, p.y)) return false
         val sx = (p.x - screen.left) / screen.width() * 640f
         val sy = (p.y - screen.top) / screen.height() * 320f
         return sx >= 70f && sx <= 240f && sy <= 34f
+    }
+
+    fun fxBadgeAt(p: Offset, mode: Int, page: Int): Boolean {
+        if ((mode != 0 && mode != 3) || page != 2) return false
+        if (!screen.contains(p.x, p.y)) return false
+        val sx = (p.x - screen.left) / screen.width() * 640f
+        val sy = (p.y - screen.top) / screen.height() * 320f
+        return sx >= 24f && sx <= 145f && sy >= 78f && sy <= 116f
     }
 
     fun synthEngineAt(p: Offset, mode: Int, page: Int): Boolean {
@@ -382,6 +401,8 @@ internal fun NopPanel(
     onCycleEngine: () -> Unit,
     onProjectMenu: () -> Unit,
     onMidiMenu: () -> Unit,
+    onTapeTrick: (Int) -> Unit,
+    onCycleFx: () -> Unit,
     onSelectMode: (Int) -> Unit,
     onSelectTab: (Int) -> Unit,
     onLoop: () -> Unit,
@@ -510,10 +531,27 @@ internal fun NopPanel(
                                                 change.consume()
                                                 continue
                                             }
+                                            val tapeTrick = geometry.tapeTrickAt(
+                                                pos, ui.mode)
+                                            if (tapeTrick >= 0) {
+                                                active[id] = Touch.Button
+                                                onTapeTrick(tapeTrick)
+                                                haptic()
+                                                change.consume()
+                                                continue
+                                            }
                                             if (geometry.projectHeaderAt(
                                                     pos, ui.mode)) {
                                                 active[id] = Touch.Button
                                                 onProjectMenu()
+                                                haptic()
+                                                change.consume()
+                                                continue
+                                            }
+                                            if (geometry.fxBadgeAt(
+                                                    pos, ui.mode, ui.page)) {
+                                                active[id] = Touch.Button
+                                                onCycleFx()
                                                 haptic()
                                                 change.consume()
                                                 continue
@@ -890,6 +928,47 @@ private fun mixerReset(ui: NopUiState, i: Int) {
     }
 }
 
+private val FxNames = arrayOf(
+    arrayOf("TIME", "FEEDBACK", "TONE", "MIX"),
+    arrayOf("RATE", "DEPTH", "TONE", "MIX"),
+    arrayOf("DRIVE", "TONE", "ASYM", "MIX"),
+    arrayOf("BITS", "RATE", "TONE", "MIX"),
+)
+
+private fun fxName(ui: NopUiState, i: Int): String =
+    FxNames[ui.fxType.coerceIn(0, 3)][i]
+
+private fun fxShown(ui: NopUiState, i: Int, v: Float): String =
+    when (ui.fxType) {
+        1 -> when (i) {
+            0 -> String.format(Locale.US, "%.2f HZ",
+                NopParams.fxChorusRate(v))
+            1 -> "${(NopParams.fxFeedback(v) * 100f).roundToInt()}%"
+            2 -> "${NopParams.fxTone(v).roundToInt()} HZ"
+            else -> "${(NopParams.fxMix(v) * 100f).roundToInt()}%"
+        }
+        2 -> when (i) {
+            0 -> "${(NopParams.fxDrive(v) * 100f).roundToInt()}%"
+            1 -> "${NopParams.fxTone(v).roundToInt()} HZ"
+            2 -> "${(NopParams.fxAsym(v) * 100f).roundToInt()}%"
+            else -> "${(NopParams.fxMix(v) * 100f).roundToInt()}%"
+        }
+        3 -> when (i) {
+            0 -> String.format(Locale.US, "%.0f BIT",
+                NopParams.fxCrushBits(v))
+            1 -> String.format(Locale.US, "%.1f KHZ",
+                NopParams.fxCrushRateHz(v) / 1000f)
+            2 -> "${NopParams.fxTone(v).roundToInt()} HZ"
+            else -> "${(NopParams.fxMix(v) * 100f).roundToInt()}%"
+        }
+        else -> when (i) {
+            0 -> formatMs(NopParams.fxTimeMs(v))
+            1 -> "${(NopParams.fxFeedback(v) * 100f).roundToInt()}%"
+            2 -> "${NopParams.fxTone(v).roundToInt()} HZ"
+            else -> "${(NopParams.fxMix(v) * 100f).roundToInt()}%"
+        }
+    }
+
 private fun mixerName(ui: NopUiState, i: Int): String = when (ui.page) {
     0 -> if (ui.shift) "PAN ${i + 1}" else "TRK ${i + 1}"
     1 -> "PAN ${i + 1}"
@@ -1047,6 +1126,12 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
         arrayOf("TIME", "FEEDBACK", "TONE", "MIX"),
         arrayOf("RATE", "DEPTH", "SHAPE", "DEST"),
     )
+    val vaPageNames = arrayOf(
+        arrayOf("SHAPE", "DETUNE", "CUTOFF", "RES"),
+        arrayOf("ATTACK", "DECAY", "SUSTAIN", "RELEASE"),
+        arrayOf("TIME", "FEEDBACK", "TONE", "MIX"),
+        arrayOf("RATE", "DEPTH", "SHAPE", "DEST"),
+    )
     val drumPageNames = arrayOf(
         arrayOf("TUNE", "DECAY", "TONE", "NOISE"),
         arrayOf("ATTACK", "DECAY", "SUSTAIN", "RELEASE"),
@@ -1109,15 +1194,18 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
 
         val name = when {
             ui.mode == 0 -> when {
+                ui.page == 2 -> fxName(ui, i)
                 ui.page != 0 -> pageNames[ui.page][i]
                 ui.synthEngine == 1 -> pulsePageNames[0][i]
                 ui.synthEngine == 2 -> stringPageNames[0][i]
                 ui.synthEngine == 3 -> wavePageNames[0][i]
                 ui.synthEngine == 4 -> clusterPageNames[0][i]
                 ui.synthEngine == 5 -> noisePageNames[0][i]
+                ui.synthEngine == 6 -> vaPageNames[0][i]
                 else -> pageNames[0][i]
             }
-            isDrum -> drumPageNames[ui.page][i]
+            isDrum -> if (ui.page == 2) fxName(ui, i)
+                      else drumPageNames[ui.page][i]
             ui.mode == 4 -> seqPageNames[ui.page][i]
             isMixer -> mixerName(ui, i)
             isPan -> "PAN ${i + 1}"
@@ -1154,15 +1242,23 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
                     2 -> "${NopParams.clusterTone(normalized).roundToInt()} HZ"
                     else -> "${(NopParams.clusterOct(normalized) * 100f).roundToInt()}%"
                 }
-                else -> when (i) {
+                5 -> when (i) {
                     0 -> "${(NopParams.noiseColor(normalized) * 100f).roundToInt()}%"
                     1 -> "${(NopParams.noiseCrackle(normalized) * 100f).roundToInt()}%"
                     2 -> "${NopParams.noiseTone(normalized).roundToInt()} HZ"
                     else -> "${(NopParams.noiseLevel(normalized) * 100f).roundToInt()}%"
                 }
+                else -> when (i) {
+                    0 -> "${(NopParams.vaShape(normalized) * 100f).roundToInt()}%"
+                    1 -> String.format(Locale.US, "%+.0f CT",
+                        NopParams.vaDetune(normalized) * 100f)
+                    2 -> "${NopParams.vaCutoff(normalized).roundToInt()} HZ"
+                    else -> "${(NopParams.vaRes(normalized) * 100f).roundToInt()}%"
+                }
             }
         } else if (isDrum) {
             when (ui.page) {
+                2 -> fxShown(ui, i, normalized)
                 0 -> when (i) {
                     0 -> String.format(Locale.US, "%.2f X",
                         NopParams.drumTune(normalized))
@@ -1242,12 +1338,7 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
                 2 -> "${(NopParams.sustain(normalized) * 100f).roundToInt()}%"
                 else -> formatMs(NopParams.releaseMs(normalized))
             }
-            2 -> when (i) {
-                0 -> formatMs(NopParams.fxTimeMs(normalized))
-                1 -> "${(NopParams.fxFeedback(normalized) * 100f).roundToInt()}%"
-                2 -> "${NopParams.fxTone(normalized).roundToInt()} HZ"
-                else -> "${(NopParams.fxMix(normalized) * 100f).roundToInt()}%"
-            }
+            2 -> fxShown(ui, i, normalized)
             else -> when (i) {
                 0 -> String.format(Locale.US, "%.2f HZ",
                     NopParams.lfoRate(normalized))

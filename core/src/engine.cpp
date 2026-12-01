@@ -37,10 +37,22 @@ Engine::Engine() {
         {0.35f, 0.50f, 0.00f, 0.55f},  // wave shape detune sub tone
         {0.50f, 0.00f, 0.55f, 0.00f},  // cluster spread fifth tone oct
         {0.50f, 0.20f, 0.60f, 0.70f},  // noise color crackle tone level
+        {0.55f, 0.50f, 0.62f, 0.30f},  // VA shape detune cutoff reso
     };
     for (int e = 0; e < kSynthEngineCount; ++e) {
         for (int i = 0; i < kSlots; ++i) {
             m_engineParams[e][i].store(engineDefaults[e][i]);
+        }
+    }
+    const float fxDefaults[4][kSlots] = {
+        {0.30f, 0.30f, 0.60f, 0.20f},  // delay time feedback tone mix
+        {0.25f, 0.50f, 0.60f, 0.35f},  // chorus rate depth tone mix
+        {0.35f, 0.55f, 0.50f, 0.50f},  // drive drive tone asym mix
+        {0.75f, 0.40f, 0.60f, 0.50f},  // crush bits rate tone mix
+    };
+    for (int e = 0; e < 4; ++e) {
+        for (int i = 0; i < kSlots; ++i) {
+            m_fxParams[e][i].store(fxDefaults[e][i]);
         }
     }
     const float drumDefaults[kParamCount] = {
@@ -253,6 +265,11 @@ void Engine::setParam(int index, float normalized) {
             clamp01(normalized), std::memory_order_relaxed);
         return;
     }
+    if (index >= 8 && index < 12) {
+        m_fxParams[fxType()][index - 8].store(
+            clamp01(normalized), std::memory_order_relaxed);
+        return;
+    }
     m_params[index].store(clamp01(normalized), std::memory_order_relaxed);
 }
 
@@ -260,6 +277,10 @@ float Engine::param(int index) const {
     if (index < 0 || index >= kParamCount) return 0.0f;
     if (index < kSlots) {
         return m_engineParams[synthEngine()][index].load(
+            std::memory_order_relaxed);
+    }
+    if (index >= 8 && index < 12) {
+        return m_fxParams[fxType()][index - 8].load(
             std::memory_order_relaxed);
     }
     return m_params[index].load(std::memory_order_relaxed);
@@ -301,6 +322,12 @@ float Engine::actual(int index) const {
         if (engine == int(SynthEngine::Noise)) {
             return mapNoiseActual(index, param(index));
         }
+        if (engine == int(SynthEngine::Va)) {
+            return mapVaActual(index, param(index));
+        }
+    }
+    if (index >= 8 && index < 12) {
+        return mapFxActual(index, param(index), fxType());
     }
     return mapActual(index, param(index));
 }
@@ -385,6 +412,68 @@ float Engine::mapNoiseActual(int index, float normalized) {
     }
 }
 
+float Engine::mapVaActual(int index, float normalized) {
+    const float v = clamp01(normalized);
+    switch (index) {
+        case 0:
+            return v;
+        case 1:
+            return (v * 2.0f - 1.0f) * 0.50f;
+        case 2:
+            return 40.0f * std::pow(450.0f, v);
+        case 3:
+            return v;
+        default:
+            return mapActual(index, normalized);
+    }
+}
+
+float Engine::mapFxActual(int index, float normalized, int type) {
+    const float v = clamp01(normalized);
+    const int slot = index - 8;
+    if (type == int(InsertFx::Chorus)) {
+        switch (slot) {
+            case 0:
+                return 0.05f * std::pow(100.0f, v);
+            case 1:
+                return v;
+            case 2:
+                return 200.0f * std::pow(60.0f, v);
+            case 3:
+                return v;
+            default:
+                break;
+        }
+    } else if (type == int(InsertFx::Drive)) {
+        switch (slot) {
+            case 0:
+                return v;
+            case 1:
+                return 200.0f * std::pow(60.0f, v);
+            case 2:
+                return v;
+            case 3:
+                return v;
+            default:
+                break;
+        }
+    } else if (type == int(InsertFx::Bitcrush)) {
+        switch (slot) {
+            case 0:
+                return 16.0f - 12.0f * v;
+            case 1:
+                return 1.0f + 31.0f * v;
+            case 2:
+                return 200.0f * std::pow(60.0f, v);
+            case 3:
+                return v;
+            default:
+                break;
+        }
+    }
+    return mapActual(index, normalized);
+}
+
 void Engine::setInstrument(Instrument value) {
     m_instrument.store(int(value), std::memory_order_relaxed);
     if (value != Instrument::Drum) {
@@ -400,6 +489,14 @@ void Engine::setSynthEngine(int engine) {
     }
 }
 
+void Engine::setFxType(int type) {
+    m_fxType.store(std::clamp(type, 0, 3), std::memory_order_relaxed);
+    m_fxPhase = 0.0f;
+    m_delayLp = 0.0f;
+    m_crushHold = 0.0f;
+    m_crushCounter = 0;
+}
+
 void Engine::setDrumParam(int index, float normalized) {
     if (index < 0 || index >= kParamCount) return;
     m_drumParams[index].store(clamp01(normalized),
@@ -413,6 +510,9 @@ float Engine::drumParam(int index) const {
 
 float Engine::drumActual(int index) const {
     if (index < 0 || index >= kParamCount) return 0.0f;
+    if (index >= 8 && index < 12) {
+        return mapFxActual(index, drumParam(index), fxType());
+    }
     return mapDrumActual(index, drumParam(index));
 }
 
@@ -463,10 +563,11 @@ Engine::Block Engine::readDrumBlock() const {
     block.decay = std::max(0.005f, mapDrumActual(5, drumParam(5)));
     block.sustain = clamp01(mapDrumActual(6, drumParam(6)));
     block.release = std::max(0.005f, mapDrumActual(7, drumParam(7)));
-    block.fxTime = mapActual(8, drumParam(8));
-    block.fxFeedback = mapActual(9, drumParam(9));
-    block.fxTone = mapActual(10, drumParam(10));
-    block.fxMix = mapActual(11, drumParam(11));
+    block.fxType = fxType();
+    block.fxA = drumActual(8);
+    block.fxB = drumActual(9);
+    block.fxC = drumActual(10);
+    block.fxD = drumActual(11);
     block.lfoRate = mapActual(12, drumParam(12));
     block.lfoDepth = mapActual(13, drumParam(13));
     block.lfoShape = int(std::lround(mapActual(14, drumParam(14))));
@@ -484,10 +585,11 @@ Engine::Block Engine::readBlock() const {
     block.decay = std::max(0.005f, mapActual(5, param(5)));
     block.sustain = clamp01(mapActual(6, param(6)));
     block.release = std::max(0.005f, mapActual(7, param(7)));
-    block.fxTime = mapActual(8, param(8));
-    block.fxFeedback = mapActual(9, param(9));
-    block.fxTone = mapActual(10, param(10));
-    block.fxMix = mapActual(11, param(11));
+    block.fxType = fxType();
+    block.fxA = actual(8);
+    block.fxB = actual(9);
+    block.fxC = actual(10);
+    block.fxD = actual(11);
     block.lfoRate = mapActual(12, param(12));
     block.lfoDepth = mapActual(13, param(13));
     block.lfoShape = int(std::lround(mapActual(14, param(14))));
@@ -512,6 +614,10 @@ Engine::Block Engine::readBlock() const {
     block.noiseCrackle = mapNoiseActual(1, param(1));
     block.noiseTone = mapNoiseActual(2, param(2));
     block.noiseLevel = mapNoiseActual(3, param(3));
+    block.vaShape = mapVaActual(0, param(0));
+    block.vaDetune = mapVaActual(1, param(1));
+    block.vaCutoff = mapVaActual(2, param(2));
+    block.vaReso = mapVaActual(3, param(3));
     return block;
 }
 
@@ -797,6 +903,14 @@ void Engine::startVoice(int note, float velocity, const Block& block) {
         target->noise = 0x9e3779b9u * uint32_t(note + 3) +
                         uint32_t(++m_age);
         target->crackleEnv = 0.0f;
+    } else if (engine == Instrument::Va) {
+        const float freq = noteFrequency(note, block.vaDetune);
+        target->inc[0] = freq / m_sr;
+        target->inc[1] =
+            noteFrequency(note, block.vaDetune + 0.08f) / m_sr;
+        target->inc[2] =
+            noteFrequency(note, block.vaDetune - 0.08f) / m_sr;
+        target->inc[3] = freq * 0.5f / m_sr;
     } else {
         const float freq = noteFrequency(note, block.detune);
         target->inc[0] = freq / m_sr;
@@ -1150,6 +1264,45 @@ float Engine::renderNoiseVoice(Voice& voice, const Block& block) {
     return signal * voice.env * voice.velocity * block.noiseLevel * 0.7f;
 }
 
+float Engine::renderVaVoice(Voice& voice, const Block& block) {
+    const float shape = std::clamp(block.vaShape, 0.0f, 1.0f);
+    const float width = 0.48f - 0.40f * shape;
+    const float sawA = sawSample(voice.phase[0], voice.inc[0]);
+    const float pulseB = pulseSample(voice.phase[1], voice.inc[1], width);
+    const float sawC = sawSample(voice.phase[2], voice.inc[2]);
+    const float sub = pulseSample(voice.phase[3], voice.inc[3], 0.5f);
+    const float ring = sawA * pulseB;
+    float out = 0.42f * sawA + 0.42f * pulseB + 0.32f * sawC +
+                0.22f * sub + 0.10f * ring * (0.5f + shape);
+    for (int i = 0; i < 4; ++i) {
+        voice.phase[i] += voice.inc[i];
+        voice.phase[i] -= std::floor(voice.phase[i]);
+    }
+
+    const float cutoff = std::clamp(block.vaCutoff, 30.0f, m_sr * 0.45f);
+    const float res = std::clamp(block.vaReso, 0.0f, 1.0f);
+    const float g = std::tan(float(kPi) * cutoff / m_sr);
+    const float k2 = 2.0f - 1.70f * res;
+    auto svfLow = [g](float& ic1, float& ic2, float x, float k) {
+        const float a1 = 1.0f / (1.0f + g * (g + k));
+        const float a2 = g * a1;
+        const float a3 = g * a2;
+        const float v3 = x - ic2;
+        const float v1 = a1 * ic1 + a2 * v3;
+        const float v2 = ic2 + a2 * ic1 + a3 * v3;
+        ic1 = 2.0f * v1 - ic1;
+        ic2 = 2.0f * v2 - ic2;
+        return v2;
+    };
+    float filtered = svfLow(voice.vaSvf1[0], voice.vaSvf1[1],
+                            std::tanh(out * 1.10f), 2.0f);
+    filtered = svfLow(voice.vaSvf2[0], voice.vaSvf2[1], filtered, k2);
+    filtered = std::tanh(filtered * (1.0f + 0.7f * res));
+
+    advanceEnvelope(voice, block);
+    return filtered * voice.env * voice.velocity * 0.50f;
+}
+
 void Engine::releaseVoice(int note, float release) {
     const float rel = std::max(0.005f, release);
     for (auto& voice : m_voices) {
@@ -1216,6 +1369,19 @@ void Engine::updateVoiceIncrements(const Block& block, float pitchLfo) {
         } else if (engine == int(SynthEngine::Noise)) {
             // Noise has no pitch, but the slow pitch LFO still animates the
             // filter via the shared block values.
+        } else if (engine == int(SynthEngine::Va)) {
+            const float freq =
+                noteFrequency(voice.note, block.vaDetune + pitchLfo);
+            voice.inc[0] = freq / m_sr;
+            voice.inc[1] =
+                noteFrequency(voice.note,
+                              block.vaDetune + 0.08f + pitchLfo) /
+                m_sr;
+            voice.inc[2] =
+                noteFrequency(voice.note,
+                              block.vaDetune - 0.08f + pitchLfo) /
+                m_sr;
+            voice.inc[3] = freq * 0.5f / m_sr;
         } else {
             const float freq =
                 noteFrequency(voice.note, block.detune + pitchLfo);
@@ -1333,20 +1499,70 @@ float Engine::lfoValue(int shape) {
 float Engine::processFx(float dry, const Block& block) {
     if (m_delay.size() < 2) return dry;
     const int size = int(m_delay.size());
-    const int delaySamples = std::clamp(
-        int(block.fxTime * m_sr), 1, size - 1);
+    const float cutoff = std::clamp(
+        block.fxType == int(InsertFx::Drive) ? block.fxB : block.fxC,
+        100.0f, m_sr * 0.45f);
+    const float coeff =
+        1.0f - std::exp(-float(kTwoPi) * cutoff / m_sr);
+
+    if (block.fxType == int(InsertFx::Chorus)) {
+        const float rate = std::max(0.02f, block.fxA);
+        const float depth = std::clamp(block.fxB, 0.0f, 1.0f);
+        m_fxPhase += rate / m_sr;
+        m_fxPhase -= std::floor(m_fxPhase);
+        const float modulation =
+            0.5f + 0.5f * std::sin(float(kTwoPi) * m_fxPhase);
+        const float delaySeconds = 0.012f + 0.012f * depth * modulation;
+        const int delaySamples = std::clamp(
+            int(delaySeconds * m_sr), 1, size - 1);
+        int read = m_delayWrite - delaySamples;
+        if (read < 0) read += size;
+        const float delayed = m_delay[size_t(read)];
+        m_delayLp += coeff * (delayed - m_delayLp);
+        m_delay[size_t(m_delayWrite)] = dry;
+        ++m_delayWrite;
+        if (m_delayWrite >= size) m_delayWrite = 0;
+        const float mix = std::clamp(block.fxD, 0.0f, 1.0f);
+        return dry * (1.0f - mix) + m_delayLp * mix;
+    }
+
+    if (block.fxType == int(InsertFx::Bitcrush)) {
+        const float bits = std::clamp(block.fxA, 4.0f, 16.0f);
+        const float levels = std::pow(2.0f, bits);
+        const int hold = std::clamp(int(std::lround(block.fxB)), 1, 64);
+        if (++m_crushCounter >= hold) {
+            m_crushCounter = 0;
+            m_crushHold = std::round(dry * levels) / levels;
+        }
+        m_delayLp += coeff * (m_crushHold - m_delayLp);
+        const float mix = std::clamp(block.fxD, 0.0f, 1.0f);
+        return dry * (1.0f - mix) + m_delayLp * mix;
+    }
+
+    if (block.fxType == int(InsertFx::Drive)) {
+        const float drive = std::clamp(block.fxA, 0.0f, 1.0f);
+        const float bias = std::clamp(block.fxC, 0.0f, 1.0f) * 0.35f;
+        const float gain = 1.0f + 9.0f * drive;
+        const float norm = std::tanh(gain);
+        const float shaped =
+            std::tanh((dry + bias) * gain) / norm -
+            std::tanh(bias * gain) / norm;
+        m_delayLp += coeff * (shaped - m_delayLp);
+        const float mix = std::clamp(block.fxD, 0.0f, 1.0f);
+        return dry * (1.0f - mix) + m_delayLp * mix;
+    }
+
+    const float delaySamples = std::clamp(
+        int(block.fxA * m_sr), 1, size - 1);
     int read = m_delayWrite - delaySamples;
     if (read < 0) read += size;
     const float delayed = m_delay[size_t(read)];
-    const float cutoff = std::clamp(block.fxTone, 100.0f, m_sr * 0.45f);
-    const float coeff =
-        1.0f - std::exp(-float(kTwoPi) * cutoff / m_sr);
     m_delayLp += coeff * (delayed - m_delayLp);
     m_delay[size_t(m_delayWrite)] =
-        std::clamp(dry + m_delayLp * block.fxFeedback, -2.0f, 2.0f);
+        std::clamp(dry + m_delayLp * block.fxB, -2.0f, 2.0f);
     ++m_delayWrite;
     if (m_delayWrite >= size) m_delayWrite = 0;
-    return dry * (1.0f - block.fxMix) + m_delayLp * block.fxMix;
+    return dry * (1.0f - block.fxD) + m_delayLp * block.fxD;
 }
 
 void Engine::render(float* interleaved, int frames, int channels) {
@@ -1494,6 +1710,10 @@ void Engine::render(float* interleaved, int frames, int channels) {
         } else if (instrInt == int(Instrument::Noise)) {
             for (auto& voice : m_voices) {
                 if (voice.active) live += renderNoiseVoice(voice, block);
+            }
+        } else if (instrInt == int(Instrument::Va)) {
+            for (auto& voice : m_voices) {
+                if (voice.active) live += renderVaVoice(voice, block);
             }
         } else {
             float fmAmount = block.fmAmount;
@@ -1649,6 +1869,16 @@ bool Engine::saveProject(const std::string& directory, bool stopTransport) {
     j["params"] = nlohmann::json::array();
     for (int i = 0; i < kParamCount; ++i) j["params"].push_back(param(i));
     j["synthEngine"] = synthEngine();
+    j["fxType"] = fxType();
+    j["fxParams"] = nlohmann::json::array();
+    for (int e = 0; e < 4; ++e) {
+        auto values = nlohmann::json::array();
+        for (int i = 0; i < kSlots; ++i) {
+            values.push_back(m_fxParams[e][i].load(
+                std::memory_order_relaxed));
+        }
+        j["fxParams"].push_back(values);
+    }
     j["engineParams"] = nlohmann::json::array();
     for (int e = 0; e < kSynthEngineCount; ++e) {
         auto values = nlohmann::json::array();
@@ -1774,6 +2004,23 @@ bool Engine::loadProject(const std::string& directory) {
     }
     if (j.contains("synthEngine") && j["synthEngine"].is_number()) {
         setSynthEngine(j["synthEngine"].get<int>());
+    }
+    if (j.contains("fxType") && j["fxType"].is_number()) {
+        setFxType(j["fxType"].get<int>());
+    }
+    if (j.contains("fxParams") && j["fxParams"].is_array()) {
+        const auto& effects = j["fxParams"];
+        for (int e = 0; e < 4 && e < int(effects.size()); ++e) {
+            if (!effects[e].is_array()) continue;
+            for (int i = 0; i < kSlots &&
+                            i < int(effects[e].size()); ++i) {
+                if (effects[e][i].is_number()) {
+                    m_fxParams[e][i].store(
+                        clamp01(effects[e][i].get<float>()),
+                        std::memory_order_relaxed);
+                }
+            }
+        }
     }
     if (j.contains("engineParams") && j["engineParams"].is_array()) {
         const auto& engines = j["engineParams"];

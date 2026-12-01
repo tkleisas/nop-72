@@ -180,6 +180,7 @@ TEST_CASE("screen: wave, cluster and noise pages animate") {
     for (int kind : {int(nop::SynthEngine::Wave),
                      int(nop::SynthEngine::Cluster),
                      int(nop::SynthEngine::Noise),
+                     int(nop::SynthEngine::Va),
                      int(nop::SynthEngine::String)}) {
         engine.setSynthEngine(kind);
         nop::ui::Canvas a(640, 320);
@@ -227,4 +228,38 @@ TEST_CASE("screen: tape cassette and playhead follow the transport") {
     nop::ui::Canvas playing(640, 320);
     screen.drawTape(playing, engine, 1200);
     CHECK(playing.hash() != b.hash());
+}
+
+TEST_CASE("screen: tape mix warning shows solo state") {
+    nop::Engine engine;
+    engine.prepare(48000.0, 2.0);
+    engine.setTrackSolo(2, true);
+    nop::ui::Screen screen;
+    screen.setMode(nop::ui::Mode::Tape);
+    nop::ui::Canvas a(640, 320);
+    nop::ui::Canvas b(640, 320);
+    screen.drawTape(a, engine, 1000);
+    engine.setTrackSolo(2, false);
+    screen.drawTape(b, engine, 1000);
+    CHECK(a.hash() != b.hash());
+}
+
+TEST_CASE("screen: insert FX pages are deterministic and animate") {
+    nop::Engine engine;
+    engine.prepare(48000.0, 0.0);
+    nop::ui::Screen screen;
+    screen.setMode(nop::ui::Mode::Synth);
+    screen.setPage(nop::ui::SynthPage::Fx);
+    for (int type = 0; type < 4; ++type) {
+        engine.setFxType(type);
+        nop::ui::Canvas a(640, 320);
+        nop::ui::Canvas b(640, 320);
+        nop::ui::Canvas later(640, 320);
+        screen.drawSynth(a, engine, 1000);
+        screen.drawSynth(b, engine, 1000);
+        screen.drawSynth(later, engine, 1300);
+        CHECK(a.hash() == b.hash());
+        CHECK(a.hash() != later.hash());
+        CHECK(litPixels(a) > 1000);
+    }
 }

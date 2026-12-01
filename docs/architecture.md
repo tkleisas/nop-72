@@ -214,12 +214,23 @@ reimplementation unless the license decision is explicit.
 13. **Slice 13 — engines and visuals (done)**: WAVE, CLUSTER and NOISE join
     the synth bank; every engine scope animates and delay/LFO/master get live
     visualizations.
+14. **Slice 14 — cassette (done)**: cassette schematic, always-visible
+    playhead and same-direction reels.
+15. **Slice 15 — tape controls (done)**: tappable trick chips, silent-mix
+    warning, larger type and the first selectable insert FX.
+16. **Slice 16 — VOLT and BITCRUSH (done)**: virtual-analog engine with a
+    24 dB state-variable filter, and a fourth bit-crushing insert effect.
 
 The original roadmap is complete. Future work is optional: a user drum-kit
 browser, VST3 engine selection/import, a sample recorder and broader
 accessibility.
 
-Tape playback optionally passes through a bit-depth quantizer (BITS) and a
+The insert path has four selectable effects: a feedback delay, a modulated
+short-delay chorus, a tanh drive with asymmetric bias, and a bit crusher that
+quantizes amplitude and holds samples for a lowered update rate. FX type and
+its per-effect parameter banks round-trip in the project; the page redraws
+the matching visualization. Tape playback optionally passes through a bit-depth
+quantizer (BITS) and a
 4.5 Hz hard dropout gate (BREAK) before the per-track level, tilt EQ and pan.
 The effects apply to playback only; the live input and recorded PCM are
 unchanged. The master path applies tanh drive, a stereo-linked peak
@@ -227,8 +238,12 @@ compressor and the master level; per-track and master peak meters decay in the
 UI. Mute/solo use an effective-audibility test (any solo restricts playback,
 and solo overrides mute), so the screen and audio path agree.
 
-PULSE uses three polyBLEP pulse oscillators plus a sub square through a
-one-pole tone filter. STRING uses a 4096-sample Karplus-Strong line per voice,
+VOLT layers a polyBLEP saw, a variable-width pulse and a detuned saw with a
+sub square and a small ring component. Its oscillators feed a soft saturator
+and two cascaded TPT state-variable filters for a resonant 24 dB lowpass;
+SHAPE morphs saw to pulse, DETUNE spreads the unison, and CUTOFF/RES set the
+filter. PULSE uses three polyBLEP pulse oscillators plus a sub square through
+a one-pole tone filter. STRING uses a 4096-sample Karplus-Strong line per voice,
 seeded with brightness-filtered noise; damping, detune and decay map to the
 loop filter, delay length and feedback. WAVE crossfades sine, triangle,
 polyBLEP saw and square across three detuned oscillators plus a sub. CLUSTER

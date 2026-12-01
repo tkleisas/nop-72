@@ -60,6 +60,7 @@ internal class NopUiState {
     var mode by mutableIntStateOf(0)
     var page by mutableIntStateOf(0)
     var synthEngine by mutableIntStateOf(0)
+    var fxType by mutableIntStateOf(0)
     var activePreset by mutableStateOf(2)
     var pressedNotes by mutableStateOf<Set<Int>>(emptySet())
     var playing by mutableStateOf(false)
@@ -276,6 +277,7 @@ fun NopApp() {
         ui.selectedStep = native.seqSelectedStep()
         ui.selectedEndlessStep = native.seqEndlessSelectedStep()
         ui.synthEngine = native.synthEngine()
+        ui.fxType = native.fxType()
     }
 
     fun applyMixerKnob(index: Int) {
@@ -470,7 +472,7 @@ fun NopApp() {
                 native.setPage(ui.page)
             }
             3 -> {
-                native.setInstrument(6)
+                native.setInstrument(7)
                 native.setPage(ui.page)
             }
             1 -> native.setArmedTrack(ui.armedTrack)
@@ -531,6 +533,25 @@ fun NopApp() {
         ui.recording = false
     }
 
+    fun tapeHasAudibleContent(): Boolean {
+        var hasContent = false
+        for (i in 0..3) {
+            if (native.tapeUsed(i) > 0) {
+                hasContent = true
+                if (native.trackAudible(i)) return true
+            }
+        }
+        return !hasContent
+    }
+
+    fun warnIfTapeSilent() {
+        if (!tapeHasAudibleContent()) {
+            Toast.makeText(context,
+                "NO AUDIBLE TRACK — CHECK MUTE/SOLO IN MIXER",
+                Toast.LENGTH_LONG).show()
+        }
+    }
+
     fun toggleLoop() {
         ui.loop = !native.tapeLoop()
         native.setTapeLoop(ui.loop)
@@ -574,8 +595,21 @@ fun NopApp() {
         Toast.makeText(context, "SPLIT AT PLAYHEAD", Toast.LENGTH_SHORT).show()
     }
 
+    fun cycleFx() {
+        ui.fxType = (ui.fxType + 1) % 4
+        native.setFxType(ui.fxType)
+        for (i in 0..3) ui.pages[2][i] = native.param(8 + i)
+        val name = when (ui.fxType) {
+            1 -> "CHORUS"
+            2 -> "DRIVE"
+            3 -> "BITCRUSH"
+            else -> "DELAY"
+        }
+        Toast.makeText(context, "INSERT FX: $name", Toast.LENGTH_SHORT).show()
+    }
+
     fun cycleSynthEngine() {
-        ui.synthEngine = (ui.synthEngine + 1) % 6
+        ui.synthEngine = (ui.synthEngine + 1) % 7
         native.setInstrument(ui.synthEngine)
         for (i in 0..3) ui.pages[0][i] = native.param(i)
         val name = when (ui.synthEngine) {
@@ -584,6 +618,7 @@ fun NopApp() {
             3 -> "WAVE"
             4 -> "CLUSTER"
             5 -> "NOISE"
+            6 -> "VOLT"
             else -> "FM"
         }
         Toast.makeText(context, "ENGINE: $name", Toast.LENGTH_SHORT).show()
@@ -654,7 +689,7 @@ fun NopApp() {
             }
             syncFromEngine()
             native.setMode(ui.mode)
-            native.setInstrument(if (ui.mode == 3) 6 else ui.synthEngine)
+            native.setInstrument(if (ui.mode == 3) 7 else ui.synthEngine)
             native.setPage(ui.page)
             native.setArmedTrack(ui.armedTrack)
             native.setSeqEnabled(ui.seqEnabled)
@@ -737,7 +772,7 @@ fun NopApp() {
         applyTrackLevels()
         applyMaster()
         native.setMode(ui.mode)
-        native.setInstrument(ui.synthEngine)
+        native.setInstrument(if (ui.mode == 3) 7 else ui.synthEngine)
         native.setPage(ui.page)
         native.setArmedTrack(ui.armedTrack)
         native.setDrumPad(ui.selectedPad)
@@ -904,8 +939,10 @@ fun NopApp() {
             samplePicker.launch(arrayOf("audio/*", "application/octet-stream"))
         },
         onCycleEngine = { cycleSynthEngine() },
+        onCycleFx = { cycleFx() },
         onProjectMenu = { showProjectMenu = true },
         onMidiMenu = { showMidiMenu = true },
+        onTapeTrick = { tapeTrick(it) },
         onSelectSeqCell = { step, track ->
             if (step == ui.selectedStep && track == ui.armedTrack) {
                 native.setSeqStep(track, step, -1)
@@ -932,7 +969,10 @@ fun NopApp() {
         onSelectMode = { selectMode(it) },
         onSelectTab = { selectTab(it) },
         onPlay = {
-            if (ui.playing) stopTransport() else {
+            if (ui.playing) {
+                stopTransport()
+            } else {
+                warnIfTapeSilent()
                 native.play()
                 ui.playing = true
             }

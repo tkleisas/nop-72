@@ -142,6 +142,18 @@ Java_com_tkleisas_nop72_Native_nativeSetInstrument(JNIEnv*, jobject,
     }
 }
 
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSetFxType(JNIEnv*, jobject, jlong handle,
+                                               jint type) {
+    if (auto* s = state(handle)) s->engine.setFxType(type);
+}
+
+JNIEXPORT jint JNICALL
+Java_com_tkleisas_nop72_Native_nativeFxType(JNIEnv*, jobject, jlong handle) {
+    auto* s = state(handle);
+    return s ? s->engine.fxType() : 0;
+}
+
 JNIEXPORT jint JNICALL
 Java_com_tkleisas_nop72_Native_nativeSynthEngine(JNIEnv*, jobject,
                                                  jlong handle) {

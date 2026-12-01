@@ -8,12 +8,12 @@ T1–T4 module grammar. The Android app uses Kotlin/Compose and Oboe. The
 desktop build is a JUCE VST3 and standalone. All musical logic lives in a
 portable C++20 core.
 
-> Status: **slice 14 — cassette tape display.** Six SYNTH engines —
-> six-voice four-operator FM, pulse, Karplus-Strong string, morphing wave,
-> detuned cluster and noise — plus an eight-pad drum instrument with WAV
-> samples;
-> ADSR, delay FX and LFO; four sequencer personalities (pattern, endless,
-> arpeggio, tombola); a four-track six-minute tape with record/playback, loop,
+> Status: **slice 16 — VOLT virtual analog and BITCRUSH.** Seven SYNTH engines
+> — six-voice four-operator FM, pulse, Karplus-Strong string, morphing wave,
+> detuned cluster, noise and VOLT virtual analog — plus an eight-pad drum
+> instrument with WAV samples; ADSR, four selectable insert FX and LFO;
+> four sequencer personalities (pattern, endless, arpeggio, tombola); a
+> four-track six-minute tape with record/playback, loop,
 > varispeed, reverse, tape stop, lift, drop, split and undo; real waveform
 > display; a four-page mixer with metering, mute, solo, tilt EQ, drive and a
 > master compressor; persistent user snapshots; JSON + raw PCM project storage
@@ -47,11 +47,17 @@ portable C++20 core.
 
 ![WAVE, CLUSTER and NOISE engines](docs/screenshot-engines.png)
 
-![Animated delay insert](docs/screenshot-fx.png)
+![VOLT virtual-analog engine](docs/screenshot-volt.png)
+
+![BITCRUSH insert](docs/screenshot-bitcrush.png)
+
+![Selectable CHORUS insert](docs/screenshot-fx.png)
 
 ![Master compressor curve](docs/screenshot-master.png)
 
 ![NOP-72 cassette display](docs/screenshot-cassette.png)
+
+![TAPE mute/solo warning](docs/screenshot-tape-warning.png)
 
 *TAPE page after recording 2.2 seconds on track 1; the same project
 reloads from disk. Barlow display face and vector symbol keys.*
@@ -59,10 +65,15 @@ reloads from disk. Barlow display face and vector symbol keys.*
 ## The instrument
 
 - **SYNTH engines, one at a time.** Tap the engine badge on `T1` (or press
-  Shift + T1) to cycle **FM**, **PULSE** and **STRING**. FM is six-voice four-operator FM with an
-  animated signal-flow view. PULSE is a three-oscillator pulse with sub and a
-  tone filter. STRING is a six-voice Karplus-Strong pluck. Each engine has its
-  own four parameter values.
+  Shift + T1) to cycle **FM**, **PULSE**, **STRING**, **WAVE**, **CLUSTER**,
+  **NOISE** and **VOLT**. FM is six-voice four-operator FM with an animated
+  signal-flow view. PULSE is a three-oscillator pulse with sub and a tone
+  filter. STRING is a six-voice Karplus-Strong pluck. WAVE morphs through
+  sine, triangle, saw and square. CLUSTER layers detuned saws with fifth and
+  octave. NOISE is a colored noise/crackle source. VOLT is a virtual-analog
+  unison of saw and pulse oscillators plus sub and ring, through a resonant
+  24 dB state-variable filter. Each engine has its own four parameter values;
+  VOLT exposes SHAPE, DETUNE, CUTOFF and RES.
 - **DRUM** is an eight-pad synth (KICK, SNARE, HAT, TOM, CLAP, METAL, RIM,
   COW) with TUNE/DECAY/TONE/NOISE and a dynamic envelope. Each preset is four
   modules: `T1 ENGINE`, `T2 ENVELOPE`, `T3 FX`, `T4 LFO`. Changing FM
@@ -84,10 +95,17 @@ reloads from disk. Barlow display face and vector symbol keys.*
   import one. Import validates and stages the archive, swaps it in atomically
   and reloads the engine; the previous project is restored on failure. The
   VST3/standalone tape panel has `EXPORT ZIP` for the same format.
+- **Insert FX**: open `T3 FX` and tap the FX badge to cycle **DELAY**,
+  **CHORUS**, **DRIVE** and **BITCRUSH**. Each effect keeps its own four knob
+  values: TIME/FEEDBACK/TONE/MIX, RATE/DEPTH/TONE/MIX, DRIVE/TONE/ASYM/MIX,
+  or BITS/RATE/TONE/MIX. The page shows delay taps, three modulated chorus
+  traces, a drive transfer curve, or a stepped bit-crushed waveform.
 - **Four-track tape**: mono 16-bit, six minutes, shown as a cassette with
-  spinning reels and one continuous playhead across all four lanes (amber
-  stopped, mint playing, red recording). Arm a track, record the live
-  instrument, play back all four, undo the last take. Loop markers, varispeed
+  both reels turning in the same direction and one continuous playhead across
+  all four lanes (amber stopped, mint playing, red recording). Tap the
+  `1 REV` … `8 BREAK` chips directly, or use keys 1–8. TAPE shows `SOLO Tn` /
+  `MUTE Tn`, and Play warns if no audible track has content. Arm a track,
+  record the live instrument, play back all four, undo the last take. Loop markers, varispeed
   (1/4×–2×), reverse playback, tape stop, lift/split/drop and undo are in.
   Tape tricks 7 and 8 toggle BITS (4–16-bit crusher) and BREAK (dropout gate).
 - **Mixer**: `T1`–`T4` select LEVELS, PAN, EQ and MASTER. The first preset

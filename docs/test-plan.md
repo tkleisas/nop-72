@@ -19,10 +19,10 @@ drive the core UI model and golden frames, not Compose internals.
 |---|---|
 | DSP | frequency/tuning, envelope timing, aliasing bounds, NaN/denormal, voice stealing, parameter ranges |
 | Tape | sample-exact record/overwrite/undo, loop continuity, speed capacity, reverse, edit ops, click bounds |
-| FX / mixer | impulse and tail, wet/dry, limiter ceiling, max-feedback stability, gain law |
+| FX / mixer | delay/chorus/drive/bitcrush audibility and distinctness, per-FX banks, impulse and tail, wet/dry, limiter ceiling, max-feedback stability, gain law |
 | Sequencer | step timing, swing, length, arp/tombola bounds, determinism |
 | State | JSON round-trip, version migration, malformed input, missing tape files, portable zip round-trip, traversal/oversize rejection, rollback, recording journal replay/torn-tail handling |
-| UI core | screen golden-frame hash, page state, encoder acceleration, hit map, layout invariants |
+| UI core | screen golden-frame hash, page state, encoder acceleration, hit map, layout invariants, cassette/playhead and solo-warning state |
 | Kotlin | gesture math, persistence, MIDI selection, permissions, project archive validation; Compose UI tests |
 | Plugin | host state, automation, MIDI, transport, 44.1/48/96, pluginval |
 | Performance | offline real-time factor, zero allocations in render |
@@ -95,8 +95,9 @@ test from day one. Also assert:
   malformed files, save/load round-trip, sample pad playback/end, sample
   persistence through the project with its display name.
 - Synth engines: pulse audibility/finiteness/pitch, string ring/decay, wave/
-  cluster/noise audibility and distinctness, mappings, independent engine
-  banks, project round-trip, animated engine frames and delay/LFO frames.
+  cluster/noise/volt audibility and distinctness, VOLT filter stability at
+  cutoff/resonance extremes, mappings, independent engine banks, project
+  round-trip, animated engine and insert-FX frames.
 - Sequencers: tempo/page mapping, pattern edit/clear, sixteenth clock, gate
   release, swing, endless record/playback, arp up/down/up-down across
   octaves, deterministic tombola, held-note handling, free-running arp

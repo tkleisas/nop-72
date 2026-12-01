@@ -34,7 +34,8 @@ enum class Instrument : int {
     Wave = 3,
     Cluster = 4,
     Noise = 5,
-    Drum = 6,
+    Va = 6,
+    Drum = 7,
 };
 
 enum class SynthEngine : int {
@@ -44,6 +45,14 @@ enum class SynthEngine : int {
     Wave = 3,
     Cluster = 4,
     Noise = 5,
+    Va = 6,
+};
+
+enum class InsertFx : int {
+    Delay = 0,
+    Chorus = 1,
+    Drive = 2,
+    Bitcrush = 3,
 };
 
 class Engine {
@@ -53,7 +62,7 @@ public:
     static constexpr int kPageCount = 4;
     static constexpr int kSlots = 4;
     static constexpr int kParamCount = kPageCount * kSlots;
-    static constexpr int kSynthEngineCount = 6;
+    static constexpr int kSynthEngineCount = 7;
 
     Engine();
     ~Engine();
@@ -78,6 +87,10 @@ public:
     void setSynthEngine(int engine);
     int synthEngine() const {
         return m_synthEngine.load(std::memory_order_relaxed);
+    }
+    void setFxType(int type);
+    int fxType() const {
+        return m_fxType.load(std::memory_order_relaxed);
     }
     float engineParam(int engine, int index) const;
     void setEngineParam(int engine, int index, float normalized);
@@ -221,6 +234,8 @@ private:
         int stringWrite = 0;
         float stringDelay = 100.0f;
         float stringFilter = 0.0f;
+        float vaSvf1[2] = {};
+        float vaSvf2[2] = {};
         uint32_t noise = 0x12345678u;
         float crackleEnv = 0.0f;
         uint64_t age = 0;
@@ -235,10 +250,11 @@ private:
         float decay = 0.2f;
         float sustain = 0.7f;
         float release = 0.15f;
-        float fxTime = 0.25f;
-        float fxFeedback = 0.3f;
-        float fxTone = 4000.0f;
-        float fxMix = 0.2f;
+        float fxA = 0.25f;
+        float fxB = 0.3f;
+        float fxC = 4000.0f;
+        float fxD = 0.2f;
+        int fxType = 0;
         float lfoRate = 1.0f;
         float lfoDepth = 0.0f;
         int lfoShape = 0;
@@ -267,6 +283,10 @@ private:
         float noiseCrackle = 0.2f;
         float noiseTone = 1500.0f;
         float noiseLevel = 0.7f;
+        float vaShape = 0.5f;
+        float vaDetune = 0.0f;
+        float vaCutoff = 2400.0f;
+        float vaReso = 0.2f;
     };
 
     struct DrumVoice {
@@ -307,6 +327,7 @@ private:
     float renderWaveVoice(Voice& voice, const Block& block);
     float renderClusterVoice(Voice& voice, const Block& block);
     float renderNoiseVoice(Voice& voice, const Block& block);
+    float renderVaVoice(Voice& voice, const Block& block);
     void advanceEnvelope(Voice& voice, const Block& block);
     static float pulseSample(double phase, double increment, float width);
     static float sawSample(double phase, double increment);
@@ -323,6 +344,8 @@ private:
     static float mapWaveActual(int index, float normalized);
     static float mapClusterActual(int index, float normalized);
     static float mapNoiseActual(int index, float normalized);
+    static float mapVaActual(int index, float normalized);
+    static float mapFxActual(int index, float normalized, int type);
     float noteFrequency(int note, float detuneSemitones) const;
 
     std::atomic<double> m_sampleRate{48000.0};
@@ -336,6 +359,8 @@ private:
     std::vector<std::unique_ptr<Sample>> m_sampleStorage;
     std::atomic<int> m_instrument{int(Instrument::Fm)};
     std::atomic<int> m_synthEngine{int(SynthEngine::Fm)};
+    std::atomic<int> m_fxType{int(InsertFx::Delay)};
+    std::atomic<float> m_fxParams[4][kSlots];
     std::atomic<int> m_drumActiveMask{0};
     std::atomic<float> m_trackLevel[kTracks];
     std::atomic<float> m_trackPan[kTracks];
@@ -385,6 +410,9 @@ private:
     float m_eqState[kTracks] = {};
     float m_compEnv = 0.0f;
     uint32_t m_breakPhase = 0;
+    float m_fxPhase = 0.0f;
+    float m_crushHold = 0.0f;
+    int m_crushCounter = 0;
 };
 
 }  // namespace nop

@@ -61,6 +61,24 @@ class NopParamsTest {
     }
 
     @Test
+    fun voltRangesMatchTheCore() {
+        assertEquals(0.25f, NopParams.vaShape(0.25f), 1e-6f)
+        assertEquals(0.5f, NopParams.vaDetune(1f), 1e-6f)
+        assertEquals(-0.5f, NopParams.vaDetune(0f), 1e-6f)
+        assertEquals(40f, NopParams.vaCutoff(0f), 1e-4f)
+        assertEquals(18000f, NopParams.vaCutoff(1f), 1e-2f)
+        assertEquals(0.7f, NopParams.vaRes(0.7f), 1e-6f)
+    }
+
+    @Test
+    fun insertFxRangesMatchTheCore() {
+        assertEquals(0.05f, NopParams.fxChorusRate(0f), 1e-6f)
+        assertEquals(5f, NopParams.fxChorusRate(1f), 1e-4f)
+        assertEquals(0.4f, NopParams.fxDrive(0.4f), 1e-6f)
+        assertEquals(0.7f, NopParams.fxAsym(0.7f), 1e-6f)
+    }
+
+    @Test
     fun sequencerRangesMatchTheCore() {
         assertEquals(120f, NopParams.seqBpm(0.4f), 1e-5f)
         assertEquals(40f, NopParams.seqBpm(0f), 1e-5f)

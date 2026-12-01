@@ -137,6 +137,70 @@ TEST_CASE("synth: engine mapping, banks and selection round-trip") {
           doctest::Approx(0.5f));
 }
 
+TEST_CASE("synth: volt VA engine is audible, filtered and stable") {
+    nop::Engine engine;
+    engine.prepare(48000.0, 0.0);
+    engine.setSynthEngine(int(nop::SynthEngine::Va));
+    CHECK(engine.instrument() == nop::Instrument::Va);
+    engine.setLiveLevel(1.0f);
+    engine.setMasterLevel(1.0f);
+    engine.setParam(0, 0.65f);
+    engine.setParam(1, 0.8f);
+    engine.setParam(2, 0.55f);
+    engine.setParam(3, 0.7f);
+    engine.noteOn(57, 1.0f);
+
+    std::vector<float> buffer;
+    render(engine, 19200, buffer);
+    CHECK(finite(buffer));
+    CHECK(rmsOf(buffer) > 0.005);
+    CHECK(zeroCrossings(buffer) > 80);
+
+    engine.setParam(2, 0.0f);
+    engine.setParam(3, 1.0f);
+    render(engine, 19200, buffer);
+    CHECK(finite(buffer));
+    CHECK(rmsOf(buffer) > 0.0005);
+
+    engine.setParam(2, 1.0f);
+    engine.setParam(3, 1.0f);
+    render(engine, 19200, buffer);
+    CHECK(finite(buffer));
+    CHECK(rmsOf(buffer) > 0.0005);
+}
+
+TEST_CASE("synth: volt VA mapping and bank persistence") {
+    nop::Engine engine;
+    engine.prepare(48000.0, 0.0);
+    engine.setSynthEngine(int(nop::SynthEngine::Va));
+    CHECK(engine.synthEngine() == int(nop::SynthEngine::Va));
+    CHECK(engine.instrument() == nop::Instrument::Va);
+    engine.setParam(0, 0.75f);
+    CHECK(engine.actual(0) == doctest::Approx(0.75f));
+    engine.setParam(1, 1.0f);
+    CHECK(engine.actual(1) == doctest::Approx(0.5f));
+    engine.setParam(2, 0.0f);
+    CHECK(engine.actual(2) == doctest::Approx(40.0f));
+    engine.setParam(2, 1.0f);
+    CHECK(engine.actual(2) == doctest::Approx(18000.0f));
+    engine.setParam(3, 0.42f);
+    CHECK(engine.actual(3) == doctest::Approx(0.42f));
+
+    const auto dir =
+        std::filesystem::temp_directory_path() / "nop-volt-project";
+    std::filesystem::remove_all(dir);
+    std::filesystem::create_directories(dir);
+    REQUIRE(engine.saveProject(dir.string()));
+
+    nop::Engine restored;
+    restored.prepare(48000.0, 0.0);
+    REQUIRE(restored.loadProject(dir.string()));
+    CHECK(restored.synthEngine() == int(nop::SynthEngine::Va));
+    CHECK(restored.param(0) == doctest::Approx(0.75f));
+    CHECK(restored.param(2) == doctest::Approx(1.0f));
+    CHECK(restored.param(3) == doctest::Approx(0.42f));
+}
+
 TEST_CASE("synth: wave, cluster and noise are audible and distinct") {
     nop::Engine engine;
     engine.prepare(48000.0, 0.0);
@@ -212,4 +276,63 @@ TEST_CASE("synth: wave and noise banks persist independently") {
     CHECK(restored.param(3) == doctest::Approx(0.22f));
     CHECK(restored.engineParam(int(nop::SynthEngine::Wave), 0) ==
           doctest::Approx(0.71f));
+}
+
+TEST_CASE("fx: delay, chorus, drive and bitcrush are distinct and banks persist") {
+    nop::Engine engine;
+    engine.prepare(48000.0, 0.0);
+    engine.setLiveLevel(1.0f);
+    engine.setMasterLevel(1.0f);
+    engine.noteOn(69, 1.0f);
+
+    std::vector<float> previous;
+    for (int type : {int(nop::InsertFx::Delay),
+                     int(nop::InsertFx::Chorus),
+                     int(nop::InsertFx::Drive),
+                     int(nop::InsertFx::Bitcrush)}) {
+        engine.setFxType(type);
+        std::vector<float> buffer;
+        render(engine, 9600, buffer);
+        CHECK(finite(buffer));
+        CHECK(rmsOf(buffer) > 0.001);
+        if (!previous.empty()) {
+            bool different = false;
+            for (size_t i = 0; i < buffer.size(); ++i) {
+                if (std::abs(buffer[i] - previous[i]) > 1.0e-6f) {
+                    different = true;
+                    break;
+                }
+            }
+            CHECK(different);
+        }
+        previous = buffer;
+    }
+
+    engine.setFxType(int(nop::InsertFx::Chorus));
+    engine.setParam(8, 0.62f);
+    engine.setFxType(int(nop::InsertFx::Drive));
+    engine.setParam(8, 0.91f);
+    engine.setFxType(int(nop::InsertFx::Bitcrush));
+    engine.setParam(8, 0.33f);
+    engine.setParam(9, 0.77f);
+    engine.setFxType(int(nop::InsertFx::Chorus));
+    CHECK(engine.fxType() == int(nop::InsertFx::Chorus));
+    CHECK(engine.param(8) == doctest::Approx(0.62f));
+
+    const auto dir =
+        std::filesystem::temp_directory_path() / "nop-fx-project";
+    std::filesystem::remove_all(dir);
+    std::filesystem::create_directories(dir);
+    REQUIRE(engine.saveProject(dir.string()));
+
+    nop::Engine restored;
+    restored.prepare(48000.0, 0.0);
+    REQUIRE(restored.loadProject(dir.string()));
+    CHECK(restored.fxType() == int(nop::InsertFx::Chorus));
+    CHECK(restored.param(8) == doctest::Approx(0.62f));
+    restored.setFxType(int(nop::InsertFx::Drive));
+    CHECK(restored.param(8) == doctest::Approx(0.91f));
+    restored.setFxType(int(nop::InsertFx::Bitcrush));
+    CHECK(restored.param(8) == doctest::Approx(0.33f));
+    CHECK(restored.param(9) == doctest::Approx(0.77f));
 }
