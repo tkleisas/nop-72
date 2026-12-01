@@ -61,6 +61,19 @@ void header(Canvas& c, std::string_view mode, std::string_view preset,
     c.text(kW - 16 - c.textWidth(bpm, 12), 11, bpm, 12, kDim);
 }
 
+void drawArpChip(Canvas& c, bool on) {
+    const int x = 452;
+    const int y = 6;
+    const int w = 92;
+    const int h = 22;
+    c.fillRect(x, y, w, h, on ? rgba(0x14, 0x1d, 0x18)
+                              : rgba(0x0d, 0x11, 0x16));
+    c.strokeRect(x, y, w, h, on ? kMint : kRule, 1);
+    c.fillCircle(x + 10, y + h / 2, 3, on ? kMint : kFaint);
+    c.text(x + 18, y + 5, on ? "ARP ON" : "ARP OFF", 10,
+           on ? kMint : kDim, FW::Medium);
+}
+
 void tabs(Canvas& c, int active, const std::string_view names[4]) {
     constexpr Color colors[4] = {kBlue, kMint, kBone, kAmber};
     for (int i = 0; i < 4; ++i) {
@@ -1366,6 +1379,8 @@ void Screen::draw(Canvas& canvas, const Engine& engine, uint64_t nowMs) {
             drawSynth(canvas, engine, nowMs);
             break;
     }
+    const auto& seq = engine.sequencer();
+    drawArpChip(canvas, seq.enabled() && seq.type() == SeqType::Arp);
 }
 
 void Screen::drawSynth(Canvas& c, const Engine& engine,

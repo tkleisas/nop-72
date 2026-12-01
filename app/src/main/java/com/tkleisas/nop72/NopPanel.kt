@@ -278,6 +278,13 @@ private class PanelGeometry(val w: Float, val h: Float) {
             p.y >= top && p.y <= top + 60f
     }
 
+    fun arpChipAt(p: Offset): Boolean {
+        if (!screen.contains(p.x, p.y)) return false
+        val sx = (p.x - screen.left) / screen.width() * 640f
+        val sy = (p.y - screen.top) / screen.height() * 320f
+        return sx >= 452f && sx <= 544f && sy >= 6f && sy <= 28f
+    }
+
     fun tapeTrickAt(p: Offset, mode: Int): Int {
         if (mode != 1 || !screen.contains(p.x, p.y)) return -1
         val sx = (p.x - screen.left) / screen.width() * 640f
@@ -403,6 +410,7 @@ internal fun NopPanel(
     onMidiMenu: () -> Unit,
     onTapeTrick: (Int) -> Unit,
     onCycleFx: () -> Unit,
+    onToggleArp: () -> Unit,
     onSelectMode: (Int) -> Unit,
     onSelectTab: (Int) -> Unit,
     onLoop: () -> Unit,
@@ -527,6 +535,13 @@ internal fun NopPanel(
                                             if (geometry.midiStatusAt(pos)) {
                                                 active[id] = Touch.Button
                                                 onMidiMenu()
+                                                haptic()
+                                                change.consume()
+                                                continue
+                                            }
+                                            if (geometry.arpChipAt(pos)) {
+                                                active[id] = Touch.Button
+                                                onToggleArp()
                                                 haptic()
                                                 change.consume()
                                                 continue

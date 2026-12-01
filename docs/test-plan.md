@@ -22,7 +22,7 @@ drive the core UI model and golden frames, not Compose internals.
 | FX / mixer | delay/chorus/drive/bitcrush audibility and distinctness, per-FX banks, impulse and tail, wet/dry, limiter ceiling, max-feedback stability, gain law |
 | Sequencer | step timing, swing, length, arp/tombola bounds, determinism |
 | State | JSON round-trip, version migration, malformed input, missing tape files, portable zip round-trip, traversal/oversize rejection, rollback, recording journal replay/torn-tail handling |
-| UI core | screen golden-frame hash, page state, encoder acceleration, hit map, layout invariants, cassette/playhead and solo-warning state |
+| UI core | screen golden-frame hash, page state, encoder acceleration, hit map, layout invariants, cassette/playhead, solo-warning and global-ARP-chip state |
 | Kotlin | gesture math, persistence, MIDI selection, permissions, project archive validation; Compose UI tests |
 | Plugin | host state, automation, MIDI, transport, 44.1/48/96, pluginval |
 | Performance | offline real-time factor, zero allocations in render |

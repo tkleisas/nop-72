@@ -104,7 +104,7 @@ note input is available on desktop.
 | Page | Content |
 |---|---|
 | Boot | NOP-72 wordmark, “6 VOICE DIGITAL TAPE MACHINE”, self-test lines |
-| SYNTH T1 | engine graphic + four parameters (FM operators, pulse scope, string) |
+| SYNTH T1 | engine graphic + four parameters; global ARP status chip in the header |
 | SYNTH T2 | ADSR graph with live stage dot + four values |
 | SYNTH T3 | effect graphic + four parameters |
 | SYNTH T4 | LFO shape/phase + destination + amount |
@@ -134,8 +134,10 @@ relabels them 9–16. The keyboard writes the note, and pressing the selected
 step again clears it. In ENDLESS, REC starts a four-bar capture. The ARP and TOMBO
 pages follow held keyboard notes. Arp and tombola run free from the BPM
 clock as soon as keys are held, with or without the tape transport; pattern
-and endless need transport. The sequencer remains active after leaving SEQ;
-tapping the SEQ or ARP mode key again toggles it off.
+and endless need transport. The sequencer remains active after leaving SEQ.
+The `ARP ON/OFF` chip in the screen header is a global control: tap it on any
+screen to switch the arpeggiator on or off without navigating. Tapping the
+SEQ or ARP mode key again toggles the sequencer.
 
 FM topology changes animate: the four operator hexagons glide between SERIAL,
 PARALLEL, TWIN and STACK positions, and the connection lines cross-fade.

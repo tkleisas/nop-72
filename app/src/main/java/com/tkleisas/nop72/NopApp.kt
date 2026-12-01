@@ -552,6 +552,15 @@ fun NopApp() {
         }
     }
 
+    fun toggleArp() {
+        val on = !(native.seqEnabled() && native.seqType() == 2)
+        if (on) native.setSeqType(2)
+        native.setSeqEnabled(on)
+        ui.seqEnabled = on
+        Toast.makeText(context, if (on) "ARP ON" else "ARP OFF",
+            Toast.LENGTH_SHORT).show()
+    }
+
     fun toggleLoop() {
         ui.loop = !native.tapeLoop()
         native.setTapeLoop(ui.loop)
@@ -940,6 +949,7 @@ fun NopApp() {
         },
         onCycleEngine = { cycleSynthEngine() },
         onCycleFx = { cycleFx() },
+        onToggleArp = { toggleArp() },
         onProjectMenu = { showProjectMenu = true },
         onMidiMenu = { showMidiMenu = true },
         onTapeTrick = { tapeTrick(it) },

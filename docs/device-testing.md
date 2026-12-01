@@ -43,6 +43,16 @@ $ADB shell input motionevent UP 800 650
   follow-up: connect a BLE-MIDI keyboard, verify service discovery, CCCD
   notifications and note/sustain input.
 
+## Release 0.1.0 results (2026-12-01)
+
+- The `ARP OFF` chip in the screen header toggles to `ARP ON` on SYNTH and
+  stays on while navigating to TAPE. Holding C3 on TAPE with ARP enabled
+  produced RMS 0.0666, 0.0635 and 0.0460 with no xruns, confirming the arp
+  runs outside the ARP screen.
+- The chip is tappable from every screen and the ARP state persists in the
+  project. Final phone project: engine VOLT, insert FX DELAY, arp off,
+  no mutes/solos, tape speed 1.00×, loop off, BITS/BREAK off.
+
 ## Slice 16 results (2026-12-01)
 
 - T1 now cycles through VOLT after NOISE. The VOLT page draws three detuned

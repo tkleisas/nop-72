@@ -263,3 +263,31 @@ TEST_CASE("screen: insert FX pages are deterministic and animate") {
         CHECK(litPixels(a) > 1000);
     }
 }
+
+TEST_CASE("screen: global arp chip follows the arp enable state") {
+    nop::Engine engine;
+    engine.prepare(48000.0, 0.0);
+    engine.sequencer().setType(nop::SeqType::Arp);
+    nop::ui::Screen screen;
+    screen.setMode(nop::ui::Mode::Synth);
+    screen.setPage(nop::ui::SynthPage::Fm);
+    screen.begin(0);
+
+    engine.sequencer().setEnabled(false);
+    nop::ui::Canvas off(640, 320);
+    screen.draw(off, engine, 2000);
+
+    engine.sequencer().setEnabled(true);
+    nop::ui::Canvas on(640, 320);
+    screen.draw(on, engine, 2000);
+    CHECK(off.hash() != on.hash());
+
+    screen.setMode(nop::ui::Mode::Tape);
+    nop::ui::Canvas tapeOff(640, 320);
+    engine.sequencer().setEnabled(false);
+    screen.draw(tapeOff, engine, 2000);
+    nop::ui::Canvas tapeOn(640, 320);
+    engine.sequencer().setEnabled(true);
+    screen.draw(tapeOn, engine, 2000);
+    CHECK(tapeOff.hash() != tapeOn.hash());
+}
