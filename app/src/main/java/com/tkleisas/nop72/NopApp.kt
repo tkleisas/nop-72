@@ -6,6 +6,10 @@ import android.provider.OpenableColumns
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -17,12 +21,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.isActive
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 internal class NopUiState {
     val pages = (0 until 4).map { page ->
@@ -172,6 +180,7 @@ fun NopApp() {
         }
     }
     var resumed by remember { mutableStateOf(false) }
+    var showProjectMenu by remember { mutableStateOf(false) }
 
     fun applyPage(page: Int) {
         for (i in 0..3) native.setParam(page * 4 + i, ui.pages[page][i])
@@ -546,6 +555,96 @@ fun NopApp() {
         Toast.makeText(context, "ENGINE: $name", Toast.LENGTH_SHORT).show()
     }
 
+    fun defaultArchiveName(): String {
+        val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
+        return "NOP72-$stamp.zip"
+    }
+
+    fun exportProject(uri: Uri) {
+        val temp = File(context.cacheDir, "nop72-export.zip")
+        try {
+            native.transportStop()
+            native.record(false)
+            native.setSeqRecording(false)
+            ui.playing = false
+            ui.recording = false
+            ui.seqRecording = false
+            if (!native.saveProject(projectDir)) {
+                throw IllegalStateException("save failed")
+            }
+            ProjectArchive.write(File(projectDir), temp)
+            context.contentResolver.openOutputStream(uri)?.use { output ->
+                temp.inputStream().use { input -> input.copyTo(output) }
+            } ?: throw IllegalStateException("no output stream")
+            Toast.makeText(context, "PROJECT EXPORTED", Toast.LENGTH_SHORT)
+                .show()
+        } catch (e: Exception) {
+            Toast.makeText(context, "EXPORT FAILED", Toast.LENGTH_SHORT).show()
+        } finally {
+            temp.delete()
+        }
+    }
+
+    fun importProject(uri: Uri) {
+        val temp = File(context.cacheDir, "nop72-import.zip")
+        val staging = File(context.filesDir, "project-import")
+        val backup = File(context.filesDir, "project-backup")
+        val project = File(projectDir)
+        var stopped = false
+        try {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                temp.outputStream().use { output -> input.copyTo(output) }
+            } ?: throw IllegalStateException("no input stream")
+            ProjectArchive.extract(temp, staging)
+
+            native.stop()
+            stopped = true
+            native.transportStop()
+            native.record(false)
+            native.setSeqRecording(false)
+            ui.playing = false
+            ui.recording = false
+            ui.seqRecording = false
+            native.saveProject(projectDir)
+
+            backup.deleteRecursively()
+            if (project.exists() && !project.renameTo(backup)) {
+                throw IllegalStateException("cannot back up project")
+            }
+            if (!staging.renameTo(project)) {
+                if (backup.exists()) backup.renameTo(project)
+                throw IllegalStateException("cannot install project")
+            }
+            if (!native.loadProject(projectDir)) {
+                throw IllegalStateException("invalid project")
+            }
+            syncFromEngine()
+            native.setMode(ui.mode)
+            native.setInstrument(if (ui.mode == 3) 3 else ui.synthEngine)
+            native.setPage(ui.page)
+            native.setArmedTrack(ui.armedTrack)
+            native.setSeqEnabled(ui.seqEnabled)
+            native.setDrumPad(ui.selectedPad)
+            native.start()
+            stopped = false
+            backup.deleteRecursively()
+            Toast.makeText(context, "PROJECT IMPORTED", Toast.LENGTH_SHORT)
+                .show()
+        } catch (e: Exception) {
+            try {
+                project.deleteRecursively()
+                if (backup.exists()) backup.renameTo(project)
+                if (native.loadProject(projectDir)) syncFromEngine()
+            } catch (_: Exception) {
+            }
+            Toast.makeText(context, "IMPORT FAILED", Toast.LENGTH_SHORT).show()
+        } finally {
+            if (stopped) native.start()
+            temp.delete()
+            staging.deleteRecursively()
+        }
+    }
+
     LaunchedEffect(Unit) {
         val loaded = native.loadProject(projectDir)
         if (loaded) syncFromEngine() else applyAllPages()
@@ -644,6 +743,16 @@ fun NopApp() {
         if (uri != null) importSampleFromUri(pendingSamplePad, uri)
     }
 
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri != null) exportProject(uri)
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) importProject(uri)
+    }
+
     LaunchedEffect(resumed, native, bitmap) {
         if (!resumed) return@LaunchedEffect
         while (isActive) {
@@ -679,6 +788,7 @@ fun NopApp() {
             samplePicker.launch(arrayOf("audio/*", "application/octet-stream"))
         },
         onCycleEngine = { cycleSynthEngine() },
+        onProjectMenu = { showProjectMenu = true },
         onSelectSeqCell = { step, track ->
             if (step == ui.selectedStep && track == ui.armedTrack) {
                 native.setSeqStep(track, step, -1)
@@ -730,4 +840,38 @@ fun NopApp() {
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
         },
     )
+
+    if (showProjectMenu) {
+        AlertDialog(
+            onDismissRequest = { showProjectMenu = false },
+            containerColor = Color(0xFF101318),
+            titleContentColor = Color(0xFFE9F2F3),
+            textContentColor = Color(0xFF7E8B96),
+            title = { Text("PROJECT ARCHIVE") },
+            text = {
+                Text("Export the tape, samples and settings as a zip, or " +
+                    "import one. Import replaces the current project.")
+            },
+            confirmButton = {
+                TextButton(
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = Color(0xFF7CFFB2)),
+                    onClick = {
+                        showProjectMenu = false
+                        exportLauncher.launch(defaultArchiveName())
+                    }) { Text("EXPORT") }
+            },
+            dismissButton = {
+                TextButton(
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = Color(0xFFFFB15C)),
+                    onClick = {
+                        showProjectMenu = false
+                        importLauncher.launch(
+                            arrayOf("application/zip",
+                                "application/octet-stream"))
+                    }) { Text("IMPORT") }
+            },
+        )
+    }
 }

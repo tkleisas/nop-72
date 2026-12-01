@@ -971,7 +971,7 @@ void Screen::drawSynth(Canvas& c, const Engine& engine,
 
 void Screen::drawTape(Canvas& c, const Engine& engine, uint64_t) const {
     c.clear(kBg);
-    header(c, "TAPE", "PROJECT", "A / 00:00:00", bpmText(engine));
+    header(c, "TAPE", "PROJECT / TAP", "A / 00:00:00", bpmText(engine));
     constexpr std::string_view tabNames[4] = {"TRK 1", "TRK 2", "TRK 3",
                                               "TRK 4"};
     tabs(c, engine.armedTrack(), tabNames);

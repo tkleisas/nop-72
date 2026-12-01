@@ -271,6 +271,13 @@ private class PanelGeometry(val w: Float, val h: Float) {
         return if (sx < x + 32f && sy < y + 24f) Pair(step, track) else null
     }
 
+    fun projectHeaderAt(p: Offset, mode: Int): Boolean {
+        if (mode != 1 || !screen.contains(p.x, p.y)) return false
+        val sx = (p.x - screen.left) / screen.width() * 640f
+        val sy = (p.y - screen.top) / screen.height() * 320f
+        return sx >= 70f && sx <= 240f && sy <= 34f
+    }
+
     fun synthEngineAt(p: Offset, mode: Int, page: Int): Boolean {
         if (mode != 0 || page != 0) return false
         if (!screen.contains(p.x, p.y)) return false
@@ -366,6 +373,7 @@ internal fun NopPanel(
     onSelectSeqCell: (Int, Int) -> Unit,
     onSelectEndlessCell: (Int) -> Unit,
     onCycleEngine: () -> Unit,
+    onProjectMenu: () -> Unit,
     onSelectMode: (Int) -> Unit,
     onSelectTab: (Int) -> Unit,
     onLoop: () -> Unit,
@@ -483,6 +491,14 @@ internal fun NopPanel(
                                             if (note != null) {
                                                 active[id] = Touch.Key(note)
                                                 pressNote(note)
+                                                haptic()
+                                                change.consume()
+                                                continue
+                                            }
+                                            if (geometry.projectHeaderAt(
+                                                    pos, ui.mode)) {
+                                                active[id] = Touch.Button
+                                                onProjectMenu()
                                                 haptic()
                                                 change.consume()
                                                 continue

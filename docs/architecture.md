@@ -135,7 +135,12 @@ architecture remains an option if the screen renderer outgrows the bitmap.
   cannot reasonably carry 138 MB of PCM. The tape UUID keeps projects
   distinct; missing folders load as an empty tape.
 - A headless plugin check exercises state, automation, MIDI, host transport
-  sync, tape recording, sidecar save/restore and screen rendering.
+  sync, tape recording, sidecar save/restore, portable archive export and
+  screen rendering.
+- Android project archives are flat zips read/written by `ProjectArchive`.
+  Import rejects path separators, traversal names, more than 64 entries or
+  more than 512 MB, requires `project.json`, and swaps through a staging
+  directory with backup rollback.
 
 ## Project state
 
@@ -182,8 +187,10 @@ reimplementation unless the license decision is explicit.
 6. **Slice 6 — mixer (done)**: metering, mute/solo, tilt EQ, drive and a
    master compressor.
 7. **Slice 7 — engines (done)**: PULSE and STRING join FM with independent
-   parameter banks. Portable project export, MIDI USB/BLE and pluginval
-   remain.
+   parameter banks.
+8. **Slice 8 — archives (done)**: portable JSON+PCM+samples zip export on
+   Android and VST3/standalone, with validated Android import and rollback.
+   MIDI USB/BLE and pluginval remain.
 
 The tape returns through per-track level, tilt EQ and pan before the live
 synth is mixed in. The master path applies tanh drive, a stereo-linked peak

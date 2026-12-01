@@ -133,6 +133,33 @@ Nop72AudioProcessorEditor::Nop72AudioProcessorEditor(
     m_tapeTrack.addItemList({"TRK 1", "TRK 2", "TRK 3", "TRK 4"}, 1);
     addAndMakeVisible(m_tapeTrack);
 
+    m_exportButton.setColour(juce::TextButton::buttonColourId,
+                             juce::Colour(0xff1b232b));
+    m_exportButton.setColour(juce::TextButton::textColourOffId, kInk);
+    m_exportButton.onClick = [this] {
+        m_exportChooser = std::make_unique<juce::FileChooser>(
+            "Export NOP-72 project",
+            juce::File::getSpecialLocation(
+                juce::File::userDocumentsDirectory)
+                .getChildFile("NOP72-project.zip"),
+            "*.zip");
+        m_exportChooser->launchAsync(
+            juce::FileBrowserComponent::saveMode |
+                juce::FileBrowserComponent::canSelectFiles,
+            [this](const juce::FileChooser& chooser) {
+                auto file = chooser.getResult();
+                if (file == juce::File()) return;
+                if (!file.hasFileExtension("zip")) {
+                    file = file.withFileExtension("zip");
+                }
+                const bool ok =
+                    m_processor.exportProjectArchive(file);
+                m_exportButton.setButtonText(ok ? "EXPORTED" : "FAILED");
+                m_exportFlashFrames = 60;
+            });
+    };
+    addAndMakeVisible(m_exportButton);
+
     auto& tapeState = owner.apvts();
     m_tapePlayAttachment = std::make_unique<ButtonAttachment>(
         tapeState, "tapePlay", m_tapePlay);
@@ -234,6 +261,7 @@ void Nop72AudioProcessorEditor::resized() {
     m_tapeTrackLabel.setBounds(932, 332, 70, 18);
     m_tapeTrack.setBounds(1014, 330, 134, 24);
     m_tapePositionLabel.setBounds(1070, 100, 78, 20);
+    m_exportButton.setBounds(1040, 356, 132, 24);
 }
 
 void Nop72AudioProcessorEditor::timerCallback() {
@@ -244,6 +272,12 @@ void Nop72AudioProcessorEditor::timerCallback() {
         juce::String(total / 60) + ":" +
             juce::String(total % 60).paddedLeft('0', 2),
         juce::dontSendNotification);
+    if (m_exportFlashFrames > 0) {
+        --m_exportFlashFrames;
+        if (m_exportFlashFrames == 0) {
+            m_exportButton.setButtonText("EXPORT ZIP");
+        }
+    }
     refreshScreen();
 }
 

@@ -34,6 +34,17 @@ sleep 3
 $ADB shell input motionevent UP 800 650
 ```
 
+## Slice 8 results (2026-12-01)
+
+- Tapping `PROJECT / TAP` opened the archive sheet. Export produced
+  `NOP72-20261201-0914.zip` in Downloads (215 KB).
+- Switched the synth engine to STRING and saved, then imported the earlier
+  archive. The app replaced the project, showed `PROJECT IMPORTED`, restarted
+  audio and restored the archived PULSE width 53% state.
+- The JVM tests cover zip round-trip, missing `project.json`, nested paths and
+  path traversal. The VST3 check exports and inspects an archive containing
+  `project.json` and `tape1.pcm`.
+
 ## Slice 7 results (2026-11-30)
 
 - The T1 engine badge (or Shift + T1) cycles FM → PULSE → STRING. PULSE

@@ -209,6 +209,29 @@ bool Nop72AudioProcessor::saveTapeSidecar() {
         directory.getFullPathName().toStdString(), false);
 }
 
+bool Nop72AudioProcessor::exportProjectArchive(const juce::File& destination) {
+    ensureTapeId();
+    pushParameters();
+    {
+        const juce::ScopedLock lock(getCallbackLock());
+        if (!saveTapeSidecar()) return false;
+    }
+    const auto directory = tapeDirectory();
+    if (!directory.isDirectory()) return false;
+
+    juce::ZipFile::Builder builder;
+    const auto files = directory.findChildFiles(
+        juce::File::findFiles, false, "*");
+    for (const auto& file : files) {
+        if (file.getFileName().endsWithIgnoreCase(".zip")) continue;
+        builder.addFile(file, 6, file.getFileName());
+    }
+    if (destination.existsAsFile()) destination.deleteFile();
+    auto output = destination.createOutputStream();
+    if (!output) return false;
+    return builder.writeToStream(*output, nullptr);
+}
+
 void Nop72AudioProcessor::loadTapeSidecar() {
     const auto directory = tapeDirectory();
     if (!directory.isDirectory()) return;

@@ -99,8 +99,7 @@ Tape tricks are non-destructive playback modifiers:
   direction and armed track; the Android app saves on pause and restores the
   tape on a cold launch.
 
-Still next: reverse recording, lift/split/drop, tape break/bits, and the
-continuous PCM mirror writer.
+Still next: tape break/bits and the continuous PCM mirror writer.
 
 ## Persistence
 
@@ -118,8 +117,11 @@ project/
   tape. Missing files load as silence.
 - JSON carries loop points, speed, pan/levels, markers, and the undo-disabled
   edit state.
-- Export builds a WAV/Ogg from the live engine offline; it never touches the
-  playing tape.
+- Export builds a portable zip of `project.json`, `tapeN.pcm` and user
+  samples. On Android, tap the `PROJECT / TAP` header on the TAPE screen to
+  export or import; import validates top-level names, stages the files and
+  swaps the project directory with rollback on failure. The VST3/standalone
+  `EXPORT ZIP` button writes the same sidecar contents.
 - VST3 and standalone enable the same four-track, six-minute tape. Plugin
   state stores a `tapeId`; the folder `<user data>/NOP-72/Tape/<tapeId>/`
   holds `project.json`, `tapeN.pcm` and any sample sidecars. State does not

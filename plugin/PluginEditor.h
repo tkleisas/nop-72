@@ -52,6 +52,9 @@ private:
     juce::Label m_tapeSpeedLabel;
     juce::Label m_tapeTrackLabel;
     juce::Label m_tapePositionLabel;
+    juce::TextButton m_exportButton{"EXPORT ZIP"};
+    std::unique_ptr<juce::FileChooser> m_exportChooser;
+    int m_exportFlashFrames = 0;
 
     using ButtonAttachment =
         juce::AudioProcessorValueTreeState::ButtonAttachment;

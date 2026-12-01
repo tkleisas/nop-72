@@ -45,6 +45,7 @@ public:
 
     // Test hook: redirect the PCM sidecar away from the user data directory.
     void setTapeRootForTest(const juce::File& root) { m_tapeRoot = root; }
+    bool exportProjectArchive(const juce::File& destination);
     juce::File tapeDirectory() const {
         return m_tapeId.isEmpty() ? juce::File()
                                   : m_tapeRoot.getChildFile(m_tapeId);
