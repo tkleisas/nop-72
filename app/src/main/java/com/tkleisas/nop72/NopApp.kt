@@ -1,7 +1,10 @@
 package com.tkleisas.nop72
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.provider.OpenableColumns
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -24,6 +27,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.isActive
@@ -165,6 +169,7 @@ fun NopApp() {
     val context = LocalContext.current
     val native = remember { Native() }
     val midiInput = remember { MidiInput(context, native) }
+    val bleMidi = remember { BleMidiInput(context, native) }
     val bitmap = remember {
         android.graphics.Bitmap.createBitmap(
             640, 320, android.graphics.Bitmap.Config.ARGB_8888)
@@ -184,6 +189,15 @@ fun NopApp() {
     }
     var resumed by remember { mutableStateOf(false) }
     var showProjectMenu by remember { mutableStateOf(false) }
+    var showMidiMenu by remember { mutableStateOf(false) }
+    val blePermissions = remember {
+        if (Build.VERSION.SDK_INT >= 31) {
+            arrayOf(Manifest.permission.BLUETOOTH_SCAN,
+                Manifest.permission.BLUETOOTH_CONNECT)
+        } else {
+            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+        }
+    }
 
     fun applyPage(page: Int) {
         for (i in 0..3) native.setParam(page * 4 + i, ui.pages[page][i])
@@ -662,6 +676,48 @@ fun NopApp() {
         }
     }
 
+    fun startBleMidi() {
+        val started = bleMidi.start(
+            onNote = { note, on ->
+                ui.pressedNotes = if (on) {
+                    ui.pressedNotes + note
+                } else {
+                    ui.pressedNotes - note
+                }
+            },
+            onStatus = { message ->
+                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            },
+            onAllNotesOff = { ui.pressedNotes = emptySet() },
+        )
+        if (!started) {
+            Toast.makeText(context, "BLE MIDI UNAVAILABLE",
+                Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    val blePermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+        if (grants.isNotEmpty() && grants.values.all { it }) {
+            startBleMidi()
+        } else {
+            Toast.makeText(context, "BLUETOOTH PERMISSION DENIED",
+                Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun requestBleMidi() {
+        val missing = blePermissions.filter {
+            ContextCompat.checkSelfPermission(context, it) !=
+                PackageManager.PERMISSION_GRANTED
+        }
+        if (missing.isEmpty()) {
+            startBleMidi()
+        } else {
+            blePermissionLauncher.launch(missing.toTypedArray())
+        }
+    }
+
     LaunchedEffect(Unit) {
         val loaded = native.loadProject(projectDir)
         if (loaded) {
@@ -709,6 +765,7 @@ fun NopApp() {
                 Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> {
                     resumed = false
                     midiInput.stop()
+                    bleMidi.stop()
                     ui.pressedNotes = emptySet()
                     ui.playing = false
                     ui.recording = false
@@ -745,6 +802,7 @@ fun NopApp() {
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             midiInput.stop()
+            bleMidi.stop()
             native.close()
         }
     }
@@ -844,6 +902,7 @@ fun NopApp() {
         },
         onCycleEngine = { cycleSynthEngine() },
         onProjectMenu = { showProjectMenu = true },
+        onMidiMenu = { showMidiMenu = true },
         onSelectSeqCell = { step, track ->
             if (step == ui.selectedStep && track == ui.armedTrack) {
                 native.setSeqStep(track, step, -1)
@@ -895,6 +954,36 @@ fun NopApp() {
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
         },
     )
+
+    if (showMidiMenu) {
+        AlertDialog(
+            onDismissRequest = { showMidiMenu = false },
+            containerColor = Color(0xFF101318),
+            titleContentColor = Color(0xFFE9F2F3),
+            textContentColor = Color(0xFF7E8B96),
+            title = { Text("MIDI") },
+            text = {
+                Text("USB controllers connect automatically. Scan for a " +
+                    "BLE MIDI device advertising the standard service. " +
+                    "Bluetooth permissions are needed for the scan.")
+            },
+            confirmButton = {
+                TextButton(
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = Color(0xFF7CFFB2)),
+                    onClick = {
+                        showMidiMenu = false
+                        requestBleMidi()
+                    }) { Text("SCAN BLE") }
+            },
+            dismissButton = {
+                TextButton(
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = Color(0xFF7E8B96)),
+                    onClick = { showMidiMenu = false }) { Text("CLOSE") }
+            },
+        )
+    }
 
     if (showProjectMenu) {
         AlertDialog(

@@ -150,7 +150,11 @@ through `UsbManager`, opens the first device output port and feeds bytes into
 velocity-zero note off), sustain pedal and all-notes-off; real-time bytes are
 ignored and split packets are buffered. Parsed events are posted to the main
 thread so both the JNI note path and the Compose key highlights stay on the UI
-thread. BLE MIDI remains a separate GATT transport.
+thread. `BleMidiInput` is a user-initiated GATT transport: it scans for the
+standard MIDI service, enables notifications on the data characteristic and
+strips BLE timestamps with `BleMidiPacketParser` before feeding the same MIDI
+parser. The 13-bit timestamp header is not used for scheduling; packets are
+played on arrival.
 
 ## Project state
 
@@ -200,13 +204,17 @@ reimplementation unless the license decision is explicit.
    parameter banks.
 8. **Slice 8 — archives (done)**: portable JSON+PCM+samples zip export on
    Android and VST3/standalone, with validated Android import and rollback.
-9. **Slice 9 — MIDI (in progress)**: class-compliant USB MIDI input with a
-   JVM-tested running-status parser.
+9. **Slice 9 — MIDI (done)**: USB and BLE-MIDI input with JVM-tested
+   running-status and BLE timestamp parsers.
 10. **Slice 10 — recovery (done)**: recording journal mirrored by a
     background thread and replayed after a crash.
 11. **Slice 11 — tape FX (done)**: BITS and BREAK.
 12. **Validation (done)**: pluginval strictness 5 passes at 44.1/48/96 kHz
-    and the default block sizes. BLE MIDI remains.
+    and the default block sizes.
+
+The original roadmap is complete. Future work is optional: a user drum-kit
+browser, VST3 engine selection/import, a sample recorder and broader
+accessibility.
 
 Tape playback optionally passes through a bit-depth quantizer (BITS) and a
 4.5 Hz hard dropout gate (BREAK) before the per-track level, tilt EQ and pan.

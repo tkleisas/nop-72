@@ -116,8 +116,9 @@ test from day one. Also assert:
 - UI: FM/ENV/FX/LFO, TAPE and MIXER pages on the phone; T1–T4 page/track
   switching; snapshots.
 - Plugin: FM parameters, MIDI, audio and state restore.
-- MIDI: USB permission/connect path is manual hardware testing; the
-  platform-free parser is covered by JVM tests.
+- MIDI: USB/BLE connect paths are manual hardware testing; the platform-free
+  MIDI and BLE packet parsers are covered by JVM tests. BLE runs a filtered
+  15-second scan for the standard service.
 
 ## CI
 

@@ -34,6 +34,15 @@ sleep 3
 $ADB shell input motionevent UP 800 650
 ```
 
+## Slice 12 results (2026-12-01)
+
+- Tapping the top-right `MIDI` label opened the MIDI sheet. `SCAN BLE`
+  requested Bluetooth scan/connect permissions, granted them, started a
+  filtered scan and timed out cleanly with no BLE-MIDI device present.
+- No BLE MIDI controller was available for an end-to-end note test. Hardware
+  follow-up: connect a BLE-MIDI keyboard, verify service discovery, CCCD
+  notifications and note/sustain input.
+
 ## Plugin validation (2026-12-01)
 
 - pluginval 1.0.4, strictness 5, all default sample rates (44.1/48/96 kHz)

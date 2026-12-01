@@ -271,6 +271,13 @@ private class PanelGeometry(val w: Float, val h: Float) {
         return if (sx < x + 32f && sy < y + 24f) Pair(step, track) else null
     }
 
+    fun midiStatusAt(p: Offset): Boolean {
+        val left = body.right - 330f
+        val top = body.top
+        return p.x >= left && p.x <= body.right - 8f &&
+            p.y >= top && p.y <= top + 60f
+    }
+
     fun projectHeaderAt(p: Offset, mode: Int): Boolean {
         if (mode != 1 || !screen.contains(p.x, p.y)) return false
         val sx = (p.x - screen.left) / screen.width() * 640f
@@ -374,6 +381,7 @@ internal fun NopPanel(
     onSelectEndlessCell: (Int) -> Unit,
     onCycleEngine: () -> Unit,
     onProjectMenu: () -> Unit,
+    onMidiMenu: () -> Unit,
     onSelectMode: (Int) -> Unit,
     onSelectTab: (Int) -> Unit,
     onLoop: () -> Unit,
@@ -491,6 +499,13 @@ internal fun NopPanel(
                                             if (note != null) {
                                                 active[id] = Touch.Key(note)
                                                 pressNote(note)
+                                                haptic()
+                                                change.consume()
+                                                continue
+                                            }
+                                            if (geometry.midiStatusAt(pos)) {
+                                                active[id] = Touch.Button
+                                                onMidiMenu()
                                                 haptic()
                                                 change.consume()
                                                 continue
@@ -955,7 +970,7 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
         weight = NopFontWeight.Medium, spacing = 0.10f)
     label(r, "DIGITAL TAPE INSTRUMENT", brandX,
         brandY + t.tiny * 1.35f, t.tiny, NopColors.dim, spacing = 0.10f)
-    label(r, "6 VOICE / 4 TRACK / 48K", body.right - 24f,
+    label(r, "6 VOICE / 4 TRACK / 48K / MIDI", body.right - 24f,
         body.top + 18f, t.small, NopColors.dim, APaint.Align.RIGHT,
         spacing = 0.06f)
 
