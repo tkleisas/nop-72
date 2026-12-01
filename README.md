@@ -43,8 +43,8 @@ reloads from disk. Barlow display face and vector symbol keys.*
 
 ## The instrument
 
-- **SYNTH engines, one at a time.** Tap the engine badge on `T1` to cycle
-  **FM**, **PULSE** and **STRING**. FM is six-voice four-operator FM with an
+- **SYNTH engines, one at a time.** Tap the engine badge on `T1` (or press
+  Shift + T1) to cycle **FM**, **PULSE** and **STRING**. FM is six-voice four-operator FM with an
   animated signal-flow view. PULSE is a three-oscillator pulse with sub and a
   tone filter. STRING is a six-voice Karplus-Strong pluck. Each engine has its
   own four parameter values.

@@ -144,6 +144,14 @@ void pageFooter(Canvas& c, const Engine& engine, std::string_view pageName) {
     smallFooter(c, kAmber, 520, "SLICE", "01");
 }
 
+void engineBadge(Canvas& c, int x, int y, std::string_view name,
+                 Color color) {
+    c.fillRect(x, y, 116, 34, rgba(0x0d, 0x11, 0x16));
+    c.strokeRect(x, y, 116, 34, color, 2);
+    c.text(x + 10, y + 7, name, 15, color, FW::Medium);
+    c.text(x + 10, y + 22, "TAP TO SWITCH", 8, kFaint);
+}
+
 void drawFmPage(Canvas& c, const Engine& engine, float morph) {
     header(c, "SYNTH", "FM", "A / 00:00:00", bpmText(engine));
     constexpr std::string_view tabNames[4] = {"ENGINE", "ENV", "FX", "LFO"};
@@ -214,11 +222,10 @@ void drawFmPage(Canvas& c, const Engine& engine, float morph) {
         centered(c, int(opX[i]), int(opY[i]) - 8, number, 16, opColors[i],
                  FW::Medium);
     }
-    c.text(sx + 10, sy + 9, "FM", 14, kBlue);
+    engineBadge(c, sx + 8, sy + 6, "FM", kBlue);
     c.fillRect(sx + sw - 46, sy + 7, 38, 16, rgba(0x0d, 0x11, 0x16));
     c.strokeRect(sx + sw - 46, sy + 7, 38, 16, kRule, 2);
     c.text(sx + sw - 38, sy + 9, "T1", 12, kBone, FW::Medium);
-    c.text(sx + sw - 150, sy + sh - 18, "TAP BADGE = ENGINE", 9, kFaint);
 
     constexpr std::string_view names[4] = {"FM AMT", "RATIO", "TOPOLOGY",
                                            "DETUNE"};
@@ -772,10 +779,7 @@ void drawPulsePage(Canvas& c, const Engine& engine, float morph) {
     c.fillRect(sx, sy, sw, sh, rgba(0x08, 0x0b, 0x0f));
     c.strokeRect(sx, sy, sw, sh, kRuleSoft, 2);
 
-    c.fillRect(sx + 8, sy + 7, 60, 22, rgba(0x0d, 0x11, 0x16));
-    c.strokeRect(sx + 8, sy + 7, 60, 22, kBlue, 2);
-    c.text(sx + 14, sy + 11, "PULSE", 12, kBlue, FW::Medium);
-    c.text(sx + 78, sy + 9, "TAP BADGE = ENGINE", 9, kFaint);
+    engineBadge(c, sx + 8, sy + 6, "PULSE", kBlue);
     c.fillRect(sx + sw - 46, sy + 7, 38, 16, rgba(0x0d, 0x11, 0x16));
     c.strokeRect(sx + sw - 46, sy + 7, 38, 16, kRule, 2);
     c.text(sx + sw - 38, sy + 9, "T1", 12, kBone, FW::Medium);
@@ -783,7 +787,7 @@ void drawPulsePage(Canvas& c, const Engine& engine, float morph) {
     const float width = engine.actual(0);
     const float sub = engine.actual(2);
     const int center = sy + 62;
-    const int left = sx + 40;
+    const int left = sx + 140;
     const int right = sx + sw - 24;
     c.line(left, center, right, center, kRuleSoft, 1);
     int previousY = center;
@@ -840,15 +844,12 @@ void drawStringPage(Canvas& c, const Engine& engine, float morph) {
     c.fillRect(sx, sy, sw, sh, rgba(0x08, 0x0b, 0x0f));
     c.strokeRect(sx, sy, sw, sh, kRuleSoft, 2);
 
-    c.fillRect(sx + 8, sy + 7, 68, 22, rgba(0x0d, 0x11, 0x16));
-    c.strokeRect(sx + 8, sy + 7, 68, 22, kMint, 2);
-    c.text(sx + 14, sy + 11, "STRING", 12, kMint, FW::Medium);
-    c.text(sx + 86, sy + 9, "TAP BADGE = ENGINE", 9, kFaint);
+    engineBadge(c, sx + 8, sy + 6, "STRING", kMint);
     c.fillRect(sx + sw - 46, sy + 7, 38, 16, rgba(0x0d, 0x11, 0x16));
     c.strokeRect(sx + sw - 46, sy + 7, 38, 16, kRule, 2);
     c.text(sx + sw - 38, sy + 9, "T1", 12, kBone, FW::Medium);
 
-    const int left = sx + 40;
+    const int left = sx + 140;
     const int right = sx + sw - 24;
     const int center = sy + 66;
     c.line(left, center, right, center, kRuleSoft, 1);

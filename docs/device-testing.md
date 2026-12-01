@@ -36,8 +36,8 @@ $ADB shell input motionevent UP 800 650
 
 ## Slice 7 results (2026-11-30)
 
-- The T1 engine badge cycles FM → PULSE → STRING. PULSE shows width/sub
-  graphics and params; STRING shows the pluck response.
+- The T1 engine badge (or Shift + T1) cycles FM → PULSE → STRING. PULSE
+  shows width/sub graphics and params; STRING shows the pluck response.
 - Pulse played at RMS 0.117 with 0 xruns. String rang at 0.048 and decayed to
   0.008.
 - Engines keep independent T1 values: Pulse width 53%, String damp 40% and

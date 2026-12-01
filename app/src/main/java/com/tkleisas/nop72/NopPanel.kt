@@ -276,7 +276,7 @@ private class PanelGeometry(val w: Float, val h: Float) {
         if (!screen.contains(p.x, p.y)) return false
         val sx = (p.x - screen.left) / screen.width() * 640f
         val sy = (p.y - screen.top) / screen.height() * 320f
-        return sx >= 24f && sx <= 120f && sy >= 78f && sy <= 108f
+        return sx >= 24f && sx <= 150f && sy >= 78f && sy <= 120f
     }
 
     fun seqEndlessCellAt(p: Offset, mode: Int, page: Int): Int? {
@@ -554,7 +554,13 @@ internal fun NopPanel(
                                             val tab = geometry.tKeyAt(pos)
                                             if (tab >= 0) {
                                                 active[id] = Touch.Button
-                                                onSelectTab(tab)
+                                                if (ui.mode == 0 && tab == 0 &&
+                                                    ui.shift) {
+                                                    ui.shift = false
+                                                    onCycleEngine()
+                                                } else {
+                                                    onSelectTab(tab)
+                                                }
                                                 haptic()
                                                 change.consume()
                                                 continue

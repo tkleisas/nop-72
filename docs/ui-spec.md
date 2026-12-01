@@ -116,8 +116,8 @@ note input is available on desktop.
 | COM | MIDI, sync, storage, settings |
 | Help | contextual control map |
 
-Slice 1–7 implement Boot, SYNTH T1 (tap the engine badge to cycle FM, PULSE
-and STRING; animated FM operator diagram), T2 (ADSR graph), T3 (delay), T4
+Slice 1–7 implement Boot, SYNTH T1 (tap the engine badge or press Shift + T1
+to cycle FM, PULSE and STRING; animated FM operator diagram), T2 (ADSR graph), T3 (delay), T4
 (LFO), DRUM (eight-pad KIT page, dynamic envelope,
 FX/LFO), SEQ (PATTERN, ENDLESS, ARP, TOMBO), TAPE (four lanes, real waveform,
 loop and split markers, playhead, speed/loop/armed/used footer) and MIXER
