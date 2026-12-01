@@ -30,3 +30,10 @@ __pycache__/
 
 # Local-only design references (third-party images)
 /docs/references/
+
+# Store signing secrets and generated upload artifacts
+/playstore/release/*.jks
+/playstore/release/keystore.properties
+/playstore/artifacts/
+/playstore/video/scene-*.png
+/playstore/video/soundtrack-90s.wav

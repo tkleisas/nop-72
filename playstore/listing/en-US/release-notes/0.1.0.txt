@@ -1,0 +1,11 @@
+Initial release.
+
+• Seven synth engines, including VOLT virtual analog
+• Four-track cassette tape with BITS, BREAK, varispeed and reverse
+• Eight-pad drum machine with WAV sampling
+• Pattern, endless, arpeggio and tombola sequencers
+• Delay, chorus, drive and bitcrush insert FX
+• Four-page mixer and master compressor
+• USB and BLE-MIDI input
+• Global ARP on/off chip that works from any screen
+• GPL-3.0-only open source

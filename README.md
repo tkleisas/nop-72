@@ -8,6 +8,11 @@ T1–T4 module grammar. The Android app uses Kotlin/Compose and Oboe. The
 desktop build is a JUCE VST3 and standalone. All musical logic lives in a
 portable C++20 core.
 
+[Google Play](https://play.google.com/store/apps/details?id=com.tkleisas.nop72) ·
+[Website](https://tkleisas.github.io/nop-72/) ·
+[Privacy](https://tkleisas.github.io/nop-72/privacy/) ·
+[Source](https://github.com/tkleisas/nop-72) · GPL-3.0-only
+
 > Status: **v0.1.0 — slice 16: VOLT virtual analog and BITCRUSH.** Seven SYNTH engines
 > — six-voice four-operator FM, pulse, Karplus-Strong string, morphing wave,
 > detuned cluster, noise and VOLT virtual analog — plus an eight-pad drum
@@ -131,13 +136,15 @@ reloads from disk. Barlow display face and vector symbol keys.*
     the sixteenth grid and replay while the tape runs. VELOCITY/GATE/BARS/BPM.
     Tap a note and tap it again to delete it; Shift + 1 clears the whole loop.
   - **ARP** — hold keys; RATE/MODE/OCTAVES/GATE. Up, down, up-down or random
-    across one to four octaves.
+    across one to four octaves. The `ARP ON/OFF` chip in the screen header
+    enables or disables the arpeggiator from any screen; once on, held keys
+    arpeggiate while you play SYNTH, DRUM, TAPE, MIXER or SEQ.
   - **TOMBO** — hold keys; RATE/DENSITY/OCTAVES/GATE throws random chord
     notes.
   Tempo is 40–240 BPM. ARP and TOMBO run as soon as keys are held, without
   starting the tape; PATTERN and ENDLESS follow the transport. The sequencer
-  keeps running when you change screens; tap the SEQ or ARP mode key again to
-  switch it off.
+  keeps running when you change screens; the global `ARP` chip is the
+  quickest way to switch the arpeggiator on or off from another screen.
 - **Screen**: 640×320 (2× the OP-1 display), drawn by C++ at 2× and resolved
   for anti-aliased vector strokes. Barlow Light/Regular/Medium is embedded as
   a TTF; the same bitmap is shared by Android and VST3.
@@ -224,12 +231,21 @@ tolerances; screen tests hash deterministic frames; a counting allocator
 asserts that `Engine::render()` never allocates. See
 [docs/test-plan.md](docs/test-plan.md).
 
+## Release and store kit
+
+Version **0.1.0** is the first public release. The version tag is `v0.1.0`;
+the Android `versionName`, CMake project version and JUCE plugin version all
+match. The Play Store kit in [`playstore/`](playstore/) contains the icon,
+feature graphic, eight screenshots, 90-second promo video, listing copy,
+privacy site source, data-safety notes and signed release instructions.
+
 ## Design documents
 
 - [Architecture](docs/architecture.md)
 - [Tape specification](docs/tape-spec.md)
 - [UI specification](docs/ui-spec.md)
 - [Test plan](docs/test-plan.md)
+- [Versioning and releases](docs/versioning.md)
 - [Visual mockups](docs/mockups/index.html)
 - [Reference images and attribution](docs/references.md)
 

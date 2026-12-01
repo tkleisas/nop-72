@@ -1,0 +1,42 @@
+NOP-72 is a digital tape instrument for Android, built around a four-track cassette recorder and seven playable synth engines.
+
+Make a loop, arm a track, record the live instrument, then play all four tracks back through varispeed, reverse, loop and tape-stop tricks. The cassette view shows both reels, four waveform lanes and a single playhead that is always visible.
+
+SYNTH
+• FM — six-voice four-operator FM with four signal-flow topologies
+• PULSE — three-oscillator pulse with sub and tone filter
+• STRING — Karplus-Strong plucks
+• WAVE — morphing sine, triangle, saw and square
+• CLUSTER — detuned saws with fifth and octave layers
+• NOISE — colored noise and crackle
+• VOLT — virtual-analog saw/pulse unison, sub and ring into a resonant 24 dB filter
+
+TAPE
+• Four mono tracks, 16-bit, six minutes
+• Record, play, undo, lift, drop and split
+• Loop in/out, 1/4×–2× varispeed, reverse and tape stop
+• BITS bit-depth crush and BREAK dropout
+• Global ARP on/off chip; the arpeggiator keeps running outside the ARP screen
+• Cassette reels and an always-visible colored playhead
+
+DRUMS AND SEQUENCERS
+• Eight synthesized pads with WAV sampling
+• Pattern, endless, arpeggio and tombola
+• Hardware-style keyboard, USB MIDI and BLE-MIDI input
+
+MIX AND FX
+• Four faders, pan, tilt EQ, mute and solo
+• Delay, chorus, drive and bitcrush insert FX
+• Master drive, compressor and meters
+
+NOP-72 is local-first:
+• No account
+• No ads
+• No analytics or tracking
+• Projects, tape audio and samples stay on your device
+• Privacy policy: https://tkleisas.github.io/nop-72/privacy/
+
+NOP-72 is open source under GPL-3.0-only:
+https://github.com/tkleisas/nop-72
+
+Android 10 or newer. Designed for landscape phones and tablets. USB/BLE-MIDI support requires compatible hardware. NOP-72 is an original instrument and is not affiliated with Teenage Engineering.
