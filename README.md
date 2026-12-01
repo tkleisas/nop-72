@@ -8,7 +8,7 @@ T1–T4 module grammar. The Android app uses Kotlin/Compose and Oboe. The
 desktop build is a JUCE VST3 and standalone. All musical logic lives in a
 portable C++20 core.
 
-> Status: **slice 8 — portable project archives.** Three SYNTH engines —
+> Status: **slice 9 — USB MIDI input.** Three SYNTH engines —
 > six-voice four-operator FM, pulse with sub and PWM-style width, and a
 > Karplus-Strong string — plus an eight-pad drum instrument with WAV samples;
 > ADSR, delay FX and LFO; four sequencer personalities (pattern, endless,
@@ -16,9 +16,9 @@ portable C++20 core.
 > varispeed, reverse, tape stop, lift, drop, split and undo; real waveform
 > display; a four-page mixer with metering, mute, solo, tilt EQ, drive and a
 > master compressor; persistent user snapshots; JSON + raw PCM project storage
-> with portable zip export/import. SYNTH, DRUM, SEQ, TAPE and MIXER screens on
-> Android; a VST3 and standalone build with the same engine, host-synced tape
-> and PCM sidecar.
+> with portable zip export/import; USB MIDI input with sustain and parser
+> tests. SYNTH, DRUM, SEQ, TAPE and MIXER screens on Android; a VST3 and
+> standalone build with the same engine, host-synced tape and PCM sidecar.
 
 ![NOP-72 slice 2 on the phone](docs/screenshot-slice2.png)
 
@@ -57,6 +57,10 @@ reloads from disk. Barlow display face and vector symbol keys.*
 - **Four encoders** — ice blue, mint, bone, amber — edit the four parameters
   of the selected module. `T1–T4` select the module (and the tape track /
   mixer page in those modes).
+- **USB MIDI input**: connect a class-compliant USB MIDI controller. The app
+  requests USB permission, attaches the first output port and routes note
+  on/off, velocity, sustain and all-notes-off to the engine. External notes
+  light the on-screen keys. BLE MIDI is not implemented yet.
 - **Portable projects**: tap the `PROJECT / TAP` header on the TAPE screen to
   export a `.zip` containing `project.json`, all tape PCM and user samples, or
   import one. Import validates and stages the archive, swaps it in atomically

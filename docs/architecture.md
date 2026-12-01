@@ -142,6 +142,16 @@ architecture remains an option if the screen renderer outgrows the bitmap.
   more than 512 MB, requires `project.json`, and swaps through a staging
   directory with backup rollback.
 
+### MIDI input
+
+`MidiInput` uses Android's `MidiManager` on resume, requests USB permission
+through `UsbManager`, opens the first device output port and feeds bytes into
+`MidiMessageParser`. The parser handles running status, note on/off (including
+velocity-zero note off), sustain pedal and all-notes-off; real-time bytes are
+ignored and split packets are buffered. Parsed events are posted to the main
+thread so both the JNI note path and the Compose key highlights stay on the UI
+thread. BLE MIDI remains a separate GATT transport.
+
 ## Project state
 
 ```
@@ -190,7 +200,8 @@ reimplementation unless the license decision is explicit.
    parameter banks.
 8. **Slice 8 — archives (done)**: portable JSON+PCM+samples zip export on
    Android and VST3/standalone, with validated Android import and rollback.
-   MIDI USB/BLE and pluginval remain.
+9. **Slice 9 — MIDI (in progress)**: class-compliant USB MIDI input with a
+   JVM-tested running-status parser. BLE MIDI and pluginval remain.
 
 The tape returns through per-track level, tilt EQ and pan before the live
 synth is mixed in. The master path applies tanh drive, a stereo-linked peak

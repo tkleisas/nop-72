@@ -34,6 +34,16 @@ sleep 3
 $ADB shell input motionevent UP 800 650
 ```
 
+## Slice 9 results (2026-12-01)
+
+- USB MIDI input was added but no USB MIDI controller was attached for a
+  hardware test. A cold launch with the MIDI service present is clean and the
+  audio stream still starts at 48 kHz.
+- The platform-free parser is covered by JVM tests: running status, velocity
+  zero, split packets, real-time filtering, sustain and all-notes-off.
+- Hardware follow-up: connect a class-compliant controller, grant USB
+  permission, verify note/velocity, sustain pedal and hot-plug removal.
+
 ## Slice 8 results (2026-12-01)
 
 - Tapping `PROJECT / TAP` opened the archive sheet. Export produced

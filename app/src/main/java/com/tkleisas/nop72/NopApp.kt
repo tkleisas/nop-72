@@ -162,6 +162,7 @@ internal fun defaultSeqPageValue(page: Int, index: Int): Float =
 fun NopApp() {
     val context = LocalContext.current
     val native = remember { Native() }
+    val midiInput = remember { MidiInput(context, native) }
     val bitmap = remember {
         android.graphics.Bitmap.createBitmap(
             640, 320, android.graphics.Bitmap.Config.ARGB_8888)
@@ -666,9 +667,25 @@ fun NopApp() {
                 Lifecycle.Event.ON_RESUME -> {
                     resumed = true
                     native.start()
+                    midiInput.start(
+                        onNote = { note, on ->
+                            ui.pressedNotes = if (on) {
+                                ui.pressedNotes + note
+                            } else {
+                                ui.pressedNotes - note
+                            }
+                        },
+                        onStatus = { message ->
+                            Toast.makeText(context, message,
+                                Toast.LENGTH_SHORT).show()
+                        },
+                        onAllNotesOff = { ui.pressedNotes = emptySet() },
+                    )
                 }
                 Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> {
                     resumed = false
+                    midiInput.stop()
+                    ui.pressedNotes = emptySet()
                     ui.playing = false
                     ui.recording = false
                     ui.pressedNotes = emptySet()
@@ -687,9 +704,23 @@ fun NopApp() {
                 Lifecycle.State.RESUMED)) {
             resumed = true
             native.start()
+            midiInput.start(
+                onNote = { note, on ->
+                    ui.pressedNotes = if (on) {
+                        ui.pressedNotes + note
+                    } else {
+                        ui.pressedNotes - note
+                    }
+                },
+                onStatus = { message ->
+                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                },
+                onAllNotesOff = { ui.pressedNotes = emptySet() },
+            )
         }
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
+            midiInput.stop()
             native.close()
         }
     }
