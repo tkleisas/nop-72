@@ -1029,6 +1029,24 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
         arrayOf("TIME", "FEEDBACK", "TONE", "MIX"),
         arrayOf("RATE", "DEPTH", "SHAPE", "DEST"),
     )
+    val wavePageNames = arrayOf(
+        arrayOf("SHAPE", "DETUNE", "SUB", "TONE"),
+        arrayOf("ATTACK", "DECAY", "SUSTAIN", "RELEASE"),
+        arrayOf("TIME", "FEEDBACK", "TONE", "MIX"),
+        arrayOf("RATE", "DEPTH", "SHAPE", "DEST"),
+    )
+    val clusterPageNames = arrayOf(
+        arrayOf("SPREAD", "FIFTH", "TONE", "OCT"),
+        arrayOf("ATTACK", "DECAY", "SUSTAIN", "RELEASE"),
+        arrayOf("TIME", "FEEDBACK", "TONE", "MIX"),
+        arrayOf("RATE", "DEPTH", "SHAPE", "DEST"),
+    )
+    val noisePageNames = arrayOf(
+        arrayOf("COLOR", "CRACKLE", "TONE", "LEVEL"),
+        arrayOf("ATTACK", "DECAY", "SUSTAIN", "RELEASE"),
+        arrayOf("TIME", "FEEDBACK", "TONE", "MIX"),
+        arrayOf("RATE", "DEPTH", "SHAPE", "DEST"),
+    )
     val drumPageNames = arrayOf(
         arrayOf("TUNE", "DECAY", "TONE", "NOISE"),
         arrayOf("ATTACK", "DECAY", "SUSTAIN", "RELEASE"),
@@ -1094,6 +1112,9 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
                 ui.page != 0 -> pageNames[ui.page][i]
                 ui.synthEngine == 1 -> pulsePageNames[0][i]
                 ui.synthEngine == 2 -> stringPageNames[0][i]
+                ui.synthEngine == 3 -> wavePageNames[0][i]
+                ui.synthEngine == 4 -> clusterPageNames[0][i]
+                ui.synthEngine == 5 -> noisePageNames[0][i]
                 else -> pageNames[0][i]
             }
             isDrum -> drumPageNames[ui.page][i]
@@ -1104,19 +1125,41 @@ private fun DrawScope.drawPanel(bitmap: Bitmap, r: NopRender) {
         }
         val shown = if (ui.mode == 0 && ui.page == 0 &&
             ui.synthEngine != 0) {
-            if (ui.synthEngine == 1) when (i) {
-                0 -> "${(NopParams.pulseWidth(normalized) * 100f).roundToInt()}%"
-                1 -> String.format(Locale.US, "%+.0f CT",
-                    NopParams.pulseDetune(normalized) * 100f)
-                2 -> "${(NopParams.pulseSub(normalized) * 100f).roundToInt()}%"
-                else -> "${NopParams.pulseTone(normalized).roundToInt()} HZ"
-            } else when (i) {
-                0 -> "${(NopParams.stringDamp(normalized) * 100f).roundToInt()}%"
-                1 -> "${(NopParams.stringBright(normalized) * 100f).roundToInt()}%"
-                2 -> String.format(Locale.US, "%+.0f CT",
-                    NopParams.stringDetune(normalized) * 100f)
-                else -> String.format(Locale.US, "%.1f S",
-                    NopParams.stringDecay(normalized))
+            when (ui.synthEngine) {
+                1 -> when (i) {
+                    0 -> "${(NopParams.pulseWidth(normalized) * 100f).roundToInt()}%"
+                    1 -> String.format(Locale.US, "%+.0f CT",
+                        NopParams.pulseDetune(normalized) * 100f)
+                    2 -> "${(NopParams.pulseSub(normalized) * 100f).roundToInt()}%"
+                    else -> "${NopParams.pulseTone(normalized).roundToInt()} HZ"
+                }
+                2 -> when (i) {
+                    0 -> "${(NopParams.stringDamp(normalized) * 100f).roundToInt()}%"
+                    1 -> "${(NopParams.stringBright(normalized) * 100f).roundToInt()}%"
+                    2 -> String.format(Locale.US, "%+.0f CT",
+                        NopParams.stringDetune(normalized) * 100f)
+                    else -> String.format(Locale.US, "%.1f S",
+                        NopParams.stringDecay(normalized))
+                }
+                3 -> when (i) {
+                    0 -> "${(NopParams.waveShape(normalized) * 100f).roundToInt()}%"
+                    1 -> String.format(Locale.US, "%+.0f CT",
+                        NopParams.waveDetune(normalized) * 100f)
+                    2 -> "${(NopParams.waveSub(normalized) * 100f).roundToInt()}%"
+                    else -> "${NopParams.waveTone(normalized).roundToInt()} HZ"
+                }
+                4 -> when (i) {
+                    0 -> "${(NopParams.clusterSpread(normalized) * 100f).roundToInt()}%"
+                    1 -> "${(NopParams.clusterFifth(normalized) * 100f).roundToInt()}%"
+                    2 -> "${NopParams.clusterTone(normalized).roundToInt()} HZ"
+                    else -> "${(NopParams.clusterOct(normalized) * 100f).roundToInt()}%"
+                }
+                else -> when (i) {
+                    0 -> "${(NopParams.noiseColor(normalized) * 100f).roundToInt()}%"
+                    1 -> "${(NopParams.noiseCrackle(normalized) * 100f).roundToInt()}%"
+                    2 -> "${NopParams.noiseTone(normalized).roundToInt()} HZ"
+                    else -> "${(NopParams.noiseLevel(normalized) * 100f).roundToInt()}%"
+                }
             }
         } else if (isDrum) {
             when (ui.page) {

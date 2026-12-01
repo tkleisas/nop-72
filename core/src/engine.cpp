@@ -30,12 +30,15 @@ Engine::Engine() {
         0.40f, 0.00f, 0.00f, 0.00f,  // LFO: rate depth shape destination
     };
     for (int i = 0; i < kParamCount; ++i) m_params[i].store(defaults[i]);
-    const float engineDefaults[3][kSlots] = {
+    const float engineDefaults[kSynthEngineCount][kSlots] = {
         {0.35f, 0.50f, 0.00f, 0.50f},  // FM amount ratio topology detune
         {0.50f, 0.50f, 0.00f, 0.50f},  // pulse width detune sub tone
         {0.35f, 0.55f, 0.50f, 0.45f},  // string damp bright detune decay
+        {0.35f, 0.50f, 0.00f, 0.55f},  // wave shape detune sub tone
+        {0.50f, 0.00f, 0.55f, 0.00f},  // cluster spread fifth tone oct
+        {0.50f, 0.20f, 0.60f, 0.70f},  // noise color crackle tone level
     };
-    for (int e = 0; e < 3; ++e) {
+    for (int e = 0; e < kSynthEngineCount; ++e) {
         for (int i = 0; i < kSlots; ++i) {
             m_engineParams[e][i].store(engineDefaults[e][i]);
         }
@@ -263,14 +266,18 @@ float Engine::param(int index) const {
 }
 
 float Engine::engineParam(int engine, int index) const {
-    if (engine < 0 || engine > 2 || index < 0 || index >= kSlots) {
+    if (engine < 0 || engine >= kSynthEngineCount || index < 0 ||
+        index >= kSlots) {
         return 0.0f;
     }
     return m_engineParams[engine][index].load(std::memory_order_relaxed);
 }
 
 void Engine::setEngineParam(int engine, int index, float normalized) {
-    if (engine < 0 || engine > 2 || index < 0 || index >= kSlots) return;
+    if (engine < 0 || engine >= kSynthEngineCount || index < 0 ||
+        index >= kSlots) {
+        return;
+    }
     m_engineParams[engine][index].store(clamp01(normalized),
                                         std::memory_order_relaxed);
 }
@@ -284,6 +291,15 @@ float Engine::actual(int index) const {
         }
         if (engine == int(SynthEngine::String)) {
             return mapStringActual(index, param(index));
+        }
+        if (engine == int(SynthEngine::Wave)) {
+            return mapWaveActual(index, param(index));
+        }
+        if (engine == int(SynthEngine::Cluster)) {
+            return mapClusterActual(index, param(index));
+        }
+        if (engine == int(SynthEngine::Noise)) {
+            return mapNoiseActual(index, param(index));
         }
     }
     return mapActual(index, param(index));
@@ -321,6 +337,54 @@ float Engine::mapStringActual(int index, float normalized) {
     }
 }
 
+float Engine::mapWaveActual(int index, float normalized) {
+    const float v = clamp01(normalized);
+    switch (index) {
+        case 0:
+            return v;
+        case 1:
+            return (v * 2.0f - 1.0f) * 0.35f;
+        case 2:
+            return v;
+        case 3:
+            return 200.0f * std::pow(60.0f, v);
+        default:
+            return mapActual(index, normalized);
+    }
+}
+
+float Engine::mapClusterActual(int index, float normalized) {
+    const float v = clamp01(normalized);
+    switch (index) {
+        case 0:
+            return v;
+        case 1:
+            return v;
+        case 2:
+            return 200.0f * std::pow(60.0f, v);
+        case 3:
+            return v;
+        default:
+            return mapActual(index, normalized);
+    }
+}
+
+float Engine::mapNoiseActual(int index, float normalized) {
+    const float v = clamp01(normalized);
+    switch (index) {
+        case 0:
+            return v;
+        case 1:
+            return v;
+        case 2:
+            return 200.0f * std::pow(60.0f, v);
+        case 3:
+            return 0.1f + 0.9f * v;
+        default:
+            return mapActual(index, normalized);
+    }
+}
+
 void Engine::setInstrument(Instrument value) {
     m_instrument.store(int(value), std::memory_order_relaxed);
     if (value != Instrument::Drum) {
@@ -329,7 +393,7 @@ void Engine::setInstrument(Instrument value) {
 }
 
 void Engine::setSynthEngine(int engine) {
-    const int clamped = std::clamp(engine, 0, 2);
+    const int clamped = std::clamp(engine, 0, kSynthEngineCount - 1);
     m_synthEngine.store(clamped, std::memory_order_relaxed);
     if (instrument() != Instrument::Drum) {
         m_instrument.store(clamped, std::memory_order_relaxed);
@@ -436,6 +500,18 @@ Engine::Block Engine::readBlock() const {
     block.stringBright = mapStringActual(1, param(1));
     block.stringDetune = mapStringActual(2, param(2));
     block.stringDecay = mapStringActual(3, param(3));
+    block.waveShape = mapWaveActual(0, param(0));
+    block.waveDetune = mapWaveActual(1, param(1));
+    block.waveSub = mapWaveActual(2, param(2));
+    block.waveTone = mapWaveActual(3, param(3));
+    block.clusterSpread = mapClusterActual(0, param(0));
+    block.clusterFifth = mapClusterActual(1, param(1));
+    block.clusterTone = mapClusterActual(2, param(2));
+    block.clusterOct = mapClusterActual(3, param(3));
+    block.noiseColor = mapNoiseActual(0, param(0));
+    block.noiseCrackle = mapNoiseActual(1, param(1));
+    block.noiseTone = mapNoiseActual(2, param(2));
+    block.noiseLevel = mapNoiseActual(3, param(3));
     return block;
 }
 
@@ -702,6 +778,25 @@ void Engine::startVoice(int note, float velocity, const Block& block) {
         target->stringDelay = std::clamp(m_sr / std::max(20.0f, freq),
                                          8.0f, 4000.0f);
         seedString(*target, block);
+    } else if (engine == Instrument::Wave) {
+        const float freq = noteFrequency(note, block.waveDetune);
+        target->inc[0] = freq / m_sr;
+        target->inc[1] =
+            noteFrequency(note, block.waveDetune + 0.07f) / m_sr;
+        target->inc[2] =
+            noteFrequency(note, block.waveDetune - 0.07f) / m_sr;
+        target->inc[3] = freq * 0.5f / m_sr;
+    } else if (engine == Instrument::Cluster) {
+        const float spread = 0.02f + 0.30f * block.clusterSpread;
+        target->inc[0] = noteFrequency(note, -spread) / m_sr;
+        target->inc[1] = noteFrequency(note, spread) / m_sr;
+        target->inc[2] =
+            noteFrequency(note, 7.0f * block.clusterFifth) / m_sr;
+        target->inc[3] = noteFrequency(note, 12.0f) / m_sr;
+    } else if (engine == Instrument::Noise) {
+        target->noise = 0x9e3779b9u * uint32_t(note + 3) +
+                        uint32_t(++m_age);
+        target->crackleEnv = 0.0f;
     } else {
         const float freq = noteFrequency(note, block.detune);
         target->inc[0] = freq / m_sr;
@@ -963,6 +1058,98 @@ void Engine::releaseSeqNote(int note, const Block& block) {
     releaseVoice(note, block.release);
 }
 
+float Engine::sawSample(double phase, double increment) {
+    const float dt = float(std::clamp(increment, 1.0e-7, 0.5));
+    float t = float(phase);
+    float value = 2.0f * t - 1.0f;
+    if (t < dt) {
+        t /= dt;
+        value -= t + t - t * t - 1.0f;
+    } else if (t > 1.0f - dt) {
+        t = (t - 1.0f) / dt;
+        value -= t * t + t + t + 1.0f;
+    }
+    return value;
+}
+
+float Engine::renderWaveVoice(Voice& voice, const Block& block) {
+    const float shape = block.waveShape;
+    auto oscillator = [&](int index) {
+        const double phase = voice.phase[index];
+        const double increment = voice.inc[index];
+        const float sine = std::sin(float(kTwoPi) * float(phase));
+        const float triangle =
+            1.0f - 4.0f * std::abs(float(phase) - 0.5f);
+        const float saw = sawSample(phase, increment);
+        const float square = pulseSample(phase, increment, 0.5f);
+        const float position = shape * 3.0f;
+        if (position < 1.0f) {
+            return sine + (triangle - sine) * position;
+        }
+        if (position < 2.0f) {
+            return triangle + (saw - triangle) * (position - 1.0f);
+        }
+        return saw + (square - saw) * (position - 2.0f);
+    };
+    float out = oscillator(0) + 0.60f * oscillator(1) +
+                0.60f * oscillator(2) + 0.70f * block.waveSub *
+                    pulseSample(voice.phase[3], voice.inc[3], 0.5f);
+    for (int i = 0; i < 4; ++i) {
+        voice.phase[i] += voice.inc[i];
+        voice.phase[i] -= std::floor(voice.phase[i]);
+    }
+    const float coeff =
+        1.0f - std::exp(-float(kTwoPi) * block.waveTone / m_sr);
+    voice.lp += coeff * (out - voice.lp);
+    advanceEnvelope(voice, block);
+    return voice.lp * voice.env * voice.velocity * 0.35f;
+}
+
+float Engine::renderClusterVoice(Voice& voice, const Block& block) {
+    const float fifthGain = 0.30f * block.clusterFifth;
+    const float octGain = 0.25f * block.clusterOct;
+    float out = 0.35f * sawSample(voice.phase[0], voice.inc[0]);
+    out += 0.35f * sawSample(voice.phase[1], voice.inc[1]);
+    out += fifthGain * sawSample(voice.phase[2], voice.inc[2]);
+    out += octGain * sawSample(voice.phase[3], voice.inc[3]);
+    for (int i = 0; i < 4; ++i) {
+        voice.phase[i] += voice.inc[i];
+        voice.phase[i] -= std::floor(voice.phase[i]);
+    }
+    const float coeff =
+        1.0f - std::exp(-float(kTwoPi) * block.clusterTone / m_sr);
+    voice.lp += coeff * (out - voice.lp);
+    advanceEnvelope(voice, block);
+    return voice.lp * voice.env * voice.velocity * 0.5f;
+}
+
+float Engine::renderNoiseVoice(Voice& voice, const Block& block) {
+    voice.noise ^= voice.noise << 13;
+    voice.noise ^= voice.noise >> 17;
+    voice.noise ^= voice.noise << 5;
+    const float white =
+        float(int32_t(voice.noise)) / 2147483648.0f;
+    const float coeff =
+        1.0f - std::exp(-float(kTwoPi) * block.noiseTone / m_sr);
+    voice.lp += coeff * (white - voice.lp);
+    const float high = white - voice.lp;
+    float signal = voice.lp * (1.0f - block.noiseColor) +
+                   high * block.noiseColor;
+    voice.noise ^= voice.noise << 13;
+    voice.noise ^= voice.noise >> 17;
+    voice.noise ^= voice.noise << 5;
+    const float roll =
+        float(voice.noise & 0xffffu) / 65535.0f;
+    if (roll < 0.0015f * block.noiseCrackle) {
+        voice.crackleEnv = 1.0f;
+    }
+    voice.crackleEnv *= 0.9994f;
+    signal += (roll * 2.0f - 1.0f) * voice.crackleEnv *
+              block.noiseCrackle * 1.8f;
+    advanceEnvelope(voice, block);
+    return signal * voice.env * voice.velocity * block.noiseLevel * 0.7f;
+}
+
 void Engine::releaseVoice(int note, float release) {
     const float rel = std::max(0.005f, release);
     for (auto& voice : m_voices) {
@@ -999,6 +1186,36 @@ void Engine::updateVoiceIncrements(const Block& block, float pitchLfo) {
                 noteFrequency(voice.note, block.stringDetune + pitchLfo);
             voice.stringDelay = std::clamp(
                 m_sr / std::max(20.0f, freq), 8.0f, 4000.0f);
+        } else if (engine == int(SynthEngine::Wave)) {
+            const float freq =
+                noteFrequency(voice.note, block.waveDetune + pitchLfo);
+            voice.inc[0] = freq / m_sr;
+            voice.inc[1] =
+                noteFrequency(voice.note,
+                              block.waveDetune + 0.07f + pitchLfo) /
+                m_sr;
+            voice.inc[2] =
+                noteFrequency(voice.note,
+                              block.waveDetune - 0.07f + pitchLfo) /
+                m_sr;
+            voice.inc[3] = freq * 0.5f / m_sr;
+        } else if (engine == int(SynthEngine::Cluster)) {
+            const float spread = 0.02f + 0.30f * block.clusterSpread;
+            voice.inc[0] =
+                noteFrequency(voice.note,
+                              -spread + pitchLfo) /
+                m_sr;
+            voice.inc[1] =
+                noteFrequency(voice.note, spread + pitchLfo) / m_sr;
+            voice.inc[2] =
+                noteFrequency(voice.note,
+                              7.0f * block.clusterFifth + pitchLfo) /
+                m_sr;
+            voice.inc[3] =
+                noteFrequency(voice.note, 12.0f + pitchLfo) / m_sr;
+        } else if (engine == int(SynthEngine::Noise)) {
+            // Noise has no pitch, but the slow pitch LFO still animates the
+            // filter via the shared block values.
         } else {
             const float freq =
                 noteFrequency(voice.note, block.detune + pitchLfo);
@@ -1266,6 +1483,18 @@ void Engine::render(float* interleaved, int frames, int channels) {
             for (auto& voice : m_voices) {
                 if (voice.active) live += renderStringVoice(voice, block);
             }
+        } else if (instrInt == int(Instrument::Wave)) {
+            for (auto& voice : m_voices) {
+                if (voice.active) live += renderWaveVoice(voice, block);
+            }
+        } else if (instrInt == int(Instrument::Cluster)) {
+            for (auto& voice : m_voices) {
+                if (voice.active) live += renderClusterVoice(voice, block);
+            }
+        } else if (instrInt == int(Instrument::Noise)) {
+            for (auto& voice : m_voices) {
+                if (voice.active) live += renderNoiseVoice(voice, block);
+            }
         } else {
             float fmAmount = block.fmAmount;
             if (block.lfoDest == 1) fmAmount += lfo * 0.5f;
@@ -1421,7 +1650,7 @@ bool Engine::saveProject(const std::string& directory, bool stopTransport) {
     for (int i = 0; i < kParamCount; ++i) j["params"].push_back(param(i));
     j["synthEngine"] = synthEngine();
     j["engineParams"] = nlohmann::json::array();
-    for (int e = 0; e < 3; ++e) {
+    for (int e = 0; e < kSynthEngineCount; ++e) {
         auto values = nlohmann::json::array();
         for (int i = 0; i < kSlots; ++i) {
             values.push_back(engineParam(e, i));
@@ -1548,7 +1777,8 @@ bool Engine::loadProject(const std::string& directory) {
     }
     if (j.contains("engineParams") && j["engineParams"].is_array()) {
         const auto& engines = j["engineParams"];
-        for (int e = 0; e < 3 && e < int(engines.size()); ++e) {
+        for (int e = 0; e < kSynthEngineCount &&
+                        e < int(engines.size()); ++e) {
             if (!engines[e].is_array()) continue;
             for (int i = 0; i < kSlots &&
                             i < int(engines[e].size()); ++i) {

@@ -31,13 +31,19 @@ enum class Instrument : int {
     Fm = 0,
     Pulse = 1,
     String = 2,
-    Drum = 3,
+    Wave = 3,
+    Cluster = 4,
+    Noise = 5,
+    Drum = 6,
 };
 
 enum class SynthEngine : int {
     Fm = 0,
     Pulse = 1,
     String = 2,
+    Wave = 3,
+    Cluster = 4,
+    Noise = 5,
 };
 
 class Engine {
@@ -47,6 +53,7 @@ public:
     static constexpr int kPageCount = 4;
     static constexpr int kSlots = 4;
     static constexpr int kParamCount = kPageCount * kSlots;
+    static constexpr int kSynthEngineCount = 6;
 
     Engine();
     ~Engine();
@@ -214,6 +221,8 @@ private:
         int stringWrite = 0;
         float stringDelay = 100.0f;
         float stringFilter = 0.0f;
+        uint32_t noise = 0x12345678u;
+        float crackleEnv = 0.0f;
         uint64_t age = 0;
     };
 
@@ -246,6 +255,18 @@ private:
         float stringBright = 0.5f;
         float stringDetune = 0.0f;
         float stringDecay = 0.5f;
+        float waveShape = 0.35f;
+        float waveDetune = 0.0f;
+        float waveSub = 0.0f;
+        float waveTone = 1500.0f;
+        float clusterSpread = 0.5f;
+        float clusterFifth = 0.0f;
+        float clusterTone = 3000.0f;
+        float clusterOct = 0.0f;
+        float noiseColor = 0.5f;
+        float noiseCrackle = 0.2f;
+        float noiseTone = 1500.0f;
+        float noiseLevel = 0.7f;
     };
 
     struct DrumVoice {
@@ -283,8 +304,12 @@ private:
     float renderVoice(Voice& voice, const Block& block, float fmAmount);
     float renderPulseVoice(Voice& voice, const Block& block);
     float renderStringVoice(Voice& voice, const Block& block);
+    float renderWaveVoice(Voice& voice, const Block& block);
+    float renderClusterVoice(Voice& voice, const Block& block);
+    float renderNoiseVoice(Voice& voice, const Block& block);
     void advanceEnvelope(Voice& voice, const Block& block);
     static float pulseSample(double phase, double increment, float width);
+    static float sawSample(double phase, double increment);
     void seedString(Voice& voice, const Block& block);
     float processFx(float dry, const Block& block);
     float lfoValue(int shape);
@@ -295,11 +320,14 @@ private:
     static float mapDrumActual(int index, float normalized);
     static float mapPulseActual(int index, float normalized);
     static float mapStringActual(int index, float normalized);
+    static float mapWaveActual(int index, float normalized);
+    static float mapClusterActual(int index, float normalized);
+    static float mapNoiseActual(int index, float normalized);
     float noteFrequency(int note, float detuneSemitones) const;
 
     std::atomic<double> m_sampleRate{48000.0};
     std::atomic<float> m_params[kParamCount];
-    std::atomic<float> m_engineParams[3][kSlots];
+    std::atomic<float> m_engineParams[kSynthEngineCount][kSlots];
     std::atomic<float> m_drumParams[kParamCount];
     std::array<std::atomic<const Sample*>, 8> m_drumSamples;
     std::array<std::string, 8> m_drumSampleNames;

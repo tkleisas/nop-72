@@ -136,3 +136,80 @@ TEST_CASE("synth: engine mapping, banks and selection round-trip") {
     CHECK(restored.engineParam(int(nop::SynthEngine::Pulse), 0) ==
           doctest::Approx(0.5f));
 }
+
+TEST_CASE("synth: wave, cluster and noise are audible and distinct") {
+    nop::Engine engine;
+    engine.prepare(48000.0, 0.0);
+    engine.setLiveLevel(1.0f);
+    engine.setMasterLevel(1.0f);
+    std::vector<float> previous;
+    for (int kind : {int(nop::SynthEngine::Wave),
+                     int(nop::SynthEngine::Cluster),
+                     int(nop::SynthEngine::Noise)}) {
+        engine.allNotesOff();
+        (void)render(engine, 4800, previous);
+        engine.setSynthEngine(kind);
+        engine.noteOn(60, 1.0f);
+        std::vector<float> buffer;
+        render(engine, 12000, buffer);
+        CHECK(finite(buffer));
+        CHECK(rmsOf(buffer) > 0.001);
+        if (!previous.empty()) {
+            bool different = false;
+            for (size_t i = 0; i < buffer.size(); ++i) {
+                if (std::abs(buffer[i] - previous[i]) > 1.0e-6f) {
+                    different = true;
+                    break;
+                }
+            }
+            CHECK(different);
+        }
+        previous = buffer;
+        engine.noteOff(60);
+    }
+}
+
+TEST_CASE("synth: wave, cluster and noise mappings") {
+    nop::Engine engine;
+    engine.prepare(48000.0, 0.0);
+    engine.setSynthEngine(int(nop::SynthEngine::Wave));
+    engine.setParam(1, 1.0f);
+    CHECK(engine.actual(1) == doctest::Approx(0.35f));
+    engine.setParam(3, 0.0f);
+    CHECK(engine.actual(3) == doctest::Approx(200.0f));
+
+    engine.setSynthEngine(int(nop::SynthEngine::Cluster));
+    engine.setParam(1, 1.0f);
+    CHECK(engine.actual(1) == doctest::Approx(1.0f));
+    engine.setParam(3, 0.5f);
+    CHECK(engine.actual(3) == doctest::Approx(0.5f));
+
+    engine.setSynthEngine(int(nop::SynthEngine::Noise));
+    engine.setParam(3, 0.0f);
+    CHECK(engine.actual(3) == doctest::Approx(0.1f));
+    engine.setParam(2, 0.0f);
+    CHECK(engine.actual(2) == doctest::Approx(200.0f));
+}
+
+TEST_CASE("synth: wave and noise banks persist independently") {
+    const auto dir =
+        std::filesystem::temp_directory_path() / "nop-new-engines";
+    std::filesystem::remove_all(dir);
+    std::filesystem::create_directories(dir);
+
+    nop::Engine engine;
+    engine.prepare(48000.0, 0.0);
+    engine.setSynthEngine(int(nop::SynthEngine::Wave));
+    engine.setParam(0, 0.71f);
+    engine.setSynthEngine(int(nop::SynthEngine::Noise));
+    engine.setParam(3, 0.22f);
+    REQUIRE(engine.saveProject(dir.string()));
+
+    nop::Engine restored;
+    restored.prepare(48000.0, 0.0);
+    REQUIRE(restored.loadProject(dir.string()));
+    CHECK(restored.synthEngine() == int(nop::SynthEngine::Noise));
+    CHECK(restored.param(3) == doctest::Approx(0.22f));
+    CHECK(restored.engineParam(int(nop::SynthEngine::Wave), 0) ==
+          doctest::Approx(0.71f));
+}

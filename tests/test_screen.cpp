@@ -170,3 +170,42 @@ TEST_CASE("screen: pulse and string engine pages are deterministic") {
     CHECK(a.hash() == b.hash());
     CHECK(litPixels(a) > 1000);
 }
+
+TEST_CASE("screen: wave, cluster and noise pages animate") {
+    nop::Engine engine;
+    engine.prepare(48000.0, 0.0);
+    nop::ui::Screen screen;
+    screen.setMode(nop::ui::Mode::Synth);
+    screen.setPage(nop::ui::SynthPage::Fm);
+    for (int kind : {int(nop::SynthEngine::Wave),
+                     int(nop::SynthEngine::Cluster),
+                     int(nop::SynthEngine::Noise),
+                     int(nop::SynthEngine::String)}) {
+        engine.setSynthEngine(kind);
+        nop::ui::Canvas a(640, 320);
+        nop::ui::Canvas b(640, 320);
+        nop::ui::Canvas later(640, 320);
+        screen.drawSynth(a, engine, 1000);
+        screen.drawSynth(b, engine, 1000);
+        screen.drawSynth(later, engine, 1300);
+        CHECK(a.hash() == b.hash());
+        CHECK(a.hash() != later.hash());
+        CHECK(litPixels(a) > 1000);
+    }
+}
+
+TEST_CASE("screen: delay and LFO pages animate") {
+    nop::Engine engine;
+    engine.prepare(48000.0, 0.0);
+    nop::ui::Screen screen;
+    screen.setMode(nop::ui::Mode::Synth);
+    for (int page : {int(nop::ui::SynthPage::Fx),
+                     int(nop::ui::SynthPage::Lfo)}) {
+        screen.setPage(nop::ui::SynthPage(page));
+        nop::ui::Canvas a(640, 320);
+        nop::ui::Canvas b(640, 320);
+        screen.drawSynth(a, engine, 1000);
+        screen.drawSynth(b, engine, 1300);
+        CHECK(a.hash() != b.hash());
+    }
+}

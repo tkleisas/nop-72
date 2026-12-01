@@ -66,6 +66,35 @@ internal object NopParams {
     fun stringDecay(v: Float): Float =
         0.3f + 5f * v.coerceIn(0f, 1f)
 
+    fun waveShape(v: Float): Float = v.coerceIn(0f, 1f)
+
+    fun waveDetune(v: Float): Float =
+        (v.coerceIn(0f, 1f) * 2f - 1f) * 0.35f
+
+    fun waveSub(v: Float): Float = v.coerceIn(0f, 1f)
+
+    fun waveTone(v: Float): Float =
+        200f * 60f.pow(v.coerceIn(0f, 1f))
+
+    fun clusterSpread(v: Float): Float = v.coerceIn(0f, 1f)
+
+    fun clusterFifth(v: Float): Float = v.coerceIn(0f, 1f)
+
+    fun clusterTone(v: Float): Float =
+        200f * 60f.pow(v.coerceIn(0f, 1f))
+
+    fun clusterOct(v: Float): Float = v.coerceIn(0f, 1f)
+
+    fun noiseColor(v: Float): Float = v.coerceIn(0f, 1f)
+
+    fun noiseCrackle(v: Float): Float = v.coerceIn(0f, 1f)
+
+    fun noiseTone(v: Float): Float =
+        200f * 60f.pow(v.coerceIn(0f, 1f))
+
+    fun noiseLevel(v: Float): Float =
+        0.1f + 0.9f * v.coerceIn(0f, 1f)
+
     fun drumTune(v: Float): Float = 0.5f + 1.5f * v.coerceIn(0f, 1f)
 
     fun drumDecay(v: Float): Float =

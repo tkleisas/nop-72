@@ -55,8 +55,8 @@ keyboard / MIDI / sequencer
 
 A preset is the four modules. Engine changes do not reset the envelope, FX or
 LFO; this is the OP-1's modular sound model and it is worth preserving. The
-the instrument is one of FM, PULSE, STRING (six voices) or DRUM (eight
-one-shot pads); switching retires the old voices at the next block. The three
+the instrument is one of FM, PULSE, STRING, WAVE, CLUSTER, NOISE (six voices)
+or DRUM (eight one-shot pads); switching retires the old voices at the next block. The three
 synth engines have independent four-value T1 banks; ENV/FX/LFO are shared.
 Drum parameters are a second 16-value bank with the same four-page grammar. Drum pads may play a WAV sample
 instead of the synthesized voice; published sample pointers are immutable and
@@ -211,6 +211,9 @@ reimplementation unless the license decision is explicit.
 11. **Slice 11 — tape FX (done)**: BITS and BREAK.
 12. **Validation (done)**: pluginval strictness 5 passes at 44.1/48/96 kHz
     and the default block sizes.
+13. **Slice 13 — engines and visuals (done)**: WAVE, CLUSTER and NOISE join
+    the synth bank; every engine scope animates and delay/LFO/master get live
+    visualizations.
 
 The original roadmap is complete. Future work is optional: a user drum-kit
 browser, VST3 engine selection/import, a sample recorder and broader
@@ -227,7 +230,11 @@ and solo overrides mute), so the screen and audio path agree.
 PULSE uses three polyBLEP pulse oscillators plus a sub square through a
 one-pole tone filter. STRING uses a 4096-sample Karplus-Strong line per voice,
 seeded with brightness-filtered noise; damping, detune and decay map to the
-loop filter, delay length and feedback. The plugin remains FM + tape for now.
+loop filter, delay length and feedback. WAVE crossfades sine, triangle,
+polyBLEP saw and square across three detuned oscillators plus a sub. CLUSTER
+layers four polyBLEP saws with spread, fifth and octave gains. NOISE splits
+white noise into low/high bands with color, tone and sparse crackle impulses.
+The plugin remains FM + tape for now,
 
 Recording uses `nop::Journal`: the audio thread publishes each written tape
 sample to a single-producer/single-consumer ring with no locks or I/O; a

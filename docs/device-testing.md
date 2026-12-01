@@ -43,6 +43,17 @@ $ADB shell input motionevent UP 800 650
   follow-up: connect a BLE-MIDI keyboard, verify service discovery, CCCD
   notifications and note/sustain input.
 
+## Slice 13 results (2026-12-01)
+
+- The T1 badge cycled through WAVE, CLUSTER and NOISE. Their scopes render
+  the morphing wave, stacked saws and noise trace respectively; screenshots
+  taken at different times confirm the animations.
+- Noise played at RMS 0.0134 with 0 xruns; wave/cluster/noise audibility and
+  distinctness are covered headlessly.
+- The delay page shows a moving scan line and pulsing taps. The master page
+  shows the compressor knee and a live input/output dot alongside the meters
+  and gain-reduction bar.
+
 ## Plugin validation (2026-12-01)
 
 - pluginval 1.0.4, strictness 5, all default sample rates (44.1/48/96 kHz)

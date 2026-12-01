@@ -470,7 +470,7 @@ fun NopApp() {
                 native.setPage(ui.page)
             }
             3 -> {
-                native.setInstrument(3)
+                native.setInstrument(6)
                 native.setPage(ui.page)
             }
             1 -> native.setArmedTrack(ui.armedTrack)
@@ -575,12 +575,15 @@ fun NopApp() {
     }
 
     fun cycleSynthEngine() {
-        ui.synthEngine = (ui.synthEngine + 1) % 3
+        ui.synthEngine = (ui.synthEngine + 1) % 6
         native.setInstrument(ui.synthEngine)
         for (i in 0..3) ui.pages[0][i] = native.param(i)
         val name = when (ui.synthEngine) {
             1 -> "PULSE"
             2 -> "STRING"
+            3 -> "WAVE"
+            4 -> "CLUSTER"
+            5 -> "NOISE"
             else -> "FM"
         }
         Toast.makeText(context, "ENGINE: $name", Toast.LENGTH_SHORT).show()
@@ -651,7 +654,7 @@ fun NopApp() {
             }
             syncFromEngine()
             native.setMode(ui.mode)
-            native.setInstrument(if (ui.mode == 3) 3 else ui.synthEngine)
+            native.setInstrument(if (ui.mode == 3) 6 else ui.synthEngine)
             native.setPage(ui.page)
             native.setArmedTrack(ui.armedTrack)
             native.setSeqEnabled(ui.seqEnabled)

@@ -116,8 +116,9 @@ note input is available on desktop.
 | COM | MIDI, sync, storage, settings |
 | Help | contextual control map |
 
-Slice 1–7 implement Boot, SYNTH T1 (tap the engine badge or press Shift + T1
-to cycle FM, PULSE and STRING; animated FM operator diagram), T2 (ADSR graph), T3 (delay), T4
+Slice 1–13 implement Boot, SYNTH T1 (tap the engine badge or press Shift + T1
+to cycle FM, PULSE, STRING, WAVE, CLUSTER and NOISE; animated engine scopes
+and FM operator diagram), T2 (ADSR graph), T3 (delay), T4
 (LFO), DRUM (eight-pad KIT page, dynamic envelope,
 FX/LFO), SEQ (PATTERN, ENDLESS, ARP, TOMBO), TAPE (four lanes, real waveform,
 loop and split markers, playhead, speed/loop/armed/used footer) and MIXER
@@ -138,8 +139,12 @@ tapping the SEQ or ARP mode key again toggles it off.
 
 FM topology changes animate: the four operator hexagons glide between SERIAL,
 PARALLEL, TWIN and STACK positions, and the connection lines cross-fade.
-PULSE shows its width and sub waveform; STRING shows the decaying pluck.
-Each engine keeps its own T1 parameter values.
+PULSE shows a scrolling width/sub waveform; STRING shows an animated pluck;
+WAVE morphs its oscilloscope; CLUSTER overlays detuned saws; NOISE draws a
+live noise trace. Each engine keeps its own T1 parameter values. The delay
+page has a moving scan line and pulsing taps; the LFO page scrolls and shows
+a phase marker; the master page draws the compressor curve with a live
+input/output dot.
 
 PATTERN and ENDLESS notes are deleted by tapping the selected step/note a
 second time (or pressing its number key again). Shift + 1 on ENDLESS clears

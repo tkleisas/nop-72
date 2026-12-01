@@ -8,9 +8,10 @@ T1–T4 module grammar. The Android app uses Kotlin/Compose and Oboe. The
 desktop build is a JUCE VST3 and standalone. All musical logic lives in a
 portable C++20 core.
 
-> Status: **slice 12 — BLE MIDI.** Three SYNTH engines —
-> six-voice four-operator FM, pulse with sub and PWM-style width, and a
-> Karplus-Strong string — plus an eight-pad drum instrument with WAV samples;
+> Status: **slice 13 — more engines and live visuals.** Six SYNTH engines —
+> six-voice four-operator FM, pulse, Karplus-Strong string, morphing wave,
+> detuned cluster and noise — plus an eight-pad drum instrument with WAV
+> samples;
 > ADSR, delay FX and LFO; four sequencer personalities (pattern, endless,
 > arpeggio, tombola); a four-track six-minute tape with record/playback, loop,
 > varispeed, reverse, tape stop, lift, drop, split and undo; real waveform
@@ -43,6 +44,12 @@ portable C++20 core.
 ![NOP-72 project archive sheet](docs/screenshot-project.png)
 
 ![NOP-72 tape BITS and BREAK](docs/screenshot-tape-fx.png)
+
+![WAVE, CLUSTER and NOISE engines](docs/screenshot-engines.png)
+
+![Animated delay insert](docs/screenshot-fx.png)
+
+![Master compressor curve](docs/screenshot-master.png)
 
 *TAPE page after recording 2.2 seconds on track 1; the same project
 reloads from disk. Barlow display face and vector symbol keys.*

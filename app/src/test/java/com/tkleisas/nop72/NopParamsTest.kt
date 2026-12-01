@@ -50,6 +50,17 @@ class NopParamsTest {
     }
 
     @Test
+    fun waveClusterNoiseRangesMatchTheCore() {
+        assertEquals(0.35f, NopParams.waveDetune(1f), 1e-6f)
+        assertEquals(0.5f, NopParams.waveShape(0.5f), 1e-6f)
+        assertEquals(200f, NopParams.noiseTone(0f), 1e-4f)
+        assertEquals(0.1f, NopParams.noiseLevel(0f), 1e-6f)
+        assertEquals(1f, NopParams.noiseLevel(1f), 1e-6f)
+        assertEquals(0.5f, NopParams.clusterSpread(0.5f), 1e-6f)
+        assertEquals(1f, NopParams.clusterOct(1f), 1e-6f)
+    }
+
+    @Test
     fun sequencerRangesMatchTheCore() {
         assertEquals(120f, NopParams.seqBpm(0.4f), 1e-5f)
         assertEquals(40f, NopParams.seqBpm(0f), 1e-5f)
