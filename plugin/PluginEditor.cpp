@@ -1,5 +1,6 @@
 #include "PluginEditor.h"
 
+#include <algorithm>
 #include <cstring>
 
 namespace {
@@ -160,6 +161,8 @@ Nop72AudioProcessorEditor::Nop72AudioProcessorEditor(
     };
     addAndMakeVisible(m_exportButton);
 
+    owner.keyboardState().addListener(this);
+
     auto& tapeState = owner.apvts();
     m_tapePlayAttachment = std::make_unique<ButtonAttachment>(
         tapeState, "tapePlay", m_tapePlay);
@@ -179,7 +182,11 @@ Nop72AudioProcessorEditor::Nop72AudioProcessorEditor(
     startTimerHz(30);
 }
 
-Nop72AudioProcessorEditor::~Nop72AudioProcessorEditor() { stopTimer(); }
+Nop72AudioProcessorEditor::~Nop72AudioProcessorEditor() {
+    stopTimer();
+    m_processor.keyboardState().removeListener(this);
+    setUiKey(0);
+}
 
 void Nop72AudioProcessorEditor::paint(juce::Graphics& g) {
     g.fillAll(kBackground);
@@ -262,6 +269,31 @@ void Nop72AudioProcessorEditor::resized() {
     m_tapeTrack.setBounds(1014, 330, 134, 24);
     m_tapePositionLabel.setBounds(1070, 100, 78, 20);
     m_exportButton.setBounds(1040, 356, 132, 24);
+}
+
+void Nop72AudioProcessorEditor::setUiKey(int key) {
+    if (auto* parameter =
+            m_processor.apvts().getParameter("uiKeyboard")) {
+        parameter->setValueNotifyingHost(
+            parameter->convertTo0to1(float(key)));
+    }
+}
+
+void Nop72AudioProcessorEditor::handleNoteOn(
+    juce::MidiKeyboardState*, int, int midiNoteNumber, float) {
+    m_uiHeld.erase(
+        std::remove(m_uiHeld.begin(), m_uiHeld.end(), midiNoteNumber),
+        m_uiHeld.end());
+    m_uiHeld.push_back(midiNoteNumber);
+    setUiKey(midiNoteNumber + 1);
+}
+
+void Nop72AudioProcessorEditor::handleNoteOff(
+    juce::MidiKeyboardState*, int, int midiNoteNumber, float) {
+    m_uiHeld.erase(
+        std::remove(m_uiHeld.begin(), m_uiHeld.end(), midiNoteNumber),
+        m_uiHeld.end());
+    setUiKey(m_uiHeld.empty() ? 0 : m_uiHeld.back() + 1);
 }
 
 void Nop72AudioProcessorEditor::timerCallback() {

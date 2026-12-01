@@ -69,6 +69,7 @@ private:
     bool m_pendingTapeLoad = false;
     double m_lastHostFrame = -1.0;
     bool m_hostWasPlaying = false;
+    int m_uiKey = 0;
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
 

@@ -1,6 +1,6 @@
 # Google Play Data safety answers
 
-Use these answers for NOP-72 0.1.0.
+Use these answers for NOP-72 0.1.1.
 
 ## Data collection and sharing
 

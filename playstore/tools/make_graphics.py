@@ -14,6 +14,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
+APP_VERSION = "0.1.1"
 FONT_LIGHT = ROOT / "core/assets/fonts/Barlow-Light.ttf"
 FONT_REGULAR = ROOT / "core/assets/fonts/Barlow-Regular.ttf"
 FONT_MEDIUM = ROOT / "core/assets/fonts/Barlow-Medium.ttf"
@@ -165,7 +166,7 @@ def make_feature_graphic() -> None:
     chip_font = font(FONT_MEDIUM, 18)
     draw.rounded_rectangle((66, 412, 278, 448), radius=18,
                            outline=AMBER, width=2)
-    draw.text((86, 418), "ANDROID 10+  ·  v0.1.0", font=chip_font, fill=AMBER)
+    draw.text((86, 418), f"ANDROID 10+  ·  v{APP_VERSION}", font=chip_font, fill=AMBER)
     draw.rounded_rectangle((296, 412, 520, 448), radius=18,
                            outline=RULE, width=2)
     draw.text((316, 418), "OPEN SOURCE  ·  GPL-3.0", font=chip_font, fill=DIM)

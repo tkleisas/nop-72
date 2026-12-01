@@ -72,6 +72,18 @@ int main() {
     }
     ok &= check(rms(buffer) < 1e-4f, "note-off releases");
 
+    setParam(processor, "uiKeyboard", 70.0f);
+    midi.clear();
+    processor.processBlock(buffer, midi);
+    ok &= check(rms(buffer) > 0.005f,
+                "editor keyboard bridge produces audio");
+    setParam(processor, "uiKeyboard", 0.0f);
+    for (int i = 0; i < 40; ++i) {
+        midi.clear();
+        processor.processBlock(buffer, midi);
+    }
+    ok &= check(rms(buffer) < 1e-4f, "editor keyboard bridge releases");
+
     juce::MemoryBlock state;
     processor.getStateInformation(state);
     ok &= check(state.getSize() > 16, "state is written");

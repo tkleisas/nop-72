@@ -13,7 +13,7 @@ portable C++20 core.
 [Privacy](https://tkleisas.github.io/nop-72/privacy/) ·
 [Source](https://github.com/tkleisas/nop-72) · GPL-3.0-only
 
-> Status: **v0.1.0 — slice 16: VOLT virtual analog and BITCRUSH.** Seven SYNTH engines
+> Status: **v0.1.1 — slice 16: VOLT virtual analog and BITCRUSH.** Seven SYNTH engines
 > — six-voice four-operator FM, pulse, Karplus-Strong string, morphing wave,
 > detuned cluster, noise and VOLT virtual analog — plus an eight-pad drum
 > instrument with WAV samples; ADSR, four selectable insert FX and LFO;
@@ -199,6 +199,10 @@ default block-size matrix. With pluginval on `PATH` (or set
 ### VST3 tape
 
 The plugin is the FM instrument plus the full four-track, six-minute tape.
+The editor's on-screen keyboard is bridged through a non-automatable
+`UI Keyboard` parameter, so it also reaches the audio processor in hosts that
+run VST3 editors out of process (including YAWN). Host MIDI remains the
+primary performance route.
 PLAY/REC/LOOP/REV, SPEED and TRACK sit in the tape strip. When the host is
 running, the tape follows host play/stop and relocates on host seeks (at 1×);
 when the host is stopped, PLAY free-runs the tape. Recording writes the live
@@ -233,9 +237,10 @@ asserts that `Engine::render()` never allocates. See
 
 ## Release and store kit
 
-Version **0.1.0** is the first public release. The version tag is `v0.1.0`;
-the Android `versionName`, CMake project version and JUCE plugin version all
-match. The Play Store kit in [`playstore/`](playstore/) contains the icon,
+Version **0.1.1** is the current patch release. `v0.1.0` was the first public
+release; `v0.1.1` fixes the VST3 editor keyboard when a host runs plugin
+editors out of process (including YAWN). The Android `versionName`, CMake
+project version and JUCE plugin version all match. The Play Store kit in [`playstore/`](playstore/) contains the icon,
 feature graphic, eight screenshots, 90-second promo video, listing copy,
 privacy site source, data-safety notes and signed release instructions.
 
@@ -246,6 +251,7 @@ privacy site source, data-safety notes and signed release instructions.
 - [UI specification](docs/ui-spec.md)
 - [Test plan](docs/test-plan.md)
 - [Versioning and releases](docs/versioning.md)
+- [VST3 host testing](docs/vst3-testing.md)
 - [Visual mockups](docs/mockups/index.html)
 - [Reference images and attribution](docs/references.md)
 

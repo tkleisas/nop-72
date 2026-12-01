@@ -1,7 +1,7 @@
 # NOP-72 Google Play release kit
 
 Everything needed for the Google Play listing lives here. The app is version
-**0.1.0** (`versionCode` 1) and GPL-3.0-only.
+**0.1.1** (`versionCode` 2) and GPL-3.0-only.
 
 ## Contents
 

@@ -1,0 +1,7 @@
+NOP-72 0.1.1
+
+• Fixed the VST3 editor keyboard when the host runs plugin editors in a
+  separate process, including YAWN.
+• The on-screen NOP-72 keyboard now drives the audio instance through a
+  parameter bridge, so notes sound while the editor is open.
+• Version code 2; Android app and VST3/standalone share version 0.1.1.

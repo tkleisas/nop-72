@@ -16,6 +16,7 @@ constexpr const char* kTapeLoop = "tapeLoop";
 constexpr const char* kTapeReverse = "tapeReverse";
 constexpr const char* kTapeTrack = "tapeTrack";
 constexpr const char* kTapeSpeed = "tapeSpeed";
+constexpr const char* kUiKeyboard = "uiKeyboard";
 }  // namespace
 
 Nop72AudioProcessor::Nop72AudioProcessor()
@@ -63,6 +64,15 @@ Nop72AudioProcessor::createLayout() {
     layout.add(std::make_unique<FloatParam>(
         juce::ParameterID{kTapeSpeed, 1}, "Tape Speed",
         juce::NormalisableRange<float>(0.25f, 2.0f, 0.01f), 1.0f));
+    // Internal bridge for the plugin editor's on-screen keyboard. Some hosts
+    // (including YAWN) run VST3 editors in a separate process and only forward
+    // parameter edits, not MidiKeyboardState. 0 = no note, 1..128 = note+1.
+    layout.add(std::make_unique<FloatParam>(
+        juce::ParameterID{kUiKeyboard, 1}, "UI Keyboard",
+        juce::NormalisableRange<float>(0.0f, 128.0f, 1.0f), 0.0f,
+        juce::AudioParameterFloatAttributes()
+            .withAutomatable(false)
+            .withMeta(true)));
     return layout;
 }
 
@@ -78,6 +88,13 @@ void Nop72AudioProcessor::pushParameters() {
     m_engine.setParam(1, raw(kFmRatio));
     m_engine.setParam(2, raw(kFmTopology));
     m_engine.setParam(3, raw(kFmDetune));
+
+    const int uiKey = int(std::lround(raw(kUiKeyboard)));
+    if (uiKey != m_uiKey) {
+        if (m_uiKey > 0) m_engine.noteOff(m_uiKey - 1);
+        m_uiKey = uiKey;
+        if (m_uiKey > 0) m_engine.noteOn(m_uiKey - 1, 0.85f);
+    }
 
     m_engine.setTapeSpeed(raw(kTapeSpeed));
     m_engine.setTapeReverse(raw(kTapeReverse) > 0.5f);
@@ -147,6 +164,8 @@ void Nop72AudioProcessor::syncTransport(int numSamples) {
 
 void Nop72AudioProcessor::prepareToPlay(double sampleRate, int) {
     m_engine.prepare(sampleRate, 360.0);
+    m_uiKey = 0;
+    if (auto* key = m_apvts.getParameter(kUiKeyboard)) key->setValue(0.0f);
     m_engine.sequencer().setEnabled(false);
     m_engine.setInstrument(nop::Instrument::Fm);
     m_engine.setPlaying(false);
@@ -162,6 +181,7 @@ void Nop72AudioProcessor::releaseResources() {
     m_engine.setPlaying(false);
     m_engine.setRecording(false);
     m_engine.allNotesOff();
+    m_uiKey = 0;
 }
 
 bool Nop72AudioProcessor::isBusesLayoutSupported(
@@ -178,8 +198,9 @@ void Nop72AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
     pushParameters();
     syncTransport(buffer.getNumSamples());
 
-    m_keyboardState.processNextMidiBuffer(midi, 0, buffer.getNumSamples(),
-                                          true);
+    // Host MIDI arrives in `midi`. The editor's on-screen keyboard reaches
+    // the audio instance through the uiKeyboard parameter bridge above, so it
+    // also works when the host runs the editor out of process.
     for (const auto metadata : midi) {
         const auto message = metadata.getMessage();
         if (message.isNoteOn()) {
@@ -271,6 +292,8 @@ void Nop72AudioProcessor::setStateInformation(const void* data, int size) {
     } else {
         ensureTapeId();
     }
+    m_uiKey = 0;
+    if (auto* key = m_apvts.getParameter(kUiKeyboard)) key->setValue(0.0f);
 
     const juce::ScopedLock lock(getCallbackLock());
     if (m_engine.tapeCapacity() > 0) {

@@ -3,11 +3,14 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include <vector>
+
 #include "nop/ui/canvas.hpp"
 #include "PluginProcessor.h"
 
 class Nop72AudioProcessorEditor : public juce::AudioProcessorEditor,
-                                  private juce::Timer {
+                                  private juce::Timer,
+                                  private juce::MidiKeyboardState::Listener {
 public:
     explicit Nop72AudioProcessorEditor(Nop72AudioProcessor& owner);
     ~Nop72AudioProcessorEditor() override;
@@ -18,6 +21,11 @@ public:
 private:
     void timerCallback() override;
     void refreshScreen();
+    void handleNoteOn(juce::MidiKeyboardState*, int midiChannel,
+                      int midiNoteNumber, float velocity) override;
+    void handleNoteOff(juce::MidiKeyboardState*, int midiChannel,
+                       int midiNoteNumber, float velocity) override;
+    void setUiKey(int key);
 
     Nop72AudioProcessor& m_processor;
     juce::Image m_screenImage{juce::Image::ARGB, 640, 320, true};
@@ -55,6 +63,7 @@ private:
     juce::TextButton m_exportButton{"EXPORT ZIP"};
     std::unique_ptr<juce::FileChooser> m_exportChooser;
     int m_exportFlashFrames = 0;
+    std::vector<int> m_uiHeld;
 
     using ButtonAttachment =
         juce::AudioProcessorValueTreeState::ButtonAttachment;
