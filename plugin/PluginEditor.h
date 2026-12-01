@@ -26,6 +26,8 @@ private:
     void handleNoteOff(juce::MidiKeyboardState*, int midiChannel,
                        int midiNoteNumber, float velocity) override;
     void setUiKey(int key);
+    void releaseUiNotes();
+    void focusLost(FocusChangeType) override;
 
     Nop72AudioProcessor& m_processor;
     juce::Image m_screenImage{juce::Image::ARGB, 640, 320, true};
@@ -64,6 +66,18 @@ private:
     std::unique_ptr<juce::FileChooser> m_exportChooser;
     int m_exportFlashFrames = 0;
     std::vector<int> m_uiHeld;
+
+    class GlobalMouse final : public juce::MouseListener {
+    public:
+        explicit GlobalMouse(Nop72AudioProcessorEditor& editor)
+            : m_editor(editor) {}
+        void mouseUp(const juce::MouseEvent&) override {
+            m_editor.releaseUiNotes();
+        }
+    private:
+        Nop72AudioProcessorEditor& m_editor;
+    };
+    GlobalMouse m_globalMouse{*this};
 
     using ButtonAttachment =
         juce::AudioProcessorValueTreeState::ButtonAttachment;

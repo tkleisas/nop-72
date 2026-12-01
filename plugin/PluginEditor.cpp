@@ -162,6 +162,7 @@ Nop72AudioProcessorEditor::Nop72AudioProcessorEditor(
     addAndMakeVisible(m_exportButton);
 
     owner.keyboardState().addListener(this);
+    juce::Desktop::getInstance().addGlobalMouseListener(&m_globalMouse);
 
     auto& tapeState = owner.apvts();
     m_tapePlayAttachment = std::make_unique<ButtonAttachment>(
@@ -184,6 +185,7 @@ Nop72AudioProcessorEditor::Nop72AudioProcessorEditor(
 
 Nop72AudioProcessorEditor::~Nop72AudioProcessorEditor() {
     stopTimer();
+    juce::Desktop::getInstance().removeGlobalMouseListener(&m_globalMouse);
     m_processor.keyboardState().removeListener(this);
     setUiKey(0);
 }
@@ -277,6 +279,19 @@ void Nop72AudioProcessorEditor::setUiKey(int key) {
         parameter->setValueNotifyingHost(
             parameter->convertTo0to1(float(key)));
     }
+}
+
+void Nop72AudioProcessorEditor::releaseUiNotes() {
+    // Safety net for hosts whose embedded editor window drops the keyboard's
+    // own mouse-up. Never leave a UI note hanging.
+    if (!m_uiHeld.empty()) {
+        m_uiHeld.clear();
+        setUiKey(0);
+    }
+}
+
+void Nop72AudioProcessorEditor::focusLost(FocusChangeType) {
+    releaseUiNotes();
 }
 
 void Nop72AudioProcessorEditor::handleNoteOn(

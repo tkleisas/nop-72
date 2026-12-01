@@ -1,6 +1,7 @@
 // Headless VST3 processor check: audio, MIDI, screen and state.
 
 #include "PluginProcessor.h"
+#include "PluginEditor.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -83,6 +84,25 @@ int main() {
         processor.processBlock(buffer, midi);
     }
     ok &= check(rms(buffer) < 1e-4f, "editor keyboard bridge releases");
+
+    // Exercise the actual editor listener, including note-off.
+    {
+        auto editor = std::unique_ptr<juce::AudioProcessorEditor>(
+            processor.createEditor());
+        processor.keyboardState().allNotesOff(1);
+        processor.keyboardState().noteOn(1, 72, 0.8f);
+        midi.clear();
+        processor.processBlock(buffer, midi);
+        ok &= check(rms(buffer) > 0.005f,
+                    "editor keyboard note-on produces audio");
+        processor.keyboardState().noteOff(1, 72, 0.0f);
+        for (int i = 0; i < 60; ++i) {
+            midi.clear();
+            processor.processBlock(buffer, midi);
+        }
+        ok &= check(rms(buffer) < 1e-4f,
+                    "editor keyboard note-off releases audio");
+    }
 
     juce::MemoryBlock state;
     processor.getStateInformation(state);
