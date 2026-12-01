@@ -70,7 +70,7 @@ Nop72AudioProcessor::createLayout() {
     // parameter edits, not MidiKeyboardState. 0 = no note, 1..128 = note+1.
     layout.add(std::make_unique<FloatParam>(
         juce::ParameterID{kUiKeyboard, 1}, "UI Keyboard",
-        juce::NormalisableRange<float>(0.0f, 128.0f, 1.0f), 0.0f,
+        juce::NormalisableRange<float>(0.0f, 511.0f, 1.0f), 0.0f,
         juce::AudioParameterFloatAttributes()
             .withAutomatable(false)
             .withMeta(true)));
@@ -96,11 +96,18 @@ void Nop72AudioProcessor::pushParameters() {
     m_engine.setParam(2, raw(kFmTopology));
     m_engine.setParam(3, raw(kFmDetune));
 
-    const int uiKey = int(std::lround(raw(kUiKeyboard)));
+    const int uiRaw = int(std::lround(raw(kUiKeyboard)));
+    const int uiKey = uiRaw & 0xFF;
+    const int uiHeartbeat = (uiRaw >> 8) & 1;
+    if (uiHeartbeat != m_uiHeartbeat) {
+        m_uiHeartbeat = uiHeartbeat;
+        m_uiHeartbeatSamples = 0;
+    }
     if (uiKey != m_uiKey) {
         if (m_uiKey > 0) m_engine.noteOff(m_uiKey - 1);
         m_uiKey = uiKey;
         m_uiHoldSamples = 0;
+        m_uiHeartbeatSamples = 0;
         m_uiHoldTimedOut = false;
         if (m_uiKey > 0) m_engine.noteOn(m_uiKey - 1, 0.85f);
     }
@@ -110,8 +117,9 @@ void Nop72AudioProcessor::pushParameters() {
         m_uiPanic = uiPanic;
         m_engine.allNotesOff();
         // Latch the current UI value so a lost note-off cannot retrigger it.
-        m_uiKey = int(std::lround(raw(kUiKeyboard)));
+        m_uiKey = int(std::lround(raw(kUiKeyboard))) & 0xFF;
         m_uiHoldSamples = 0;
+        m_uiHeartbeatSamples = 0;
         m_uiHoldTimedOut = true;
     }
 
@@ -185,6 +193,8 @@ void Nop72AudioProcessor::prepareToPlay(double sampleRate, int) {
     m_engine.prepare(sampleRate, 360.0);
     m_uiKey = 0;
     m_uiHoldSamples = 0;
+    m_uiHeartbeatSamples = 0;
+    m_uiHeartbeat = 0;
     m_uiHoldTimedOut = false;
     m_uiPanic = int(std::lround(
         m_apvts.getRawParameterValue(kUiPanic)->load()));
@@ -244,9 +254,17 @@ void Nop72AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
     // click; the editor also has an explicit ALL NOTES OFF button.
     if (m_uiKey > 0) {
         m_uiHoldSamples += buffer.getNumSamples();
-        const int64_t limit =
-            int64_t(std::max(1.0, m_engine.sampleRate()) * 30.0);
-        if (!m_uiHoldTimedOut && m_uiHoldSamples > limit) {
+        m_uiHeartbeatSamples += buffer.getNumSamples();
+        const double rate = std::max(1.0, m_engine.sampleRate());
+        // The editor sends a 10 Hz heartbeat. If it disappears (editor
+        // closed, host dropped the pipe, process died), release promptly.
+        if (m_uiHeartbeatSamples > int64_t(rate * 1.2)) {
+            m_engine.noteOff(m_uiKey - 1);
+            m_uiHoldTimedOut = true;
+        }
+        // Absolute cap for a UI note, independent of heartbeat delivery.
+        if (!m_uiHoldTimedOut &&
+            m_uiHoldSamples > int64_t(rate * 30.0)) {
             m_engine.noteOff(m_uiKey - 1);
             m_uiHoldTimedOut = true;
         }
@@ -332,6 +350,8 @@ void Nop72AudioProcessor::setStateInformation(const void* data, int size) {
     }
     m_uiKey = 0;
     m_uiHoldSamples = 0;
+    m_uiHeartbeatSamples = 0;
+    m_uiHeartbeat = 0;
     m_uiHoldTimedOut = false;
     m_uiPanic = int(std::lround(
         m_apvts.getRawParameterValue(kUiPanic)->load()));

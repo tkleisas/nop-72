@@ -282,10 +282,21 @@ void Nop72AudioProcessorEditor::resized() {
 }
 
 void Nop72AudioProcessorEditor::setUiKey(int key) {
+    m_uiKeyCode = key & 0xFF;
+    m_uiHeldTicks = 0;
+    sendUiKey();
+}
+
+void Nop72AudioProcessorEditor::sendUiKey() {
     if (auto* parameter =
             m_processor.apvts().getParameter("uiKeyboard")) {
+        // Low 8 bits: 0 = idle, 1..128 = MIDI note + 1. Bit 8 is a
+        // heartbeat so the audio side gets a fresh absolute state even when
+        // a note-off event is dropped.
+        m_uiHeartbeat ^= 1;
+        const int encoded = m_uiKeyCode | (m_uiHeartbeat << 8);
         parameter->setValueNotifyingHost(
-            parameter->convertTo0to1(float(key)));
+            parameter->convertTo0to1(float(encoded)));
     }
 }
 
@@ -330,6 +341,23 @@ void Nop72AudioProcessorEditor::handleNoteOff(
 }
 
 void Nop72AudioProcessorEditor::timerCallback() {
+    if (++m_uiHeartbeatTicks >= 3) {  // 30 Hz timer -> 10 Hz heartbeat
+        m_uiHeartbeatTicks = 0;
+        sendUiKey();
+    }
+    if (!m_uiHeld.empty()) {
+        ++m_uiHeldTicks;
+        const bool mouseDown =
+            juce::Desktop::getInstance().getMainMouseSource()
+                .isDragging();
+        // A click should never leave a note hanging for more than 10 s,
+        // even if the host swallows both mouse-up and focus loss.
+        if (!mouseDown || m_uiHeldTicks > 300) {
+            m_uiHeld.clear();
+            setUiKey(0);
+        }
+    }
+
     const int64_t frames = m_processor.engine().tapePosition();
     const double rate = std::max(1.0, m_processor.engine().sampleRate());
     const int total = int(double(frames) / rate);

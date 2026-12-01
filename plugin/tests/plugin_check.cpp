@@ -97,6 +97,17 @@ int main() {
         processor.processBlock(buffer, midi);
     }
     ok &= check(rms(buffer) < 1e-4f, "all-notes-off panic releases");
+
+    // A UI note must expire when the editor heartbeat disappears.
+    setParam(processor, "uiKeyboard", 66.0f);
+    midi.clear();
+    processor.processBlock(buffer, midi);
+    ok &= check(rms(buffer) > 0.005f, "heartbeat test note starts");
+    for (int i = 0; i < 500; ++i) {
+        midi.clear();
+        processor.processBlock(buffer, midi);
+    }
+    ok &= check(rms(buffer) < 1e-4f, "heartbeat loss releases UI note");
     setParam(processor, "uiKeyboard", 0.0f);
     setParam(processor, "uiPanic", 0.0f);
     midi.clear();

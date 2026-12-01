@@ -26,6 +26,7 @@ private:
     void handleNoteOff(juce::MidiKeyboardState*, int midiChannel,
                        int midiNoteNumber, float velocity) override;
     void setUiKey(int key);
+    void sendUiKey();
     void releaseUiNotes();
     void allNotesOff();
     void focusLost(FocusChangeType) override;
@@ -68,6 +69,10 @@ private:
     std::unique_ptr<juce::FileChooser> m_exportChooser;
     int m_exportFlashFrames = 0;
     std::vector<int> m_uiHeld;
+    int m_uiKeyCode = 0;
+    int m_uiHeartbeat = 0;
+    int m_uiHeartbeatTicks = 0;
+    int m_uiHeldTicks = 0;
 
     class GlobalMouse final : public juce::MouseListener {
     public:
