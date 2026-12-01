@@ -338,3 +338,67 @@ TEST_CASE("engine: stereo convenience matches interleaved") {
     engine.render(left.data(), right.data(), n);
     for (int i = 0; i < n; ++i) CHECK(left[i] == right[i]);
 }
+
+TEST_CASE("tape: bits crusher and break gate shape playback") {
+    nop::Engine engine;
+    engine.prepare(48000.0, 1.0);
+    engine.setLiveLevel(1.0f);
+    engine.setMasterLevel(1.0f);
+    engine.setArmedTrack(0);
+    engine.setRecording(true);
+    engine.noteOn(69, 1.0f);
+    (void)renderInterleaved(engine, 24000);
+    engine.setRecording(false);
+    engine.allNotesOff();
+    (void)renderInterleaved(engine, 4800);
+    engine.setLiveLevel(0.0f);
+
+    engine.setTapePosition(0);
+    engine.setPlaying(true);
+    const auto clean = renderInterleaved(engine, 20000);
+    const double cleanRms = rms(clean, 2);
+    CHECK(cleanRms > 0.001);
+
+    engine.setTapePosition(0);
+    engine.setTapeBits(0.9f);
+    engine.setPlaying(true);
+    const auto crushed = renderInterleaved(engine, 20000);
+    int differences = 0;
+    for (size_t i = 0; i < clean.size(); ++i) {
+        if (std::abs(clean[i] - crushed[i]) > 1.0e-6f) ++differences;
+    }
+    CHECK(differences > 100);
+    CHECK(rms(crushed, 2) > 0.0005);
+
+    engine.setTapeBits(0.0f);
+    engine.setTapeBreak(true);
+    engine.setTapePosition(0);
+    engine.setPlaying(true);
+    const auto broken = renderInterleaved(engine, 20000);
+    CHECK(rms(broken, 2) < cleanRms * 0.9);
+
+    engine.setTapeBreak(false);
+    engine.setTapePosition(0);
+    engine.setPlaying(true);
+    const auto restored = renderInterleaved(engine, 20000);
+    CHECK(rms(restored, 2) > cleanRms * 0.95);
+}
+
+TEST_CASE("tape: bits and break round-trip in the project") {
+    const auto dir =
+        std::filesystem::temp_directory_path() / "nop-tape-fx";
+    std::filesystem::remove_all(dir);
+    std::filesystem::create_directories(dir);
+
+    nop::Engine engine;
+    engine.prepare(48000.0, 1.0);
+    engine.setTapeBits(0.75f);
+    engine.setTapeBreak(true);
+    REQUIRE(engine.saveProject(dir.string()));
+
+    nop::Engine restored;
+    restored.prepare(48000.0, 1.0);
+    REQUIRE(restored.loadProject(dir.string()));
+    CHECK(restored.tapeBits() == doctest::Approx(0.75f));
+    CHECK(restored.tapeBreak());
+}

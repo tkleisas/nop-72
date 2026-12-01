@@ -1067,7 +1067,15 @@ void Screen::drawTape(Canvas& c, const Engine& engine, uint64_t) const {
 
     // Tape tricks legend.
     c.text(sx, 258,
-           "1 REV   2 STOP   3 SPD   4 LOOP   5 REW   6 UNDO", 9, kFaint);
+           "1 REV  2 STOP  3 SPD  4 LOOP  5 REW  6 UNDO  7 BITS  8 BREAK",
+           9, kFaint);
+    char fx[32] = {};
+    std::snprintf(fx, sizeof(fx), "BITS %d%% / BREAK %s",
+                  int(engine.tapeBits() * 100.0f + 0.5f),
+                  engine.tapeBreak() ? "ON" : "OFF");
+    c.text(sx + sw - c.textWidth(fx, 9), 258, fx, 9,
+           (engine.tapeBits() > 0.001f || engine.tapeBreak()) ? kAmber
+                                                             : kFaint);
     c.line(0, 274, kW, 274, kRuleSoft, 2);
     smallFooter(c, kBlue, 16, "SPEED", speed);
     smallFooter(c, kMint, 184, "LOOP",

@@ -203,11 +203,14 @@ reimplementation unless the license decision is explicit.
 9. **Slice 9 — MIDI (in progress)**: class-compliant USB MIDI input with a
    JVM-tested running-status parser.
 10. **Slice 10 — recovery (done)**: recording journal mirrored by a
-    background thread and replayed after a crash. BLE MIDI, pluginval and
-    tape break/bits remain.
+    background thread and replayed after a crash.
+11. **Slice 11 — tape FX (done)**: BITS and BREAK. BLE MIDI and pluginval
+    remain.
 
-The tape returns through per-track level, tilt EQ and pan before the live
-synth is mixed in. The master path applies tanh drive, a stereo-linked peak
+Tape playback optionally passes through a bit-depth quantizer (BITS) and a
+4.5 Hz hard dropout gate (BREAK) before the per-track level, tilt EQ and pan.
+The effects apply to playback only; the live input and recorded PCM are
+unchanged. The master path applies tanh drive, a stereo-linked peak
 compressor and the master level; per-track and master peak meters decay in the
 UI. Mute/solo use an effective-audibility test (any solo restricts playback,
 and solo overrides mute), so the screen and audio path agree.

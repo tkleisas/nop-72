@@ -98,6 +98,7 @@ void Engine::reset() {
     m_lfoPhase = 0.0f;
     for (float& state : m_eqState) state = 0.0f;
     m_compEnv = 0.0f;
+    m_breakPhase = 0;
     for (auto& meter : m_trackMeter) meter.store(0.0f);
     m_masterMeter.store(0.0f);
     m_gainReduction.store(0.0f);
@@ -586,6 +587,23 @@ void Engine::setTapePosition(int64_t frame) {
     m_playing.store(false, std::memory_order_relaxed);
     m_recording.store(false, std::memory_order_relaxed);
     m_tape.setPosition(frame);
+}
+
+void Engine::setTapeBits(float normalized) {
+    m_tapeBits.store(clamp01(normalized), std::memory_order_relaxed);
+}
+
+float Engine::tapeBits() const {
+    return m_tapeBits.load(std::memory_order_relaxed);
+}
+
+void Engine::setTapeBreak(bool enabled) {
+    m_tapeBreak.store(enabled, std::memory_order_relaxed);
+    if (!enabled) m_breakPhase = 0;
+}
+
+bool Engine::tapeBreak() const {
+    return m_tapeBreak.load(std::memory_order_relaxed);
 }
 
 void Engine::rewind() {
@@ -1207,6 +1225,15 @@ void Engine::render(float* interleaved, int frames, int channels) {
         1.0f - std::exp(-1.0f / (0.005f * m_sr));
     const float compRelease =
         1.0f - std::exp(-1.0f / (0.120f * m_sr));
+    const float tapeBits = m_tapeBits.load(std::memory_order_relaxed);
+    const float bitLevels =
+        tapeBits > 0.001f
+            ? std::pow(2.0f, 16.0f - 12.0f * tapeBits)
+            : 0.0f;
+    const bool tapeBreak = m_tapeBreak.load(std::memory_order_relaxed);
+    const uint32_t breakPeriod =
+        std::max<uint32_t>(2, uint32_t(m_sr / 4.5f));
+    const uint32_t breakOpen = breakPeriod * 3 / 5;
     float blockPeak[kTracks] = {};
     float blockMaster = 0.0f;
     float blockReduction = 0.0f;
@@ -1266,6 +1293,13 @@ void Engine::render(float* interleaved, int frames, int channels) {
                 const float high = sample - low;
                 sample = low * (1.0f - 0.8f * tilt) +
                          high * (1.0f + 0.8f * tilt);
+                if (bitLevels > 0.0f) {
+                    sample = std::round(sample * bitLevels) / bitLevels;
+                }
+                if (tapeBreak &&
+                    (m_breakPhase % breakPeriod) >= breakOpen) {
+                    sample = 0.0f;
+                }
                 blockPeak[track] =
                     std::max(blockPeak[track], std::abs(sample));
                 float l = 0.0f;
@@ -1287,6 +1321,7 @@ void Engine::render(float* interleaved, int frames, int channels) {
                 m_recording.store(false, std::memory_order_relaxed);
             }
         }
+        if (tapeBreak) ++m_breakPhase;
 
         const float livePan =
             block.lfoDest == 3 ? std::clamp(lfo * 0.8f, -1.0f, 1.0f) : 0.0f;
@@ -1434,6 +1469,8 @@ bool Engine::saveProject(const std::string& directory, bool stopTransport) {
     j["tape"]["loop"] = m_tape.loop();
     j["tape"]["loopIn"] = m_tape.loopIn();
     j["tape"]["loopOut"] = m_tape.loopOut();
+    j["tape"]["bits"] = tapeBits();
+    j["tape"]["break"] = tapeBreak();
     j["tape"]["used"] = nlohmann::json::array();
     for (int i = 0; i < kTracks; ++i) {
         j["tape"]["used"].push_back(m_tape.usedLength(i));
@@ -1628,6 +1665,12 @@ bool Engine::loadProject(const std::string& directory) {
         }
         if (tape.contains("loopOut")) {
             m_tape.setLoopOut(tape["loopOut"].get<int64_t>());
+        }
+        if (tape.contains("bits")) {
+            setTapeBits(tape["bits"].get<float>());
+        }
+        if (tape.contains("break")) {
+            setTapeBreak(tape["break"].get<bool>());
         }
     }
     if (j.contains("sequencer") && j["sequencer"].is_object()) {

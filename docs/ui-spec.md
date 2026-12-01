@@ -149,7 +149,8 @@ USB MIDI devices are attached automatically on resume. Incoming note on/off,
 velocity, sustain and all-notes-off are applied to the current instrument and
 mirrored in the on-screen keyboard. USB permission is requested on first use;
 a denied device is not prompted again until reconnect. In TAPE the 1–8 keys are tape tricks: 1 REV, 2 STOP, 3 SPD, 4 LOOP,
-5 REW, 6 UNDO. LIFT copies the marked region; Shift + LIFT drops; SPLIT adds
+5 REW, 6 UNDO, 7 BITS, 8 BREAK. The TAPE footer shows the active BITS
+percentage and BREAK state. LIFT copies the marked region; Shift + LIFT drops; SPLIT adds
 a marker. In SYNTH, Shift + snapshot key saves the current four pages; tap
 loads it. In MIXER, Shift + encoder adjusts pan.
 

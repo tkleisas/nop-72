@@ -34,6 +34,14 @@ sleep 3
 $ADB shell input motionevent UP 800 650
 ```
 
+## Slice 11 results (2026-12-01)
+
+- TAPE keys 7 and 8 toggled BITS 75% and BREAK ON; the footer legend and
+  status read `BITS 75% / BREAK ON`.
+- Both states survived a cold relaunch.
+- Headless tests compare clean/crushed/broken playback and round-trip the two
+  settings through the project.
+
 ## Slice 10 results (2026-12-01)
 
 - Started a take, played C3 for 1.5 s, recorded for about four seconds and

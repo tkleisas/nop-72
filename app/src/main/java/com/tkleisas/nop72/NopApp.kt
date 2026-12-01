@@ -64,6 +64,8 @@ internal class NopUiState {
     var loop by mutableStateOf(false)
     var reverse by mutableStateOf(false)
     var tapeSpeed by mutableStateOf(1f)
+    var tapeBits by mutableStateOf(0f)
+    var tapeBreak by mutableStateOf(false)
     var masterLevel by mutableStateOf(0.8f)
     var masterDrive by mutableStateOf(0f)
     var compThreshold by mutableStateOf(1f)
@@ -253,6 +255,8 @@ fun NopApp() {
         ui.loop = native.tapeLoop()
         ui.reverse = native.tapeReverse()
         ui.tapeSpeed = native.tapeSpeed()
+        ui.tapeBits = native.tapeBits()
+        ui.tapeBreak = native.tapeBreak()
         ui.seqEnabled = native.seqEnabled()
         ui.seqRecording = native.seqRecording()
         ui.selectedStep = native.seqSelectedStep()
@@ -339,8 +343,20 @@ fun NopApp() {
                 ui.playing = false
                 ui.recording = false
             }
-            else -> Toast.makeText(context, "TRICK — SLICE 3",
-                Toast.LENGTH_SHORT).show()
+            6 -> {
+                ui.tapeBits = if (native.tapeBits() > 0.01f) 0f else 0.75f
+                native.setTapeBits(ui.tapeBits)
+                Toast.makeText(context,
+                    if (ui.tapeBits > 0f) "BITS 75%" else "BITS OFF",
+                    Toast.LENGTH_SHORT).show()
+            }
+            else -> {
+                ui.tapeBreak = !native.tapeBreak()
+                native.setTapeBreak(ui.tapeBreak)
+                Toast.makeText(context,
+                    if (ui.tapeBreak) "BREAK ON" else "BREAK OFF",
+                    Toast.LENGTH_SHORT).show()
+            }
         }
     }
 

@@ -690,6 +690,34 @@ Java_com_tkleisas_nop72_Native_nativeTapeLoopOut(JNIEnv*, jobject,
 }
 
 JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSetTapeBits(JNIEnv*, jobject,
+                                                 jlong handle, jfloat value) {
+    if (auto* s = state(handle)) s->engine.setTapeBits(value);
+}
+
+JNIEXPORT jfloat JNICALL
+Java_com_tkleisas_nop72_Native_nativeTapeBits(JNIEnv*, jobject, jlong handle) {
+    auto* s = state(handle);
+    return s ? s->engine.tapeBits() : 0.0f;
+}
+
+JNIEXPORT void JNICALL
+Java_com_tkleisas_nop72_Native_nativeSetTapeBreak(JNIEnv*, jobject,
+                                                  jlong handle,
+                                                  jboolean enabled) {
+    if (auto* s = state(handle)) {
+        s->engine.setTapeBreak(enabled == JNI_TRUE);
+    }
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_tkleisas_nop72_Native_nativeTapeBreak(JNIEnv*, jobject,
+                                               jlong handle) {
+    auto* s = state(handle);
+    return (s && s->engine.tapeBreak()) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
 Java_com_tkleisas_nop72_Native_nativeTapeStop(JNIEnv*, jobject, jlong handle) {
     if (auto* s = state(handle)) s->engine.tapeStop();
 }

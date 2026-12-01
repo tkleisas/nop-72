@@ -175,6 +175,20 @@ class Native : AutoCloseable {
         if (handle != 0L) nativeTapeStop(handle)
     }
 
+    fun setTapeBits(value: Float) {
+        if (handle != 0L) nativeSetTapeBits(handle, value)
+    }
+
+    fun tapeBits(): Float =
+        if (handle != 0L) nativeTapeBits(handle) else 0f
+
+    fun setTapeBreak(enabled: Boolean) {
+        if (handle != 0L) nativeSetTapeBreak(handle, enabled)
+    }
+
+    fun tapeBreak(): Boolean =
+        handle != 0L && nativeTapeBreak(handle)
+
     fun lift() {
         if (handle != 0L) nativeLift(handle)
     }
@@ -446,6 +460,10 @@ class Native : AutoCloseable {
     private external fun nativeTapeLoopIn(handle: Long): Long
     private external fun nativeTapeLoopOut(handle: Long): Long
     private external fun nativeTapeStop(handle: Long)
+    private external fun nativeSetTapeBits(handle: Long, value: Float)
+    private external fun nativeTapeBits(handle: Long): Float
+    private external fun nativeSetTapeBreak(handle: Long, enabled: Boolean)
+    private external fun nativeTapeBreak(handle: Long): Boolean
     private external fun nativeLift(handle: Long)
     private external fun nativeDrop(handle: Long)
     private external fun nativeSplit(handle: Long)

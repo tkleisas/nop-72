@@ -128,6 +128,10 @@ public:
     bool tapeReverse() const { return m_tape.reverse(); }
     void setTapeLoop(bool loop) { m_tape.setLoop(loop); }
     bool tapeLoop() const { return m_tape.loop(); }
+    void setTapeBits(float normalized);
+    float tapeBits() const;
+    void setTapeBreak(bool enabled);
+    bool tapeBreak() const;
     void setTapeLoopIn(int64_t frame) { m_tape.setLoopIn(frame); }
     int64_t tapeLoopIn() const { return m_tape.loopIn(); }
     void setTapeLoopOut(int64_t frame) { m_tape.setLoopOut(frame); }
@@ -312,6 +316,8 @@ private:
     std::atomic<float> m_trackEq[kTracks];
     std::atomic<float> m_trackMeter[kTracks];
     std::atomic<float> m_masterMeter{0.0f};
+    std::atomic<float> m_tapeBits{0.0f};
+    std::atomic<bool> m_tapeBreak{false};
     std::atomic<float> m_masterDrive{0.0f};
     std::atomic<float> m_compThreshold{1.0f};
     std::atomic<float> m_compRatio{0.14f};
@@ -350,6 +356,7 @@ private:
     float m_eqCoeff = 0.1f;
     float m_eqState[kTracks] = {};
     float m_compEnv = 0.0f;
+    uint32_t m_breakPhase = 0;
 };
 
 }  // namespace nop

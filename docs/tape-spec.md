@@ -82,6 +82,8 @@ Tape tricks are non-destructive playback modifiers:
   playback, reverse playback and a 120 ms tape-stop ramp.
 - Tape tricks 1–6 on the phone: reverse, stop, speed cycle, loop, rewind,
   undo. IN/OUT set the loop markers at the current playhead; LOOP toggles.
+- Tape tricks 7/8 apply BITS (quantize to 4–16 bits) and BREAK (a 4.5 Hz
+  hard dropout gate) to tape playback; both persist in the project.
 - Four track levels, pans, mute and solo with live peak meters.
 - Per-track tilt EQ (low/high balance), master tanh drive and a peak
   compressor with threshold/ratio plus gain-reduction metering.
@@ -105,7 +107,7 @@ Tape tricks are non-destructive playback modifiers:
   save writes the PCM first, then removes the journal. Torn trailing entries
   are truncated before new samples append.
 
-Still next: tape break/bits.
+Still next: no tape DSP items; BLE MIDI and pluginval remain.
 
 ## Persistence
 

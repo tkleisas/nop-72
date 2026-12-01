@@ -8,7 +8,7 @@ T1–T4 module grammar. The Android app uses Kotlin/Compose and Oboe. The
 desktop build is a JUCE VST3 and standalone. All musical logic lives in a
 portable C++20 core.
 
-> Status: **slice 10 — crash-safe recording.** Three SYNTH engines —
+> Status: **slice 11 — tape BITS and BREAK.** Three SYNTH engines —
 > six-voice four-operator FM, pulse with sub and PWM-style width, and a
 > Karplus-Strong string — plus an eight-pad drum instrument with WAV samples;
 > ADSR, delay FX and LFO; four sequencer personalities (pattern, endless,
@@ -18,8 +18,9 @@ portable C++20 core.
 > master compressor; persistent user snapshots; JSON + raw PCM project storage
 > with portable zip export/import; USB MIDI input with sustain and parser
 > tests; a lock-free recording journal that recovers unsaved takes after a
-> force-stop. SYNTH, DRUM, SEQ, TAPE and MIXER screens on Android; a VST3 and
-> standalone build with the same engine, host-synced tape and PCM sidecar.
+> force-stop; tape BITS and BREAK tricks. SYNTH, DRUM, SEQ, TAPE and MIXER
+> screens on Android; a VST3 and standalone build with the same engine,
+> host-synced tape and PCM sidecar.
 
 ![NOP-72 slice 2 on the phone](docs/screenshot-slice2.png)
 
@@ -40,6 +41,8 @@ portable C++20 core.
 ![NOP-72 STRING engine](docs/screenshot-string.png)
 
 ![NOP-72 project archive sheet](docs/screenshot-project.png)
+
+![NOP-72 tape BITS and BREAK](docs/screenshot-tape-fx.png)
 
 *TAPE page after recording 2.2 seconds on track 1; the same project
 reloads from disk. Barlow display face and vector symbol keys.*
@@ -75,6 +78,7 @@ reloads from disk. Barlow display face and vector symbol keys.*
 - **Four-track tape**: mono 16-bit, six minutes. Arm a track, record the live
   instrument, play back all four, undo the last take. Loop markers, varispeed
   (1/4×–2×), reverse playback, tape stop, lift/split/drop and undo are in.
+  Tape tricks 7 and 8 toggle BITS (4–16-bit crusher) and BREAK (dropout gate).
 - **Mixer**: `T1`–`T4` select LEVELS, PAN, EQ and MASTER. The first preset
   keys 1–4 mute tracks; Shift + 1–4 solos them. LEVELS adjusts track level
   (Shift + encoder for pan), PAN adjusts pan, EQ is a per-track low/high tilt,
