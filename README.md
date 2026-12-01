@@ -8,7 +8,7 @@ T1–T4 module grammar. The Android app uses Kotlin/Compose and Oboe. The
 desktop build is a JUCE VST3 and standalone. All musical logic lives in a
 portable C++20 core.
 
-> Status: **slice 16 — VOLT virtual analog and BITCRUSH.** Seven SYNTH engines
+> Status: **v0.1.0 — slice 16: VOLT virtual analog and BITCRUSH.** Seven SYNTH engines
 > — six-voice four-operator FM, pulse, Karplus-Strong string, morphing wave,
 > detuned cluster, noise and VOLT virtual analog — plus an eight-pad drum
 > instrument with WAV samples; ADSR, four selectable insert FX and LFO;
@@ -235,7 +235,12 @@ asserts that `Engine::render()` never allocates. See
 
 ## License
 
-TBD. Reusing code from Michanisma (GPL-3.0-only) or shipping JUCE under its
-GPL option means NOP-72 should be GPL-3.0-only. A commercial JUCE license
-would allow a different license, but the Michanisma-derived parts would still
-carry GPL obligations. Decide before the first public release.
+NOP-72 is free software: you can redistribute it and/or modify it under the
+terms of the **GNU General Public License, version 3 only** (GPL-3.0-only),
+as published by the Free Software Foundation. See [LICENSE](LICENSE) for the
+full text.
+
+The Android app links Oboe under Apache-2.0. The optional VST3/standalone
+build links JUCE, which is used here under its GPL option. Other bundled
+components and their notices are listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

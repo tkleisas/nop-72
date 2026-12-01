@@ -32,9 +32,9 @@ The Android build links **Oboe** (Apache License 2.0).
 ## JUCE
 
 The optional VST3/standalone build links **JUCE**. JUCE is available under
-the GPL or a commercial JUCE license. NOP-72's plugin source is independent
-of the JUCE modules, but distributing the built plugin requires a compatible
-JUCE license.
+the GPL or a commercial JUCE license. NOP-72 is distributed as GPL-3.0-only
+and uses JUCE under its GPL option; the plugin build carries the same GPL
+terms as the rest of the project.
 
 ## Reference images
 
